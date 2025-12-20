@@ -29,6 +29,8 @@ import { CommandPalette } from './components/CommandPalette';
 import SuperAdminDashboard from './components/SuperAdminDashboard';
 import { CurrencyManagement } from './components/CurrencyManagement';
 import { PaymentMethodsManagement } from './components/PaymentMethodsManagement';
+import { BranchesManagement } from './components/BranchesManagement';
+import { CurrenciesManagement } from './components/CurrenciesManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -746,7 +748,8 @@ function MainApp() {
       color: 'from-gray-500 to-gray-700',
       subItems: [
         { id: 'company', icon: Building2, nameAr: 'بيانات الشركة', nameEn: 'Company Info' },
-        { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
+        // { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
+        { id: 'currencies', icon: DollarSign, nameAr: 'العملات', nameEn: 'Currencies' },
         { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
         { id: 'loyalty', icon: Award, nameAr: 'نظام الولاء', nameEn: 'Loyalty Program' },
         { id: 'ai', icon: Zap, nameAr: 'الذكاء الاصطناعي', nameEn: 'AI Features' },
@@ -1062,10 +1065,18 @@ function MainApp() {
                             setShowAuditLogs(true);
                           } else if (subItem.id === 'accounts') {
                             setShowChartOfAccounts(true);
-                          } else if (subItem.id === 'currencies') {
-                            setShowCurrencyManagement(true);
-                          } else if (subItem.id === 'payment-methods') {
+                          } 
+                          else if (subItem.id === 'currencies') {
+                            setShowCurrencyManagement(true);}
+                          // else if (subItem.id === 'currencies' && currentSection === 'settings') {
+                          //   // فتح واجهة إدارة العملات الجديدة بدلاً من النافذة المنبثقة
+                          //   setCurrentSubSection('currencies');
+                          // } 
+                          else if (subItem.id === 'payment-methods') {
                             setShowPaymentMethods(true);
+                          } else if (subItem.id === 'branches' && currentSection === 'settings') {
+                            // فتح واجهة إدارة الفروع الجديدة بدلاً من UniversalManagement
+                            setCurrentSubSection('branches');
                           } else if (dashboardSections.includes(subItem.id)) {
                             setCurrentSubSection(subItem.id);
                           } else if (reportSections.includes(subItem.id)) {
@@ -1161,6 +1172,14 @@ function MainApp() {
             {currentSection === 'dashboard' && currentSubSection === 'branches-analytics' && (
               <BranchAnalytics language={language} isDarkMode={isDarkMode} />
             )}
+
+            {currentSection === 'settings' && currentSubSection === 'branches' && (
+              <BranchesManagement language={language} isDarkMode={isDarkMode} />
+            )}
+
+            {/* {currentSection === 'settings' && currentSubSection === 'currencies' && (
+              <CurrenciesManagement language={language} isDarkMode={isDarkMode} />
+            )} */}
 
             {currentSection === 'dashboard' && currentSubSection === 'financial' && (
               <FinancialDashboard language={language} isDarkMode={isDarkMode} />

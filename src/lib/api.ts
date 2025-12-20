@@ -30,18 +30,37 @@ async function apiRequest<T>(
       ...config.headers,
       'Authorization': `Bearer ${token}`,
     };
+    // تسجيل للتحقق (يمكن حذفه لاحقاً)
+    console.log('🔑 Token found, sending request to:', url);
+  } else {
+    console.warn('⚠️ No auth token found in localStorage. API request may fail if authentication is required.');
   }
 
   try {
     const response = await fetch(url, config);
     
     if (!response.ok) {
-      const error = await response.json().catch(() => ({ error: 'حدث خطأ' }));
-      throw new Error(error.error || `HTTP error! status: ${response.status}`);
+      let errorMessage = `HTTP error! status: ${response.status}`;
+      try {
+        const errorData = await response.json();
+        errorMessage = errorData.error || errorData.message || errorMessage;
+      } catch {
+        // إذا لم يكن JSON، استخدم نص الخطأ
+        const text = await response.text().catch(() => '');
+        errorMessage = text || errorMessage;
+      }
+      
+      console.error(`API Error [${response.status}]:`, errorMessage, 'URL:', url);
+      throw new Error(errorMessage);
     }
 
     return await response.json();
-  } catch (error) {
+  } catch (error: any) {
+    // إذا كان الخطأ من CORS أو network
+    if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
+      console.error('Network/CORS Error:', error);
+      throw new Error('فشل الاتصال بالخادم. تأكد من أن الـ API يعمل وأن CORS مفعّل.');
+    }
     console.error('API request error:', error);
     throw error;
   }
@@ -253,5 +272,264 @@ export const customersApi = {
     return apiRequest<Customer[]>(`/customers${query ? `?${query}` : ''}`);
   },
 };
+ 
+// ============================================
+// Branches / Companies API (SQL Server)
+// ============================================
 
+export interface Branch {
+  id: number;
+  branchId: number;
+  branchName: string;
+  brandId: number;
+  location?: string;
+  phone?: string;
+  numberof?: string; // من Swagger: "numberof"
+  numberDF?: string; // للتوافق مع البيانات القديمة
+  numberOFF?: string; // للتوافق مع البيانات القديمة
+  status: boolean;
+  series?: number;
+  branchCode?: string;
+  createdAt?: string;
+}
+
+export interface CreateBranchData {
+  branchId?: number;
+  branchName: string;
+  brandId: number;
+  location?: string;
+  phone?: string;
+  numberof?: string; // الحقل الصحيح من API
+  numberDF?: string; // للتوافق
+  numberOFF?: string; // للتوافق
+  status?: boolean;
+  series?: number;
+  branchCode?: string;
+}
+
+interface BranchListResponse {
+  success: boolean;
+  message: string;
+  data: Branch[];
+}
+
+interface BranchCreateResponse {
+  success: boolean;
+  message: string;
+  data: Branch;
+}
+
+interface BranchUpdateResponse {
+  success: boolean;
+  message: string;
+  data: Branch;
+  errors?: string[];
+}
+
+export interface UpdateBranchData extends CreateBranchData {
+  id: number;
+}
+
+export const branchesApi = {
+  /**
+   * جلب جميع الفروع من API
+   * GET https://localhost:7209/api/Branches
+   */
+  async getAll(): Promise<Branch[]> {
+    const response = await apiRequest<BranchListResponse>('/Branches');
+    return response.data || [];
+  },
+
+  /**
+   * إنشاء فرع جديد عبر API
+   * POST https://localhost:7209/api/Branches
+   */
+  async create(data: CreateBranchData): Promise<Branch> {
+    // تحويل numberDF إلى numberof إذا كان موجوداً (للتوافق مع API)
+    const payload: any = {
+      branchId: data.branchId !== undefined ? data.branchId : 0,
+      status: data.status !== undefined ? data.status : true,
+      series: data.series !== undefined ? data.series : 0,
+      branchName: data.branchName,
+      brandId: data.brandId,
+      ...(data.location && { location: data.location }),
+      ...(data.phone && { phone: data.phone }),
+      ...(data.branchCode && { branchCode: data.branchCode }),
+    };
+    
+    // إذا كان numberDF موجوداً، استخدمه كـ numberof
+    if (data.numberDF) {
+      payload.numberof = data.numberDF;
+    }
+    
+    // حذف الحقول غير المطلوبة من API
+    delete payload.numberDF;
+    delete payload.numberOFF;
+    
+    const response = await apiRequest<BranchCreateResponse>('/Branches', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل إنشاء الفرع');
+    }
+
+    return response.data;
+  },
+
+  /**
+   * تحديث فرع موجود عبر API
+   * PUT https://localhost:7209/api/Branches/{id}
+   */
+  async update(id: number, data: CreateBranchData): Promise<Branch> {
+    // تحويل numberDF إلى numberOf إذا كان موجوداً (للتوافق مع API)
+    // من Swagger: PUT /api/Branches/{id} - id في URL و body يحتوي على جميع الحقول بما فيها id
+    const payload: any = {
+      id: id, // من Swagger: id موجود في body أيضاً
+      branchId: data.branchId !== undefined ? data.branchId : 0,
+      status: data.status !== undefined ? data.status : true,
+      series: data.series !== undefined ? data.series : 0,
+      branchName: data.branchName,
+      brandId: data.brandId,
+      ...(data.location && { location: data.location }),
+      ...(data.phone && { phone: data.phone }),
+      ...(data.branchCode && { branchCode: data.branchCode }),
+    };
+    
+    // إذا كان numberDF موجوداً، استخدمه كـ numberOf (في PUT)
+    if (data.numberDF) {
+      payload.numberOf = data.numberDF;
+    } else if (data.numberof) {
+      payload.numberOf = data.numberof;
+    }
+    
+    // حذف الحقول غير المطلوبة من API
+    delete payload.numberDF;
+    delete payload.numberOFF;
+    
+    const response = await apiRequest<BranchUpdateResponse>(`/Branches/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل تحديث الفرع');
+    }
+
+    return response.data;
+  },
+};
+
+// ============================================
+// Currencies API
+// ============================================
+
+export interface Currency {
+  id: number;
+  code: string;
+  name: string;
+  nameEn?: string;
+  symbol: string;
+  exchangeRate: number;
+  isBase: boolean;
+  isActive: boolean;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface CreateCurrencyData {
+  code: string;
+  name: string;
+  nameEn?: string;
+  symbol: string;
+  exchangeRate?: number;
+  isBase?: boolean;
+  isActive?: boolean;
+}
+
+interface CurrencyListResponse {
+  success: boolean;
+  message: string;
+  data: Currency[];
+}
+
+interface CurrencyCreateResponse {
+  success: boolean;
+  message: string;
+  data: Currency;
+}
+
+interface CurrencyUpdateResponse {
+  success: boolean;
+  message: string;
+  data: Currency;
+  errors?: string[];
+}
+
+export const currenciesApi = {
+  /**
+   * جلب جميع العملات من API
+   * GET https://localhost:7209/api/Currencies
+   */
+  async getAll(): Promise<Currency[]> {
+    const response = await apiRequest<CurrencyListResponse>('/Currencies');
+    return response.data || [];
+  },
+
+  /**
+   * إنشاء عملة جديدة عبر API
+   * POST https://localhost:7209/api/Currencies
+   */
+  async create(data: CreateCurrencyData): Promise<Currency> {
+    const payload: any = {
+      code: data.code,
+      name: data.name,
+      symbol: data.symbol,
+      exchangeRate: data.exchangeRate !== undefined ? data.exchangeRate : 1.0,
+      isBase: data.isBase !== undefined ? data.isBase : false,
+      isActive: data.isActive !== undefined ? data.isActive : true,
+      ...(data.nameEn && { nameEn: data.nameEn }),
+    };
+    
+    const response = await apiRequest<CurrencyCreateResponse>('/Currencies', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل إنشاء العملة');
+    }
+
+    return response.data;
+  },
+
+  /**
+   * تحديث عملة موجودة عبر API
+   * PUT https://localhost:7209/api/Currencies/{id}
+   */
+  async update(id: number, data: CreateCurrencyData): Promise<Currency> {
+    const payload: any = {
+      id: id,
+      code: data.code,
+      name: data.name,
+      symbol: data.symbol,
+      exchangeRate: data.exchangeRate !== undefined ? data.exchangeRate : 1.0,
+      isBase: data.isBase !== undefined ? data.isBase : false,
+      isActive: data.isActive !== undefined ? data.isActive : true,
+      ...(data.nameEn && { nameEn: data.nameEn }),
+    };
+    
+    const response = await apiRequest<CurrencyUpdateResponse>(`/Currencies/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل تحديث العملة');
+    }
+
+    return response.data;
+  },
+};
 
