@@ -31,6 +31,10 @@ import { CurrencyManagement } from './components/CurrencyManagement';
 import { PaymentMethodsManagement } from './components/PaymentMethodsManagement';
 import { BranchesManagement } from './components/BranchesManagement';
 import { CurrenciesManagement } from './components/CurrenciesManagement';
+import { CompaniesManagement } from './components/CompaniesManagement';
+import { UnitsManagement } from './components/UnitsManagement';
+import { UsersManagement } from './components/UsersManagement';
+import { StoresManagement } from './components/StoresManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -103,7 +107,13 @@ function MainApp() {
   const [showChat, setShowChat] = useState(false);
   const [showChartOfAccounts, setShowChartOfAccounts] = useState(false);
   const [showCurrencyManagement, setShowCurrencyManagement] = useState(false);
+  const [showCurrenciesManagement, setShowCurrenciesManagement] = useState(false);
   const [showPaymentMethods, setShowPaymentMethods] = useState(false);
+  const [showBranchesManagement, setShowBranchesManagement] = useState(false);
+  const [showCompaniesManagement, setShowCompaniesManagement] = useState(false);
+  const [showUnitsManagement, setShowUnitsManagement] = useState(false);
+  const [showUsersManagement, setShowUsersManagement] = useState(false);
+  const [showStoresManagement, setShowStoresManagement] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
 
@@ -748,9 +758,11 @@ function MainApp() {
       color: 'from-gray-500 to-gray-700',
       subItems: [
         { id: 'company', icon: Building2, nameAr: 'بيانات الشركة', nameEn: 'Company Info' },
-        // { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
+        { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
         { id: 'currencies', icon: DollarSign, nameAr: 'العملات', nameEn: 'Currencies' },
+        { id: 'units', icon: Package, nameAr: 'الوحدات', nameEn: 'Units' },
         { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
+        { id: 'stores', icon: Warehouse, nameAr: 'المخازن', nameEn: 'Stores' },
         { id: 'loyalty', icon: Award, nameAr: 'نظام الولاء', nameEn: 'Loyalty Program' },
         { id: 'ai', icon: Zap, nameAr: 'الذكاء الاصطناعي', nameEn: 'AI Features' },
         { id: 'notifications', icon: Bell, nameAr: 'الإشعارات', nameEn: 'Notifications' },
@@ -1067,7 +1079,8 @@ function MainApp() {
                             setShowChartOfAccounts(true);
                           } 
                           else if (subItem.id === 'currencies') {
-                            setShowCurrencyManagement(true);}
+                            setShowCurrenciesManagement(true);
+                          }
                           // else if (subItem.id === 'currencies' && currentSection === 'settings') {
                           //   // فتح واجهة إدارة العملات الجديدة بدلاً من النافذة المنبثقة
                           //   setCurrentSubSection('currencies');
@@ -1075,8 +1088,20 @@ function MainApp() {
                           else if (subItem.id === 'payment-methods') {
                             setShowPaymentMethods(true);
                           } else if (subItem.id === 'branches' && currentSection === 'settings') {
-                            // فتح واجهة إدارة الفروع الجديدة بدلاً من UniversalManagement
-                            setCurrentSubSection('branches');
+                            // فتح واجهة إدارة الفروع كـ modal
+                            setShowBranchesManagement(true);
+                          } else if (subItem.id === 'company' && currentSection === 'settings') {
+                            // فتح واجهة إدارة بيانات الشركة كـ modal
+                            setShowCompaniesManagement(true);
+                          } else if (subItem.id === 'units' && currentSection === 'settings') {
+                            // فتح واجهة إدارة الوحدات كـ modal
+                            setShowUnitsManagement(true);
+                          } else if (subItem.id === 'users' && currentSection === 'settings') {
+                            // فتح واجهة إدارة المستخدمين كـ modal
+                            setShowUsersManagement(true);
+                          } else if (subItem.id === 'stores' && currentSection === 'settings') {
+                            // فتح واجهة إدارة المخازن كـ modal
+                            setShowStoresManagement(true);
                           } else if (dashboardSections.includes(subItem.id)) {
                             setCurrentSubSection(subItem.id);
                           } else if (reportSections.includes(subItem.id)) {
@@ -1173,9 +1198,6 @@ function MainApp() {
               <BranchAnalytics language={language} isDarkMode={isDarkMode} />
             )}
 
-            {currentSection === 'settings' && currentSubSection === 'branches' && (
-              <BranchesManagement language={language} isDarkMode={isDarkMode} />
-            )}
 
             {/* {currentSection === 'settings' && currentSubSection === 'currencies' && (
               <CurrenciesManagement language={language} isDarkMode={isDarkMode} />
@@ -1431,6 +1453,54 @@ function MainApp() {
             </div>
           </div>
         </div>
+      )}
+
+      {showBranchesManagement && (
+        <BranchesManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowBranchesManagement(false)}
+        />
+      )}
+
+      {showCurrenciesManagement && (
+        <CurrenciesManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowCurrenciesManagement(false)}
+        />
+      )}
+
+      {showCompaniesManagement && (
+        <CompaniesManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowCompaniesManagement(false)}
+        />
+      )}
+
+      {showUnitsManagement && (
+        <UnitsManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowUnitsManagement(false)}
+        />
+      )}
+
+      {showUsersManagement && (
+        <UsersManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowUsersManagement(false)}
+        />
+      )}
+
+      {showStoresManagement && (
+        <StoresManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowStoresManagement(false)}
+        />
       )}
 
       {showPaymentMethods && (

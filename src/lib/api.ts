@@ -272,7 +272,7 @@ export const customersApi = {
     return apiRequest<Customer[]>(`/customers${query ? `?${query}` : ''}`);
   },
 };
- 
+
 // ============================================
 // Branches / Companies API (SQL Server)
 // ============================================
@@ -323,6 +323,13 @@ interface BranchUpdateResponse {
   success: boolean;
   message: string;
   data: Branch;
+  errors?: string[];
+}
+
+interface BranchDeleteResponse {
+  success: boolean;
+  message: string;
+  data?: null;
   errors?: string[];
 }
 
@@ -419,6 +426,38 @@ export const branchesApi = {
 
     return response.data;
   },
+
+  /**
+   * حذف فرع عبر API
+   * DELETE https://localhost:7209/api/Branches/{id}
+   */
+  async delete(id: number): Promise<void> {
+    if (!id) {
+      throw new Error('معرف الفرع مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting branch with ID:', id);
+    
+    try {
+      const response = await apiRequest<BranchDeleteResponse>(`/Branches/${id}`, {
+        method: 'DELETE',
+      });
+
+      if (!response.success) {
+        const errorMsg = response.message || 'فشل حذف الفرع';
+        console.error('❌ Branch delete failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Branch deleted successfully');
+    } catch (error: any) {
+      // إعادة رمي الخطأ مع رسالة واضحة
+      if (error?.message?.includes('404') || error?.message?.includes('not found')) {
+        throw new Error(`branch with ID ${id} was not found.`);
+      }
+      throw error;
+    }
+  },
 };
 
 // ============================================
@@ -427,25 +466,26 @@ export const branchesApi = {
 
 export interface Currency {
   id: number;
-  code: string;
-  name: string;
-  nameEn?: string;
-  symbol: string;
-  exchangeRate: number;
-  isBase: boolean;
+  currencyName: string;
+  currencyShorcut: string;
+  fakhName: string;
+  valuesCurr: number;
   isActive: boolean;
-  createdAt?: string;
-  updatedAt?: string;
+  isBaseCurrency: boolean;
+  effectiveDate: string;
+  lastUpdatedBy?: number;
+  lastUpdatedDate?: string;
 }
 
 export interface CreateCurrencyData {
-  code: string;
-  name: string;
-  nameEn?: string;
-  symbol: string;
-  exchangeRate?: number;
-  isBase?: boolean;
+  currencyName: string;
+  currencyShorcut: string;
+  fakhName: string;
+  valuesCurr?: number;
   isActive?: boolean;
+  isBaseCurrency?: boolean;
+  effectiveDate: string;
+  lastUpdatedBy?: number;
 }
 
 interface CurrencyListResponse {
@@ -482,26 +522,64 @@ export const currenciesApi = {
    * POST https://localhost:7209/api/Currencies
    */
   async create(data: CreateCurrencyData): Promise<Currency> {
-    const payload: any = {
-      code: data.code,
-      name: data.name,
-      symbol: data.symbol,
-      exchangeRate: data.exchangeRate !== undefined ? data.exchangeRate : 1.0,
-      isBase: data.isBase !== undefined ? data.isBase : false,
-      isActive: data.isActive !== undefined ? data.isActive : true,
-      ...(data.nameEn && { nameEn: data.nameEn }),
-    };
-    
-    const response = await apiRequest<CurrencyCreateResponse>('/Currencies', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-
-    if (!response.success || !response.data) {
-      throw new Error(response.message || 'فشل إنشاء العملة');
+    // تنظيف البيانات والتأكد من أن جميع الحقول المطلوبة موجودة
+    // تنسيق التاريخ: يجب أن يكون YYYY-MM-DD
+    let effectiveDate = data.effectiveDate || new Date().toISOString().split('T')[0];
+    // إذا كان التاريخ بتنسيق آخر، نحوله
+    if (effectiveDate.includes('/')) {
+      const parts = effectiveDate.split('/');
+      if (parts.length === 3) {
+        // تنسيق DD/MM/YYYY أو MM/DD/YYYY
+        effectiveDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+      }
     }
 
-    return response.data;
+    const payload: any = {
+      currencyName: (data.currencyName?.trim() || '').toString(),
+      currencyShorcut: (data.currencyShorcut?.trim().toUpperCase() || '').toString(),
+      fakhName: (data.fakhName?.trim() || '').toString(),
+      valuesCurr: data.valuesCurr !== undefined && data.valuesCurr !== null ? Number(data.valuesCurr) : 0,
+      isActive: data.isActive !== undefined ? Boolean(data.isActive) : true,
+      isBaseCurrency: data.isBaseCurrency !== undefined ? Boolean(data.isBaseCurrency) : false,
+      effectiveDate: effectiveDate,
+      lastUpdatedBy: data.lastUpdatedBy !== undefined && data.lastUpdatedBy !== null ? Number(data.lastUpdatedBy) : 0,
+    };
+
+    // التحقق من الحقول المطلوبة
+    if (!payload.currencyName || payload.currencyName.trim() === '') {
+      throw new Error('اسم العملة مطلوب');
+    }
+    if (!payload.currencyShorcut || payload.currencyShorcut.trim() === '') {
+      throw new Error('اختصار العملة مطلوب');
+    }
+    if (!payload.effectiveDate || payload.effectiveDate.trim() === '') {
+      throw new Error('تاريخ السريان مطلوب');
+    }
+
+    console.log('📤 Sending currency create payload:', JSON.stringify(payload, null, 2));
+    
+    try {
+      const response = await apiRequest<CurrencyCreateResponse>('/Currencies', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.success || !response.data) {
+        const errorMsg = response.message || 'فشل إنشاء العملة';
+        console.error('❌ Currency create failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Currency created successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Currency create error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
   },
 
   /**
@@ -509,27 +587,648 @@ export const currenciesApi = {
    * PUT https://localhost:7209/api/Currencies/{id}
    */
   async update(id: number, data: CreateCurrencyData): Promise<Currency> {
+    // التحقق من أن ID موجود (يمكن أن يكون 0، لذا نتحقق من undefined/null فقط)
+    if (id === undefined || id === null) {
+      throw new Error('معرف العملة مطلوب للتحديث');
+    }
+
+    // تنظيف البيانات والتأكد من أن جميع الحقول المطلوبة موجودة
+    // تنسيق التاريخ: يجب أن يكون YYYY-MM-DD
+    let effectiveDate = data.effectiveDate || new Date().toISOString().split('T')[0];
+    // إذا كان التاريخ بتنسيق آخر، نحوله
+    if (effectiveDate.includes('/')) {
+      const parts = effectiveDate.split('/');
+      if (parts.length === 3) {
+        // تنسيق DD/MM/YYYY أو MM/DD/YYYY
+        effectiveDate = `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+      }
+    }
+
     const payload: any = {
-      id: id,
-      code: data.code,
-      name: data.name,
-      symbol: data.symbol,
-      exchangeRate: data.exchangeRate !== undefined ? data.exchangeRate : 1.0,
-      isBase: data.isBase !== undefined ? data.isBase : false,
-      isActive: data.isActive !== undefined ? data.isActive : true,
-      ...(data.nameEn && { nameEn: data.nameEn }),
+      currencyName: (data.currencyName?.trim() || '').toString(),
+      currencyShorcut: (data.currencyShorcut?.trim().toUpperCase() || '').toString(),
+      fakhName: (data.fakhName?.trim() || '').toString(),
+      valuesCurr: data.valuesCurr !== undefined && data.valuesCurr !== null ? Number(data.valuesCurr) : 0,
+      isActive: data.isActive !== undefined ? Boolean(data.isActive) : true,
+      isBaseCurrency: data.isBaseCurrency !== undefined ? Boolean(data.isBaseCurrency) : false,
+      effectiveDate: effectiveDate,
+      lastUpdatedBy: data.lastUpdatedBy !== undefined && data.lastUpdatedBy !== null ? Number(data.lastUpdatedBy) : 0,
     };
-    
-    const response = await apiRequest<CurrencyUpdateResponse>(`/Currencies/${id}`, {
+
+    // التحقق من الحقول المطلوبة
+    if (!payload.currencyName || payload.currencyName.trim() === '') {
+      throw new Error('اسم العملة مطلوب');
+    }
+    if (!payload.currencyShorcut || payload.currencyShorcut.trim() === '') {
+      throw new Error('اختصار العملة مطلوب');
+    }
+    if (!payload.effectiveDate || payload.effectiveDate.trim() === '') {
+      throw new Error('تاريخ السريان مطلوب');
+    }
+
+    // لا نرسل id في الـ body لأنه موجود في URL
+    delete payload.id;
+
+    console.log(`📝 Updating currency with ID ${id}:`, JSON.stringify(payload, null, 2));
+
+    try {
+      const response = await apiRequest<CurrencyUpdateResponse>(`/Currencies/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.success || !response.data) {
+        const errorMsg = response.message || 'فشل تحديث العملة';
+        console.error('❌ Currency update failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Currency updated successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Currency update error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * حذف عملة عبر API
+   * DELETE https://localhost:7209/api/Currencies/{id}
+   */
+  async delete(id: number): Promise<void> {
+    // التحقق من أن ID موجود (يمكن أن يكون 0، لذا نتحقق من undefined/null فقط)
+    if (id === undefined || id === null) {
+      throw new Error('معرف العملة مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting currency with ID:', id);
+
+    const response = await apiRequest<{ success: boolean; message: string }>(`/Currencies/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.success) {
+      const errorMsg = response.message || 'فشل حذف العملة';
+      console.error('❌ Currency delete failed:', errorMsg, response);
+      throw new Error(errorMsg);
+    }
+
+    console.log('✅ Currency deleted successfully');
+  },
+};
+
+// ============================================
+// Companies API (SQL Server)
+// ============================================
+
+export interface Company {
+  companyId: number;
+  companyArName: string;
+  companyEnName?: string;
+  websiteAddress?: string;
+  createdAt?: string;
+}
+
+export interface CreateCompanyData {
+  companyArName: string;
+  companyEnName?: string;
+  websiteAddress?: string;
+}
+
+interface CompanyListResponse {
+  success: boolean;
+  message: string;
+  data: Company[];
+  errors?: string[];
+}
+
+interface CompanyCreateResponse {
+  success: boolean;
+  message: string;
+  data: Company;
+  errors?: string[];
+}
+
+interface CompanyUpdateResponse {
+  success: boolean;
+  message: string;
+  data: Company;
+  errors?: string[];
+}
+
+interface CompanyDeleteResponse {
+  success: boolean;
+  message: string;
+  data?: null;
+  errors?: string[];
+}
+
+export const companiesApi = {
+  /**
+   * جلب جميع الشركات من API
+   * GET https://localhost:7209/api/Companies
+   */
+  async getAll(): Promise<Company[]> {
+    const response = await apiRequest<CompanyListResponse>('/Companies');
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل جلب الشركات');
+    }
+    return response.data;
+  },
+
+  /**
+   * إنشاء شركة جديدة عبر API
+   * POST https://localhost:7209/api/Companies
+   */
+  async create(data: CreateCompanyData): Promise<Company> {
+    // تنظيف البيانات والتأكد من أن جميع الحقول المطلوبة موجودة
+    const payload = {
+      companyArName: data.companyArName.trim(),
+      companyEnName: data.companyEnName?.trim() || '',
+      websiteAddress: data.websiteAddress?.trim() || '',
+    };
+
+    if (!payload.companyArName || payload.companyArName.trim() === '') {
+      throw new Error('اسم الشركة (عربي) مطلوب');
+    }
+
+    console.log('📤 Sending company create payload:', JSON.stringify(payload, null, 2));
+
+    try {
+      const response = await apiRequest<CompanyCreateResponse>('/Companies', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.success || !response.data) {
+        const errorMsg = response.message || 'فشل إنشاء الشركة';
+        console.error('❌ Company create failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Company created successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Company create error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * تحديث شركة موجودة عبر API
+   * PUT https://localhost:7209/api/Companies/{id}
+   */
+  async update(id: number, data: CreateCompanyData): Promise<Company> {
+    // التحقق من أن ID موجود (يمكن أن يكون 0، لذا نتحقق من undefined/null فقط)
+    if (id === undefined || id === null) {
+      throw new Error('معرف الشركة مطلوب للتحديث');
+    }
+
+    // تنظيف البيانات والتأكد من أن جميع الحقول المطلوبة موجودة
+    const payload = {
+      companyId: id, // Ensure ID is in payload for PUT as per Swagger
+      companyArName: data.companyArName.trim(),
+      companyEnName: data.companyEnName?.trim() || '',
+      websiteAddress: data.websiteAddress?.trim() || '',
+    };
+
+    if (!payload.companyArName || payload.companyArName.trim() === '') {
+      throw new Error('اسم الشركة (عربي) مطلوب');
+    }
+
+    console.log('📤 Sending company update payload:', JSON.stringify(payload, null, 2));
+
+    try {
+      const response = await apiRequest<CompanyUpdateResponse>(`/Companies/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.success || !response.data) {
+        const errorMsg = response.message || 'فشل تحديث الشركة';
+        console.error('❌ Company update failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Company updated successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Company update error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * حذف شركة عبر API
+   * DELETE https://localhost:7209/api/Companies/{id}
+   */
+  async delete(id: number): Promise<void> {
+    // التحقق من أن ID موجود (يمكن أن يكون 0، لذا نتحقق من undefined/null فقط)
+    if (id === undefined || id === null) {
+      throw new Error('معرف الشركة مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting company with ID:', id);
+
+    const response = await apiRequest<CompanyDeleteResponse>(`/Companies/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.success) {
+      const errorMsg = response.message || 'فشل حذف الشركة';
+      console.error('❌ Company delete failed:', errorMsg, response);
+      throw new Error(errorMsg);
+    }
+
+    console.log('✅ Company deleted successfully');
+  },
+};
+
+// ============================================
+// Units API
+// ============================================
+
+export interface Unit {
+  unitId: number;
+  unitName: string;
+  statusUnit: boolean;
+  arrayShow: number;
+}
+
+export interface CreateUnitData {
+  unitName: string;
+  statusUnit?: boolean;
+  arrayShow?: number;
+}
+
+interface UnitListResponse {
+  success: boolean;
+  message: string;
+  data: Unit[];
+}
+
+interface UnitCreateResponse {
+  success: boolean;
+  message: string;
+  data: Unit;
+}
+
+interface UnitUpdateResponse {
+  success: boolean;
+  message: string;
+  data: Unit;
+  errors?: string[];
+}
+
+interface UnitDeleteResponse {
+  success: boolean;
+  message: string;
+  data?: null;
+  errors?: string[];
+}
+
+export const unitsApi = {
+  async getAll(): Promise<Unit[]> {
+    const response = await apiRequest<UnitListResponse>('/Units');
+    return response.data || [];
+  },
+
+  async create(data: CreateUnitData): Promise<Unit> {
+    const payload = {
+      unitName: data.unitName.trim(),
+      statusUnit: data.statusUnit !== undefined ? data.statusUnit : true,
+      arrayShow: data.arrayShow !== undefined ? data.arrayShow : 0,
+    };
+    console.log('📤 Sending unit create payload:', JSON.stringify(payload, null, 2));
+    const response = await apiRequest<UnitCreateResponse>('/Units', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل إنشاء الوحدة');
+    }
+    console.log('✅ Unit created successfully:', response.data);
+    return response.data;
+  },
+
+  async update(id: number, data: CreateUnitData): Promise<Unit> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف الوحدة مطلوب للتحديث');
+    }
+    const payload = {
+      unitId: id,
+      unitName: data.unitName.trim(),
+      statusUnit: data.statusUnit !== undefined ? data.statusUnit : true,
+      arrayShow: data.arrayShow !== undefined ? data.arrayShow : 0,
+    };
+    console.log(`📝 Sending unit update payload for ID ${id}:`, JSON.stringify(payload, null, 2));
+    const response = await apiRequest<UnitUpdateResponse>(`/Units/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل تحديث الوحدة');
+    }
+    console.log('✅ Unit updated successfully:', response.data);
+    return response.data;
+  },
+
+  async delete(id: number): Promise<void> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف الوحدة مطلوب للحذف');
+    }
+    console.log('🗑️ Deleting unit with ID:', id);
+    const response = await apiRequest<UnitDeleteResponse>(`/Units/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.success) {
+      throw new Error(response.message || 'فشل حذف الوحدة');
+    }
+    console.log('✅ Unit deleted successfully');
+  },
+};
+
+// ============================================
+// Users API
+// ============================================
+
+export interface ApiUser {
+  userId: number;
+  userName: string;
+  typeId: number;
+  stockId: number;
+  rb7h: number;
+  branchId: number;
+  roleId: number | null;
+  employeeId: number | null;
+}
+
+export interface CreateUserData {
+  userName: string;
+  userPassword: string;
+  typeId: number;
+  stockId: number;
+  rb7h: number;
+  branchId: number;
+  roleId?: number | null;
+  employeeId?: number | null;
+}
+
+interface UserListResponse {
+  success: boolean;
+  message: string;
+  data: ApiUser[];
+}
+
+interface UserCreateResponse {
+  success: boolean;
+  message: string;
+  data: ApiUser;
+}
+
+interface UserUpdateResponse {
+  success: boolean;
+  message: string;
+  data: ApiUser;
+  errors?: string[];
+}
+
+interface UserDeleteResponse {
+  success: boolean;
+  message: string;
+  data?: null;
+  errors?: string[];
+}
+
+export const usersApi = {
+  async getAll(): Promise<ApiUser[]> {
+    const response = await apiRequest<UserListResponse>('/Users');
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل جلب المستخدمين');
+    }
+    return response.data;
+  },
+
+  async create(data: CreateUserData): Promise<ApiUser> {
+    const payload = {
+      userName: data.userName.trim(),
+      userPassword: data.userPassword,
+      typeId: Number(data.typeId) || 0,
+      stockId: Number(data.stockId) || 0,
+      rb7h: Number(data.rb7h) || 0,
+      branchId: Number(data.branchId) || 0,
+      roleId: data.roleId !== undefined ? (data.roleId === null ? null : Number(data.roleId)) : null,
+      employeeId: data.employeeId !== undefined ? (data.employeeId === null ? null : Number(data.employeeId)) : null,
+    };
+
+    console.log('📤 Sending user create payload:', JSON.stringify(payload, null, 2));
+
+    const response = await apiRequest<UserCreateResponse>('/Users', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل إنشاء المستخدم');
+    }
+
+    console.log('✅ User created successfully:', response.data);
+    return response.data;
+  },
+
+  async update(id: number, data: CreateUserData): Promise<ApiUser> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف المستخدم مطلوب للتحديث');
+    }
+
+    const payload = {
+      userId: id,
+      userName: data.userName.trim(),
+      userPassword: data.userPassword,
+      typeId: Number(data.typeId) || 0,
+      stockId: Number(data.stockId) || 0,
+      rb7h: Number(data.rb7h) || 0,
+      branchId: Number(data.branchId) || 0,
+      roleId: data.roleId !== undefined ? (data.roleId === null ? null : Number(data.roleId)) : null,
+      employeeId: data.employeeId !== undefined ? (data.employeeId === null ? null : Number(data.employeeId)) : null,
+    };
+
+    console.log(`📝 Sending user update payload for ID ${id}:`, JSON.stringify(payload, null, 2));
+
+    const response = await apiRequest<UserUpdateResponse>(`/Users/${id}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
 
     if (!response.success || !response.data) {
-      throw new Error(response.message || 'فشل تحديث العملة');
+      throw new Error(response.message || 'فشل تحديث المستخدم');
     }
 
+    console.log('✅ User updated successfully:', response.data);
     return response.data;
+  },
+
+  async delete(id: number): Promise<void> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف المستخدم مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting user with ID:', id);
+
+    const response = await apiRequest<UserDeleteResponse>(`/Users/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.success) {
+      throw new Error(response.message || 'فشل حذف المستخدم');
+    }
+
+    console.log('✅ User deleted successfully');
+  },
+};
+
+// ============================================
+// Stores API
+// ============================================
+
+export interface Store {
+  storeId: number;
+  storeName: string;
+  status: boolean;
+  locationStore: string;
+  branchId: number;
+  userId: number;
+  orderNumber: string;
+  dateCreated?: string;
+}
+
+export interface CreateStoreData {
+  storeName: string;
+  status: boolean;
+  locationStore: string;
+  branchId: number;
+  userId: number;
+  orderNumber: string;
+}
+
+interface StoreListResponse {
+  success: boolean;
+  message: string;
+  data: Store[];
+}
+
+interface StoreCreateResponse {
+  success: boolean;
+  message: string;
+  data: Store;
+}
+
+interface StoreUpdateResponse {
+  success: boolean;
+  message: string;
+  data: Store;
+  errors?: string[];
+}
+
+interface StoreDeleteResponse {
+  success: boolean;
+  message: string;
+  data?: null;
+  errors?: string[];
+}
+
+export const storesApi = {
+  async getAll(): Promise<Store[]> {
+    const response = await apiRequest<StoreListResponse>('/Stores');
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل جلب المخازن');
+    }
+    return response.data;
+  },
+
+  async create(data: CreateStoreData): Promise<Store> {
+    const payload = {
+      storeName: data.storeName.trim(),
+      status: data.status !== undefined ? data.status : true,
+      locationStore: data.locationStore.trim(),
+      branchId: Number(data.branchId) || 0,
+      userId: Number(data.userId) || 0,
+      orderNumber: data.orderNumber.trim(),
+    };
+
+    console.log('📤 Sending store create payload:', JSON.stringify(payload, null, 2));
+
+    const response = await apiRequest<StoreCreateResponse>('/Stores', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل إنشاء المخزن');
+    }
+
+    console.log('✅ Store created successfully:', response.data);
+    return response.data;
+  },
+
+  async update(id: number, data: CreateStoreData): Promise<Store> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف المخزن مطلوب للتحديث');
+    }
+
+    const payload = {
+      storeId: id,
+      storeName: data.storeName.trim(),
+      status: data.status !== undefined ? data.status : true,
+      locationStore: data.locationStore.trim(),
+      branchId: Number(data.branchId) || 0,
+      userId: Number(data.userId) || 0,
+      orderNumber: data.orderNumber.trim(),
+    };
+
+    console.log(`📝 Sending store update payload for ID ${id}:`, JSON.stringify(payload, null, 2));
+
+    const response = await apiRequest<StoreUpdateResponse>(`/Stores/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(payload),
+    });
+
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل تحديث المخزن');
+    }
+
+    console.log('✅ Store updated successfully:', response.data);
+    return response.data;
+  },
+
+  async delete(id: number): Promise<void> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف المخزن مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting store with ID:', id);
+
+    const response = await apiRequest<StoreDeleteResponse>(`/Stores/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.success) {
+      throw new Error(response.message || 'فشل حذف المخزن');
+    }
+
+    console.log('✅ Store deleted successfully');
   },
 };
 
