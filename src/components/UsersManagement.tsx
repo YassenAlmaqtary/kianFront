@@ -561,7 +561,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
                       <option value="0">{isRTL ? 'اختر الفرع' : 'Select Branch'}</option>
                       {branches.map((branch) => (
                         <option key={branch.branchId || branch.id} value={branch.branchId || branch.id}>
-                          {branch.branchName}
+                          {branch.branchCode}
                         </option>
                       ))}
                     </select>
