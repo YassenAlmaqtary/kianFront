@@ -14,7 +14,7 @@ async function apiRequest<T>(
   options: RequestInit = {}
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
-  
+
   const config: RequestInit = {
     headers: {
       'Content-Type': 'application/json',
@@ -38,7 +38,7 @@ async function apiRequest<T>(
 
   try {
     const response = await fetch(url, config);
-    
+
     if (!response.ok) {
       let errorMessage = `HTTP error! status: ${response.status}`;
       try {
@@ -49,7 +49,7 @@ async function apiRequest<T>(
         const text = await response.text().catch(() => '');
         errorMessage = text || errorMessage;
       }
-      
+
       console.error(`API Error [${response.status}]:`, errorMessage, 'URL:', url);
       throw new Error(errorMessage);
     }
@@ -197,7 +197,7 @@ export const invoicesApi = {
     const params = new URLSearchParams();
     if (type) params.append('type', type);
     if (organization_id) params.append('organization_id', organization_id);
-    
+
     const query = params.toString();
     return apiRequest<Invoice[]>(`/invoices${query ? `?${query}` : ''}`);
   },
@@ -242,7 +242,7 @@ export const productsApi = {
     const params = new URLSearchParams();
     if (organization_id) params.append('organization_id', organization_id);
     if (category_id) params.append('category_id', category_id);
-    
+
     const query = params.toString();
     return apiRequest<Product[]>(`/products${query ? `?${query}` : ''}`);
   },
@@ -267,7 +267,7 @@ export const customersApi = {
   async getAll(organization_id?: string): Promise<Customer[]> {
     const params = new URLSearchParams();
     if (organization_id) params.append('organization_id', organization_id);
-    
+
     const query = params.toString();
     return apiRequest<Customer[]>(`/customers${query ? `?${query}` : ''}`);
   },
@@ -363,16 +363,16 @@ export const branchesApi = {
       ...(data.phone && { phone: data.phone }),
       ...(data.branchCode && { branchCode: data.branchCode }),
     };
-    
+
     // إذا كان numberDF موجوداً، استخدمه كـ numberof
     if (data.numberDF) {
       payload.numberof = data.numberDF;
     }
-    
+
     // حذف الحقول غير المطلوبة من API
     delete payload.numberDF;
     delete payload.numberOFF;
-    
+
     const response = await apiRequest<BranchCreateResponse>('/Branches', {
       method: 'POST',
       body: JSON.stringify(payload),
@@ -403,18 +403,18 @@ export const branchesApi = {
       ...(data.phone && { phone: data.phone }),
       ...(data.branchCode && { branchCode: data.branchCode }),
     };
-    
+
     // إذا كان numberDF موجوداً، استخدمه كـ numberOf (في PUT)
     if (data.numberDF) {
       payload.numberOf = data.numberDF;
     } else if (data.numberof) {
       payload.numberOf = data.numberof;
     }
-    
+
     // حذف الحقول غير المطلوبة من API
     delete payload.numberDF;
     delete payload.numberOFF;
-    
+
     const response = await apiRequest<BranchUpdateResponse>(`/Branches/${id}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
@@ -437,7 +437,7 @@ export const branchesApi = {
     }
 
     console.log('🗑️ Deleting branch with ID:', id);
-    
+
     try {
       const response = await apiRequest<BranchDeleteResponse>(`/Branches/${id}`, {
         method: 'DELETE',
@@ -557,7 +557,7 @@ export const currenciesApi = {
     }
 
     console.log('📤 Sending currency create payload:', JSON.stringify(payload, null, 2));
-    
+
     try {
       const response = await apiRequest<CurrencyCreateResponse>('/Currencies', {
         method: 'POST',
@@ -1230,5 +1230,52 @@ export const storesApi = {
 
     console.log('✅ Store deleted successfully');
   },
+};
+
+// ============================================
+// SystemLog API
+// ============================================
+
+export interface SystemLog {
+  logID: number;
+  userName?: string;
+  actionType?: string;
+  tableName?: string;
+  recordID?: string;
+  description?: string;
+  actionDate?: string;
+  machineName?: string;
+  ipAddress?: string;
+}
+
+export interface CreateSystemLogData {
+  userName?: string;
+  actionType?: string;
+  tableName?: string;
+  recordID?: string;
+  description?: string;
+  ipAddress?: string;
+  machineName?: string;
+}
+
+export const systemLogApi = {
+  /**
+   * جلب جميع سجلات النظام
+   * GET /api/SystemLog
+   */
+  async getAll(): Promise<SystemLog[]> {
+    return apiRequest<SystemLog[]>('/SystemLog');
+  },
+
+  /**
+   * إنشاء سجل جديد
+   * POST /api/SystemLog
+   */
+  async create(data: CreateSystemLogData): Promise<SystemLog> {
+    return apiRequest<SystemLog>('/SystemLog', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
 };
 

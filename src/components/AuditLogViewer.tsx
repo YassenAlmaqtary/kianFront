@@ -1,31 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { X, Search, Filter, Calendar, User, FileText, Eye, Download, Clock, Shield } from 'lucide-react';
-import { supabase } from '../lib/supabase';
-
-interface AuditLog {
-  id: string;
-  user_email: string;
-  action: string;
-  table_name: string;
-  record_id: string;
-  old_data: any;
-  new_data: any;
-  module: string;
-  description: string;
-  created_at: string;
-}
+import { systemLogApi, SystemLog } from '../lib/api';
 
 interface AuditLogViewerProps {
   onClose: () => void;
 }
 
 export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
-  const [logs, setLogs] = useState<AuditLog[]>([]);
+  const [logs, setLogs] = useState<SystemLog[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterAction, setFilterAction] = useState('all');
   const [filterTable, setFilterTable] = useState('all');
-  const [selectedLog, setSelectedLog] = useState<AuditLog | null>(null);
+  const [selectedLog, setSelectedLog] = useState<SystemLog | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const logsPerPage = 15;
 
@@ -36,14 +23,10 @@ export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
   const loadLogs = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('audit_logs')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(500);
-
-      if (error) throw error;
-      setLogs(data || []);
+      const data = await systemLogApi.getAll();
+      // Sort by LogID descending (newer logs first)
+      const sortedData = [...data].sort((a, b) => b.logID - a.logID);
+      setLogs(sortedData);
     } catch (error) {
       console.error('Error loading audit logs:', error);
     } finally {
@@ -53,12 +36,12 @@ export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
 
   const filteredLogs = logs.filter(log => {
     const matchesSearch =
-      log.user_email?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      log.table_name?.toLowerCase().includes(searchTerm.toLowerCase());
+      (log.userName?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+      (log.description?.toLowerCase() || '').includes(searchTerm.toLowerCase()) ||
+      (log.tableName?.toLowerCase() || '').includes(searchTerm.toLowerCase());
 
-    const matchesAction = filterAction === 'all' || log.action === filterAction;
-    const matchesTable = filterTable === 'all' || log.table_name === filterTable;
+    const matchesAction = filterAction === 'all' || log.actionType === filterAction;
+    const matchesTable = filterTable === 'all' || log.tableName === filterTable;
 
     return matchesSearch && matchesAction && matchesTable;
   });
@@ -67,33 +50,47 @@ export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
   const startIndex = (currentPage - 1) * logsPerPage;
   const paginatedLogs = filteredLogs.slice(startIndex, startIndex + logsPerPage);
 
-  const getActionColor = (action: string) => {
+  const getActionColor = (action: string | undefined) => {
+    if (!action) return 'bg-gray-100 text-gray-800';
+    const lowerAction = action.toLowerCase();
     const colors: Record<string, string> = {
       insert: 'bg-green-100 text-green-800 border-green-200',
+      add: 'bg-green-100 text-green-800 border-green-200',
+      create: 'bg-green-100 text-green-800 border-green-200',
       update: 'bg-blue-100 text-blue-800 border-blue-200',
+      edit: 'bg-blue-100 text-blue-800 border-blue-200',
       delete: 'bg-red-100 text-red-800 border-red-200',
+      remove: 'bg-red-100 text-red-800 border-red-200',
       login: 'bg-purple-100 text-purple-800 border-purple-200',
       logout: 'bg-gray-100 text-gray-800 border-gray-200',
       view: 'bg-cyan-100 text-cyan-800 border-cyan-200',
       export: 'bg-amber-100 text-amber-800 border-amber-200'
     };
-    return colors[action] || 'bg-gray-100 text-gray-800';
+    return colors[lowerAction] || 'bg-gray-100 text-gray-800';
   };
 
-  const getActionLabel = (action: string) => {
+  const getActionLabel = (action: string | undefined) => {
+    if (!action) return 'غير معرف';
+    const lowerAction = action.toLowerCase();
     const labels: Record<string, string> = {
       insert: 'إضافة',
+      add: 'إضافة',
+      create: 'إضافة',
       update: 'تعديل',
+      edit: 'تعديل',
       delete: 'حذف',
+      remove: 'حذف',
       login: 'تسجيل دخول',
       logout: 'تسجيل خروج',
       view: 'عرض',
       export: 'تصدير'
     };
-    return labels[action] || action;
+    return labels[lowerAction] || action;
   };
 
-  const getTableLabel = (tableName: string) => {
+  const getTableLabel = (tableName: string | undefined) => {
+    if (!tableName) return 'نظام';
+    const lowerName = tableName.toLowerCase();
     const labels: Record<string, string> = {
       products: 'المنتجات',
       customers: 'العملاء',
@@ -101,12 +98,17 @@ export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
       invoices: 'الفواتير',
       payments: 'المدفوعات',
       sales: 'المبيعات',
-      purchases: 'المشتريات'
+      purchases: 'المشتريات',
+      users: 'المستخدمين',
+      branches: 'الفروع',
+      companies: 'الشركات',
+      currencies: 'العملات'
     };
-    return labels[tableName] || tableName;
+    return labels[lowerName] || tableName;
   };
 
-  const formatDate = (dateString: string) => {
+  const formatDate = (dateString: string | undefined) => {
+    if (!dateString) return '-';
     const date = new Date(dateString);
     return new Intl.DateTimeFormat('ar-SA', {
       year: 'numeric',
@@ -120,7 +122,7 @@ export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
   const exportToCSV = () => {
     const headers = 'الوقت,المستخدم,العملية,الجدول,الوصف\n';
     const rows = filteredLogs.map(log =>
-      `${formatDate(log.created_at)},${log.user_email},${getActionLabel(log.action)},${getTableLabel(log.table_name)},${log.description}`
+      `${formatDate(log.actionDate)},${log.userName || '-'},${getActionLabel(log.actionType)},${getTableLabel(log.tableName)},${log.description || '-'}`
     ).join('\n');
 
     const csv = headers + rows;
@@ -131,7 +133,7 @@ export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
     link.click();
   };
 
-  const uniqueTables = Array.from(new Set(logs.map(log => log.table_name).filter(Boolean)));
+  const uniqueTables = Array.from(new Set(logs.map(log => log.tableName).filter(Boolean))) as string[];
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
@@ -233,30 +235,35 @@ export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
             <div className="space-y-3">
               {paginatedLogs.map((log) => (
                 <div
-                  key={log.id}
+                  key={log.logID}
                   className="border-2 border-gray-200 rounded-xl p-4 hover:shadow-md transition-all cursor-pointer hover:border-purple-300"
                   onClick={() => setSelectedLog(log)}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
                       <div className="flex items-center gap-3 mb-2">
-                        <span className={`px-3 py-1 rounded-full text-xs font-bold border-2 ${getActionColor(log.action)}`}>
-                          {getActionLabel(log.action)}
+                        <span className={`px-3 py-1 rounded-full text-xs font-bold border-2 ${getActionColor(log.actionType)}`}>
+                          {getActionLabel(log.actionType)}
                         </span>
                         <span className="px-3 py-1 bg-gray-100 text-gray-800 rounded-full text-xs font-medium">
-                          {getTableLabel(log.table_name)}
+                          {getTableLabel(log.tableName)}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-700 font-medium">{log.description}</p>
+                      <p className="text-sm text-gray-700 font-medium">{log.description || '-'}</p>
                       <div className="flex items-center gap-4 mt-2 text-xs text-gray-500">
                         <span className="flex items-center gap-1">
                           <User className="w-3 h-3" />
-                          {log.user_email}
+                          {log.userName || 'نظام'}
                         </span>
                         <span className="flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          {formatDate(log.created_at)}
+                          {formatDate(log.actionDate)}
                         </span>
+                        {log.machineName && (
+                          <span className="flex items-center gap-1" title="اسم الجهاز">
+                            🖥️ {log.machineName}
+                          </span>
+                        )}
                       </div>
                     </div>
                     <button
@@ -318,42 +325,42 @@ export function AuditLogViewer({ onClose }: AuditLogViewerProps) {
                 <div>
                   <label className="text-sm font-medium text-gray-600">العملية</label>
                   <p className="mt-1">
-                    <span className={`inline-block px-3 py-1 rounded-full text-sm font-bold ${getActionColor(selectedLog.action)}`}>
-                      {getActionLabel(selectedLog.action)}
+                    <span className={`inline-block px-3 py-1 rounded-full text-sm font-bold ${getActionColor(selectedLog.actionType)}`}>
+                      {getActionLabel(selectedLog.actionType)}
                     </span>
                   </p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-600">الجدول</label>
-                  <p className="mt-1 font-medium">{getTableLabel(selectedLog.table_name)}</p>
+                  <p className="mt-1 font-medium">{getTableLabel(selectedLog.tableName)}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-600">المستخدم</label>
-                  <p className="mt-1 font-medium">{selectedLog.user_email}</p>
+                  <p className="mt-1 font-medium">{selectedLog.userName || 'نظام'}</p>
                 </div>
                 <div>
                   <label className="text-sm font-medium text-gray-600">الوقت</label>
-                  <p className="mt-1 font-medium">{formatDate(selectedLog.created_at)}</p>
+                  <p className="mt-1 font-medium">{formatDate(selectedLog.actionDate)}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">اسم الجهاز</label>
+                  <p className="mt-1 font-medium">{selectedLog.machineName || '-'}</p>
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-gray-600">عنوان IP</label>
+                  <p className="mt-1 font-medium">{selectedLog.ipAddress || '-'}</p>
                 </div>
               </div>
 
-              {selectedLog.old_data && (
-                <div>
-                  <label className="text-sm font-medium text-gray-600 mb-2 block">البيانات القديمة</label>
-                  <pre className="bg-red-50 border border-red-200 rounded-lg p-4 text-xs overflow-x-auto">
-                    {JSON.stringify(selectedLog.old_data, null, 2)}
-                  </pre>
-                </div>
-              )}
+              <div>
+                <label className="text-sm font-medium text-gray-600 mb-2 block">رقم السجل</label>
+                <p className="mt-1 font-medium p-3 bg-gray-50 rounded">{selectedLog.recordID || '-'}</p>
+              </div>
 
-              {selectedLog.new_data && (
-                <div>
-                  <label className="text-sm font-medium text-gray-600 mb-2 block">البيانات الجديدة</label>
-                  <pre className="bg-green-50 border border-green-200 rounded-lg p-4 text-xs overflow-x-auto">
-                    {JSON.stringify(selectedLog.new_data, null, 2)}
-                  </pre>
-                </div>
-              )}
+              <div>
+                <label className="text-sm font-medium text-gray-600 mb-2 block">الوصف الكامل</label>
+                <p className="mt-1 font-medium p-3 bg-gray-50 rounded">{selectedLog.description || '-'}</p>
+              </div>
             </div>
           </div>
         </div>
