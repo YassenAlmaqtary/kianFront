@@ -35,6 +35,7 @@ import { CompaniesManagement } from './components/CompaniesManagement';
 import { UnitsManagement } from './components/UnitsManagement';
 import { UsersManagement } from './components/UsersManagement';
 import { StoresManagement } from './components/StoresManagement';
+import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -114,6 +115,7 @@ function MainApp() {
   const [showUnitsManagement, setShowUnitsManagement] = useState(false);
   const [showUsersManagement, setShowUsersManagement] = useState(false);
   const [showStoresManagement, setShowStoresManagement] = useState(false);
+  const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
 
@@ -633,6 +635,7 @@ function MainApp() {
       color: 'from-green-500 to-emerald-600',
       subItems: [
         { id: 'accounts', icon: Calculator, nameAr: 'شجرة الحسابات', nameEn: 'Chart of Accounts' },
+        { id: 'financial-chart', icon: FolderTree, nameAr: 'الدليل المالي', nameEn: 'Financial Chart' },
         { id: 'journals', icon: FileText, nameAr: 'القيود اليومية', nameEn: 'Journal Entries' },
         { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
         { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
@@ -1077,6 +1080,8 @@ function MainApp() {
                             setShowAuditLogs(true);
                           } else if (subItem.id === 'accounts') {
                             setShowChartOfAccounts(true);
+                          } else if (subItem.id === 'financial-chart') {
+                            setShowFinancialChartOfAccounts(true);
                           } 
                           else if (subItem.id === 'currencies') {
                             setShowCurrenciesManagement(true);
@@ -1500,6 +1505,14 @@ function MainApp() {
           language={language} 
           isDarkMode={isDarkMode} 
           onClose={() => setShowStoresManagement(false)}
+        />
+      )}
+
+      {showFinancialChartOfAccounts && (
+        <FinancialChartOfAccounts 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowFinancialChartOfAccounts(false)}
         />
       )}
 
