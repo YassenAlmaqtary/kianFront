@@ -174,6 +174,7 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       try {
         const apiAccounts = await accountsApi.getAll();
         const accountTree = buildAccountTree(apiAccounts);
+        
         setAccounts(accountTree);
         setFilteredAccounts(accountTree);
         
