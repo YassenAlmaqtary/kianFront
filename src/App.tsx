@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee } from 'lucide-react';
 import { supabase } from './lib/supabase';
@@ -14,14 +13,14 @@ import { ManagementHub } from './components/ManagementHub';
 import { UniversalManagement } from './components/UniversalManagement';
 import { ReportsAnalytics } from './components/ReportsAnalytics';
 import { AdvancedSearch } from './components/AdvancedSearch';
-import { NotificationCenter } from './components/NotificationCenter';
+// import { NotificationCenter } from './components/NotificationCenter';
 import { AuditLogViewer } from './components/AuditLogViewer';
 import { InternalChat } from './components/InternalChat';
 import { AIAssistant } from './components/AIAssistant';
 import { ChartOfAccounts } from './components/ChartOfAccounts';
 import { InvoicesList } from './components/InvoicesList';
 import { BranchAnalytics } from './components/BranchAnalytics';
-import { GlobalSearch } from './components/GlobalSearch';
+// import { GlobalSearch } from './components/GlobalSearch';
 import { FinancialDashboard } from './components/FinancialDashboard';
 import { SmartNotifications } from './components/SmartNotifications';
 import { LoyaltyProgram } from './components/LoyaltyProgram';
