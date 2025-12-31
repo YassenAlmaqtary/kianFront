@@ -1283,7 +1283,6 @@ export const systemLogApi = {
 // Accounts API (الدليل المالي)
 // ============================================
 
-
 export interface ApiAccount {
   accId: number;
   accCode: number;
