@@ -36,6 +36,7 @@ import { UnitsManagement } from './components/UnitsManagement';
 import { UsersManagement } from './components/UsersManagement';
 import { StoresManagement } from './components/StoresManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
+import { CostCentersManagement } from './components/CostCentersManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -115,6 +116,7 @@ function MainApp() {
   const [showUnitsManagement, setShowUnitsManagement] = useState(false);
   const [showUsersManagement, setShowUsersManagement] = useState(false);
   const [showStoresManagement, setShowStoresManagement] = useState(false);
+  const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
   const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
@@ -1066,6 +1068,12 @@ function MainApp() {
                       onClick={() => {
                         const subMenuActions = getSubMenuActions(subItem.id);
 
+                        // فتح modal مباشرة لمراكز التكلفة
+                        if (subItem.id === 'cost-centers') {
+                          setShowCostCentersManagement(true);
+                          return;
+                        }
+
                         if (subMenuActions.length > 0) {
                           setActiveSubMenuItem(activeSubMenuItem === subItem.id ? '' : subItem.id);
                         } else {
@@ -1174,6 +1182,10 @@ function MainApp() {
                           key={action.id}
                           onClick={() => {
                             console.log('Sub-action clicked:', action.id);
+                            // فتح modal إدارة مراكز التكلفة عند الضغط على "مراكز التكلفة" أو أي زر من أزرار cost-centers
+                            if (activeSubMenuItem === 'cost-centers' || action.id === 'cc-new') {
+                              setShowCostCentersManagement(true);
+                            }
                           }}
                           className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${
                             isDarkMode
@@ -1513,6 +1525,14 @@ function MainApp() {
           language={language} 
           isDarkMode={isDarkMode} 
           onClose={() => setShowFinancialChartOfAccounts(false)}
+        />
+      )}
+
+      {showCostCentersManagement && (
+        <CostCentersManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowCostCentersManagement(false)}
         />
       )}
 

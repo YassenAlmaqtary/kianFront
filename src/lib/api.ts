@@ -1233,6 +1233,291 @@ export const storesApi = {
 };
 
 // ============================================
+// Cost Centers API
+// ============================================
+
+export interface CostCenter {
+  costCenterId: number;
+  costCenterCode: string;
+  costCenterName: string;
+  branchId: number;
+  isActive: boolean;
+  notes?: string | null;
+  parentId?: number | null;
+  level?: number;
+  fullPath?: string;
+}
+
+export interface CreateCostCenterData {
+  costCenterCode: string;
+  costCenterName: string;
+  branchId: number;
+  isActive?: boolean;
+  notes?: string | null;
+  parentId?: number | null;
+  level?: number | null;
+  fullPath?: string | null;
+}
+
+interface CostCenterListResponse {
+  success: boolean;
+  message: string;
+  data: CostCenter[];
+}
+
+interface CostCenterCreateResponse {
+  success: boolean;
+  message: string;
+  data: CostCenter;
+  errors?: string[];
+}
+
+interface CostCenterUpdateResponse {
+  success: boolean;
+  message: string;
+  data: CostCenter;
+  errors?: string[];
+}
+
+interface CostCenterDeleteResponse {
+  success: boolean;
+  message: string;
+  data?: null;
+  errors?: string[];
+}
+
+export const costCentersApi = {
+  /**
+   * جلب جميع مراكز التكلفة من API
+   * GET https://localhost:7209/api/CostCenters
+   */
+  async getAll(): Promise<CostCenter[]> {
+    console.log('📡 جلب مراكز التكلفة من API: /CostCenters');
+    try {
+      const response = await apiRequest<CostCenter[] | CostCenterListResponse>('/CostCenters');
+      
+      // التحقق من نوع الاستجابة
+      if (Array.isArray(response)) {
+        console.log('✅ استجابة API لمراكز التكلفة (مصفوفة):', response.length, 'عنصر');
+        return response;
+      }
+      
+      // إذا كانت الاستجابة كائن مع success و data
+      if (response && typeof response === 'object' && 'data' in response) {
+        const listResponse = response as CostCenterListResponse;
+        console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
+        
+        if (!listResponse.success) {
+          const errorMsg = listResponse.message || 'فشل جلب مراكز التكلفة';
+          console.error('❌ API returned success=false:', errorMsg);
+          throw new Error(errorMsg);
+        }
+        
+        if (!listResponse.data) {
+          console.warn('⚠️ API returned success=true but data is null/undefined');
+          return [];
+        }
+        
+        console.log('✅ استجابة API لمراكز التكلفة (كائن):', listResponse.data.length, 'عنصر');
+        return listResponse.data;
+      }
+      
+      console.warn('⚠️ استجابة API لمراكز التكلفة ليست مصفوفة أو كائن صحيح:', response);
+      return [];
+    } catch (error: any) {
+      console.error('❌ خطأ في جلب مراكز التكلفة:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * إنشاء مركز تكلفة جديد عبر API
+   * POST https://localhost:7209/api/CostCenters
+   */
+  async create(data: CreateCostCenterData): Promise<CostCenter> {
+    // التحقق من الحقول المطلوبة
+    if (!data.costCenterCode || data.costCenterCode.trim() === '') {
+      throw new Error('كود مركز التكلفة مطلوب');
+    }
+    if (!data.costCenterName || data.costCenterName.trim() === '') {
+      throw new Error('اسم مركز التكلفة مطلوب');
+    }
+    if (!data.branchId || data.branchId === 0) {
+      throw new Error('الفرع مطلوب');
+    }
+
+    // بناء payload كما في الصورة من Swagger
+    const payload: Record<string, any> = {
+      costCenterCode: data.costCenterCode.trim(),
+      costCenterName: data.costCenterName.trim(),
+      branchId: Number(data.branchId),
+      isActive: data.isActive !== undefined ? data.isActive : true,
+    };
+
+    // الحقول الاختيارية - إرسالها حسب API
+    // notes: يمكن أن يكون string أو null
+    if (data.notes !== undefined && data.notes !== null && data.notes.trim() !== '') {
+      payload.notes = data.notes.trim();
+    } else {
+      payload.notes = null;
+    }
+
+    // parentId: يمكن أن يكون number أو null
+    if (data.parentId !== undefined && data.parentId !== null) {
+      payload.parentId = Number(data.parentId);
+    } else {
+      payload.parentId = null;
+    }
+
+    // level: يمكن أن يكون number أو null (اختياري)
+    if (data.level !== undefined && data.level !== null) {
+      payload.level = Number(data.level);
+    }
+    // لا نرسل level إذا كان null/undefined
+
+    // fullPath: يمكن أن يكون string أو null (اختياري)
+    if (data.fullPath !== undefined && data.fullPath !== null && data.fullPath.trim() !== '') {
+      payload.fullPath = data.fullPath.trim();
+    }
+    // لا نرسل fullPath إذا كان null/undefined
+
+    console.log('📤 إرسال بيانات مركز التكلفة:', payload);
+
+    try {
+      const response = await apiRequest<CostCenter | CostCenterCreateResponse>('/CostCenters', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      console.log('📥 استجابة API لإنشاء مركز التكلفة:', response);
+
+      // إذا رجع الـ API كائن مركز تكلفة مباشرة (201 Created)
+      if (response && typeof response === 'object' && 'costCenterId' in response) {
+        console.log('✅ مركز التكلفة تم إنشاؤه بنجاح:', response);
+        return response as CostCenter;
+      }
+
+      // إذا رجع بشكل { success, data }
+      if (response && typeof response === 'object' && 'data' in response) {
+        const res = response as CostCenterCreateResponse;
+        if (!res.success || !res.data) {
+          const errorMsg = res.message || 'فشل إنشاء مركز التكلفة';
+          console.error('❌ Cost center create failed:', errorMsg, res);
+          throw new Error(errorMsg);
+        }
+        console.log('✅ مركز التكلفة تم إنشاؤه بنجاح:', res.data);
+        return res.data;
+      }
+
+      // أي شكل آخر غير متوقع
+      console.error('❌ استجابة غير متوقعة:', response);
+      throw new Error('استجابة غير متوقعة من الخادم أثناء إنشاء مركز التكلفة');
+    } catch (error: any) {
+      console.error('❌ Cost center create error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * تحديث مركز تكلفة موجود عبر API
+   * PUT https://localhost:7209/api/CostCenters/{id}
+   */
+  async update(id: number, data: CreateCostCenterData): Promise<CostCenter> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف مركز التكلفة مطلوب للتحديث');
+    }
+
+    const payload: Record<string, any> = {
+      costCenterId: id,
+      costCenterCode: data.costCenterCode.trim(),
+      costCenterName: data.costCenterName.trim(),
+      branchId: Number(data.branchId) || 0,
+      isActive: data.isActive !== undefined ? data.isActive : true,
+      notes: data.notes || null,
+      parentId: data.parentId !== undefined ? (data.parentId === null ? null : Number(data.parentId)) : null,
+    };
+
+    if (data.level !== undefined && data.level !== null) {
+      payload.level = Number(data.level);
+    }
+    if (data.fullPath !== undefined && data.fullPath !== null) {
+      payload.fullPath = data.fullPath;
+    }
+
+    if (!payload.costCenterCode || payload.costCenterCode.trim() === '') {
+      throw new Error('كود مركز التكلفة مطلوب');
+    }
+    if (!payload.costCenterName || payload.costCenterName.trim() === '') {
+      throw new Error('اسم مركز التكلفة مطلوب');
+    }
+
+    console.log(`📝 Sending cost center update payload for ID ${id}:`, JSON.stringify(payload, null, 2));
+
+    try {
+      const response = await apiRequest<CostCenter | CostCenterUpdateResponse>(`/CostCenters/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      if (response && typeof response === 'object' && 'costCenterId' in response) {
+        console.log('✅ Cost center updated successfully (raw object):', response);
+        return response as CostCenter;
+      }
+
+      if (response && typeof response === 'object' && 'data' in response) {
+        const res = response as CostCenterUpdateResponse;
+        if (!res.success || !res.data) {
+          const errorMsg = res.message || 'فشل تحديث مركز التكلفة';
+          console.error('❌ Cost center update failed:', errorMsg, res);
+          throw new Error(errorMsg);
+        }
+        console.log('✅ Cost center updated successfully:', res.data);
+        return res.data;
+      }
+
+      throw new Error('استجابة غير متوقعة من الخادم أثناء تحديث مركز التكلفة');
+    } catch (error: any) {
+      console.error('❌ Cost center update error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * حذف مركز تكلفة عبر API
+   * DELETE https://localhost:7209/api/CostCenters/{id}
+   */
+  async delete(id: number): Promise<void> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف مركز التكلفة مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting cost center with ID:', id);
+
+    const response = await apiRequest<CostCenterDeleteResponse | { success?: boolean; message?: string } | null | void>(`/CostCenters/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (response && typeof response === 'object') {
+      if ('success' in response && response.success === false) {
+        const errorMsg = (response as any).message || 'فشل حذف مركز التكلفة';
+        console.error('❌ Cost center delete failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+    }
+
+    console.log('✅ Cost center deleted successfully');
+  },
+};
+
+// ============================================
 // SystemLog API
 // ============================================
 
