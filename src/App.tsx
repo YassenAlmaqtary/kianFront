@@ -37,6 +37,7 @@ import { UsersManagement } from './components/UsersManagement';
 import { StoresManagement } from './components/StoresManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
+import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -117,6 +118,7 @@ function MainApp() {
   const [showUsersManagement, setShowUsersManagement] = useState(false);
   const [showStoresManagement, setShowStoresManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
+  const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
   const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
@@ -647,6 +649,7 @@ function MainApp() {
         { id: 'budget', icon: Target, nameAr: 'الميزانية', nameEn: 'Budget' },
         { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
         { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
+        { id: 'accounting-periods', icon: Calendar, nameAr: 'الفترات المالية', nameEn: 'Accounting Periods' },
         { id: 'currencies', icon: Globe, nameAr: 'العملات', nameEn: 'Currencies' },
         { id: 'payment-methods', icon: CreditCard, nameAr: 'طرق الدفع', nameEn: 'Payment Methods' },
       ]
@@ -1071,6 +1074,12 @@ function MainApp() {
                         // فتح modal مباشرة لمراكز التكلفة
                         if (subItem.id === 'cost-centers') {
                           setShowCostCentersManagement(true);
+                          return;
+                        }
+
+                        // فتح modal مباشرة للفترات المالية
+                        if (subItem.id === 'accounting-periods') {
+                          setShowAccountingPeriodsManagement(true);
                           return;
                         }
 
@@ -1533,6 +1542,14 @@ function MainApp() {
           language={language} 
           isDarkMode={isDarkMode} 
           onClose={() => setShowCostCentersManagement(false)}
+        />
+      )}
+
+      {showAccountingPeriodsManagement && (
+        <AccountingPeriodsManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowAccountingPeriodsManagement(false)}
         />
       )}
 

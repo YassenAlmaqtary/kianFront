@@ -1518,6 +1518,253 @@ export const costCentersApi = {
 };
 
 // ============================================
+// Accounting Periods API
+// ============================================
+
+export interface AccountingPeriod {
+  periodId: number;
+  periodName: string;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  isClosed: boolean;
+  closedBy?: number | null;
+  closedAt?: string | null; // ISO date string
+  fiscalYear: number;
+  createdAt?: string; // ISO date string
+}
+
+export interface CreateAccountingPeriodData {
+  periodName: string;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  isClosed?: boolean;
+  fiscalYear: number;
+}
+
+interface AccountingPeriodListResponse {
+  success: boolean;
+  message: string;
+  data: AccountingPeriod[];
+}
+
+interface AccountingPeriodCreateResponse {
+  success: boolean;
+  message: string;
+  data: AccountingPeriod;
+  errors?: string[];
+}
+
+interface AccountingPeriodUpdateResponse {
+  success: boolean;
+  message: string;
+  data: AccountingPeriod;
+  errors?: string[];
+}
+
+interface AccountingPeriodDeleteResponse {
+  success: boolean;
+  message: string;
+  data?: null;
+  errors?: string[];
+}
+
+export const accountingPeriodsApi = {
+  /**
+   * جلب جميع الفترات المالية من API
+   * GET https://localhost:7209/api/AccountingPeriods
+   */
+  async getAll(): Promise<AccountingPeriod[]> {
+    console.log('📡 جلب الفترات المالية من API: /AccountingPeriods');
+    try {
+      const response = await apiRequest<AccountingPeriod[] | AccountingPeriodListResponse>('/AccountingPeriods');
+      console.log('📦 استجابة API الخام للفترات المالية:', response);
+      
+      // التحقق من نوع الاستجابة
+      if (Array.isArray(response)) {
+        console.log('✅ استجابة API للفترات المالية (مصفوفة):', response.length, 'عنصر');
+        return response;
+      }
+      
+      // إذا كانت الاستجابة كائن مع success و data
+      if (response && typeof response === 'object' && 'data' in response) {
+        const listResponse = response as AccountingPeriodListResponse;
+        console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
+        
+        if (!listResponse.success) {
+          const errorMsg = listResponse.message || 'فشل جلب الفترات المالية';
+          console.error('❌ API returned success=false:', errorMsg);
+          throw new Error(errorMsg);
+        }
+        
+        if (!listResponse.data) {
+          console.warn('⚠️ API returned success=true but data is null/undefined');
+          return [];
+        }
+        
+        console.log('✅ استجابة API للفترات المالية (كائن):', listResponse.data.length, 'عنصر');
+        return listResponse.data;
+      }
+      
+      console.warn('⚠️ استجابة API للفترات المالية ليست مصفوفة أو كائن صحيح:', response);
+      return [];
+    } catch (error: any) {
+      console.error('❌ خطأ في جلب الفترات المالية:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * إنشاء فترة مالية جديدة عبر API
+   * POST https://localhost:7209/api/AccountingPeriods
+   */
+  async create(data: CreateAccountingPeriodData): Promise<AccountingPeriod> {
+    // التحقق من الحقول المطلوبة
+    if (!data.periodName || data.periodName.trim() === '') {
+      throw new Error('اسم الفترة المالية مطلوب');
+    }
+    if (!data.startDate) {
+      throw new Error('تاريخ البداية مطلوب');
+    }
+    if (!data.endDate) {
+      throw new Error('تاريخ النهاية مطلوب');
+    }
+    if (data.fiscalYear === undefined || data.fiscalYear === null) {
+      throw new Error('السنة المالية مطلوبة');
+    }
+
+    // بناء payload كما في الصورة من Swagger
+    const payload: Record<string, any> = {
+      periodName: data.periodName.trim(),
+      startDate: data.startDate,
+      endDate: data.endDate,
+      isClosed: data.isClosed !== undefined ? data.isClosed : false,
+      fiscalYear: Number(data.fiscalYear),
+    };
+
+    console.log('📤 إرسال بيانات الفترة المالية:', payload);
+
+    try {
+      const response = await apiRequest<AccountingPeriod | AccountingPeriodCreateResponse>('/AccountingPeriods', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      console.log('📥 استجابة API لإنشاء الفترة المالية:', response);
+
+      // إذا رجع الـ API كائن فترة مالية مباشرة (201 Created)
+      if (response && typeof response === 'object' && 'periodId' in response) {
+        console.log('✅ الفترة المالية تم إنشاؤها بنجاح:', response);
+        return response as AccountingPeriod;
+      }
+
+      // إذا رجع بشكل { success, data }
+      if (response && typeof response === 'object' && 'data' in response) {
+        const res = response as AccountingPeriodCreateResponse;
+        if (!res.success || !res.data) {
+          const errorMsg = res.message || 'فشل إنشاء الفترة المالية';
+          console.error('❌ Accounting period create failed:', errorMsg, res);
+          throw new Error(errorMsg);
+        }
+        console.log('✅ الفترة المالية تم إنشاؤها بنجاح:', res.data);
+        return res.data;
+      }
+
+      // أي شكل آخر غير متوقع
+      console.error('❌ استجابة غير متوقعة:', response);
+      throw new Error('استجابة غير متوقعة من الخادم أثناء إنشاء الفترة المالية');
+    } catch (error: any) {
+      console.error('❌ Accounting period create error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * تحديث فترة مالية موجودة عبر API
+   * PUT https://localhost:7209/api/AccountingPeriods/{id}
+   */
+  async update(id: number, data: CreateAccountingPeriodData): Promise<AccountingPeriod> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف الفترة المالية مطلوب للتحديث');
+    }
+
+    const payload: Record<string, any> = {
+      periodId: id,
+      periodName: data.periodName.trim(),
+      startDate: data.startDate,
+      endDate: data.endDate,
+      isClosed: data.isClosed !== undefined ? data.isClosed : false,
+      fiscalYear: Number(data.fiscalYear),
+    };
+
+    console.log('📤 تحديث الفترة المالية:', payload);
+
+    try {
+      const response = await apiRequest<AccountingPeriod | AccountingPeriodUpdateResponse>(`/AccountingPeriods/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      // إذا رجع الـ API كائن فترة مالية مباشرة
+      if (response && typeof response === 'object' && 'periodId' in response) {
+        console.log('✅ Accounting period updated successfully:', response);
+        return response as AccountingPeriod;
+      }
+
+      // إذا رجع بشكل { success, data }
+      if (response && typeof response === 'object' && 'data' in response) {
+        const res = response as AccountingPeriodUpdateResponse;
+        if (!res.success || !res.data) {
+          const errorMsg = res.message || 'فشل تحديث الفترة المالية';
+          console.error('❌ Accounting period update failed:', errorMsg, res);
+          throw new Error(errorMsg);
+        }
+        console.log('✅ Accounting period updated successfully:', res.data);
+        return res.data;
+      }
+
+      throw new Error('استجابة غير متوقعة من الخادم أثناء تحديث الفترة المالية');
+    } catch (error: any) {
+      console.error('❌ Accounting period update error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * حذف فترة مالية عبر API
+   * DELETE https://localhost:7209/api/AccountingPeriods/{id}
+   */
+  async delete(id: number): Promise<void> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف الفترة المالية مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting accounting period with ID:', id);
+
+    const response = await apiRequest<AccountingPeriodDeleteResponse | { success?: boolean; message?: string } | null | void>(`/AccountingPeriods/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (response && typeof response === 'object') {
+      if ('success' in response && response.success === false) {
+        const errorMsg = (response as any).message || 'فشل حذف الفترة المالية';
+        console.error('❌ Accounting period delete failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+    }
+
+    console.log('✅ Accounting period deleted successfully');
+  },
+};
+
+// ============================================
 // SystemLog API
 // ============================================
 
