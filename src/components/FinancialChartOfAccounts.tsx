@@ -5,7 +5,7 @@ import {
   Folder, FolderOpen, Loader2, AlertCircle, CheckCircle, FolderTree
 } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
-import { accountsApi, ApiAccount, CreateAccountData } from '../lib/api';
+import { accountsApi, ApiAccount, CreateAccountData, accountGroupsApi, AccountGroup, CreateAccountGroupData } from '../lib/api';
 
 interface Account {
   id: number;
@@ -62,6 +62,15 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
   const [accountToDelete, setAccountToDelete] = useState<Account | null>(null);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [filteredAccounts, setFilteredAccounts] = useState<Account[]>([]);
+  
+  // Account Groups Management
+  const [accountGroups, setAccountGroups] = useState<AccountGroup[]>([]);
+  const [showGroupsDialog, setShowGroupsDialog] = useState(false);
+  const [groupsLoading, setGroupsLoading] = useState(false);
+  const [editingGroup, setEditingGroup] = useState<AccountGroup | null>(null);
+  const [groupFormData, setGroupFormData] = useState({ groupName: '', description: '' });
+  const [groupSaving, setGroupSaving] = useState(false);
+  const [groupToDelete, setGroupToDelete] = useState<AccountGroup | null>(null);
 
   const [formData, setFormData] = useState<Partial<Account>>({
     serialNumber: 0,
@@ -201,6 +210,32 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
 
     loadAccounts();
   }, [isRTL]);
+
+  // جلب مجموعات الحسابات عند فتح dialog
+  useEffect(() => {
+    if (showGroupsDialog) {
+      const loadGroups = async () => {
+        setGroupsLoading(true);
+        try {
+          const token = localStorage.getItem('auth_token');
+          if (!token) {
+            setError(isRTL ? 'غير مصرح. يرجى تسجيل الدخول.' : 'Unauthorized. Please login.');
+            setShowGroupsDialog(false);
+            return;
+          }
+
+          const groups = await accountGroupsApi.getAll();
+          setAccountGroups(groups);
+        } catch (e: any) {
+          console.error('Error loading account groups:', e);
+          setError(e?.message || (isRTL ? 'فشل جلب مجموعات الحسابات' : 'Failed to load account groups'));
+        } finally {
+          setGroupsLoading(false);
+        }
+      };
+      loadGroups();
+    }
+  }, [showGroupsDialog, isRTL]);
 
   useEffect(() => {
     if (searchTerm) {
@@ -396,6 +431,73 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
   const handleDeleteClick = () => {
     if (selectedAccount) {
       setAccountToDelete(selectedAccount);
+    }
+  };
+
+  // Account Groups Management Functions
+  const handleOpenGroupsDialog = () => {
+    setShowGroupsDialog(true);
+    setEditingGroup(null);
+    setGroupFormData({ groupName: '', description: '' });
+    setError(null);
+  };
+
+  const handleGroupSelect = (groupId: number) => {
+    const selectedGroup = accountGroups.find(g => g.groupId === groupId);
+    if (selectedGroup) {
+      setFormData({ ...formData, groupId: groupId, groupName: selectedGroup.groupName });
+      setShowGroupsDialog(false);
+    }
+  };
+
+  const handleGroupEdit = (group: AccountGroup) => {
+    setEditingGroup(group);
+    setGroupFormData({ groupName: group.groupName, description: group.description || '' });
+  };
+
+  const handleGroupSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!groupFormData.groupName.trim()) {
+      setError(isRTL ? 'اسم المجموعة مطلوب' : 'Group name is required');
+      return;
+    }
+
+    setGroupSaving(true);
+    setError(null);
+
+    try {
+      if (editingGroup) {
+        await accountGroupsApi.update(editingGroup.groupId, groupFormData);
+      } else {
+        await accountGroupsApi.create(groupFormData);
+      }
+
+      // إعادة جلب المجموعات
+      const groups = await accountGroupsApi.getAll();
+      setAccountGroups(groups);
+      setEditingGroup(null);
+      setGroupFormData({ groupName: '', description: '' });
+      setSuccess(isRTL ? 'تم الحفظ بنجاح' : 'Saved successfully');
+    } catch (err: any) {
+      console.error('Error saving group:', err);
+      setError(err.message || (isRTL ? 'حدث خطأ أثناء الحفظ' : 'Error saving'));
+    } finally {
+      setGroupSaving(false);
+    }
+  };
+
+  const handleGroupDelete = async () => {
+    if (!groupToDelete) return;
+
+    try {
+      await accountGroupsApi.delete(groupToDelete.groupId);
+      const groups = await accountGroupsApi.getAll();
+      setAccountGroups(groups);
+      setGroupToDelete(null);
+      setSuccess(isRTL ? 'تم الحذف بنجاح' : 'Deleted successfully');
+    } catch (err: any) {
+      console.error('Error deleting group:', err);
+      setError(err.message || (isRTL ? 'حدث خطأ أثناء الحذف' : 'Error deleting'));
     }
   };
 
@@ -960,30 +1062,68 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
                     )}
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={formData.linkToGroup || false}
-                      onChange={(e) => setFormData({ ...formData, linkToGroup: e.target.checked })}
-                      disabled={!isEditing}
-                      className="w-5 h-5 rounded"
-                    />
-                    <label className={`${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
-                      {isRTL ? 'ربط بمجموعة' : 'Link to Group'}
-                    </label>
-                    {formData.linkToGroup && (
-                      <select
-                        value={formData.groupId || ''}
-                        onChange={(e) => setFormData({ ...formData, groupId: parseInt(e.target.value) || undefined })}
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={formData.linkToGroup || false}
+                        onChange={(e) => {
+                          const newValue = e.target.checked;
+                          setFormData({ 
+                            ...formData, 
+                            linkToGroup: newValue,
+                            groupId: newValue ? formData.groupId : undefined,
+                            groupName: newValue ? formData.groupName : undefined
+                          });
+                        }}
                         disabled={!isEditing}
-                        className={`flex-1 px-4 py-2 rounded-lg border ${
-                          isDarkMode 
-                            ? 'bg-slate-700 border-slate-600 text-white' 
-                            : 'bg-white border-gray-300 text-gray-900'
-                        } disabled:opacity-50 disabled:cursor-not-allowed`}
-                      >
-                        <option value="">{isRTL ? 'اختر المجموعة' : 'Select Group'}</option>
-                      </select>
+                        className="w-5 h-5 rounded"
+                      />
+                      <label className={`${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                        {isRTL ? 'ربط بمجموعة' : 'Link to Group'}
+                      </label>
+                    </div>
+                    {formData.linkToGroup && (
+                      <div className="flex items-center gap-2">
+                        <select
+                          value={formData.groupId || ''}
+                          onChange={(e) => {
+                            const groupId = parseInt(e.target.value) || undefined;
+                            const selectedGroup = accountGroups.find(g => g.groupId === groupId);
+                            setFormData({ 
+                              ...formData, 
+                              groupId: groupId,
+                              groupName: selectedGroup?.groupName
+                            });
+                          }}
+                          disabled={!isEditing}
+                          className={`flex-1 px-4 py-2 rounded-lg border ${
+                            isDarkMode 
+                              ? 'bg-slate-700 border-slate-600 text-white' 
+                              : 'bg-white border-gray-300 text-gray-900'
+                          } disabled:opacity-50 disabled:cursor-not-allowed`}
+                        >
+                          <option value="">{isRTL ? 'اختر المجموعة' : 'Select Group'}</option>
+                          {accountGroups.map((group) => (
+                            <option key={group.groupId} value={group.groupId}>
+                              {group.groupName}
+                            </option>
+                          ))}
+                        </select>
+                        <button
+                          type="button"
+                          onClick={handleOpenGroupsDialog}
+                          disabled={!isEditing}
+                          className={`p-2 rounded-lg transition-colors ${
+                            isDarkMode
+                              ? 'bg-purple-600 hover:bg-purple-700 text-white'
+                              : 'bg-purple-500 hover:bg-purple-600 text-white'
+                          } disabled:opacity-50 disabled:cursor-not-allowed`}
+                          title={isRTL ? 'إدارة المجموعات' : 'Manage Groups'}
+                        >
+                          <Plus className="w-5 h-5" />
+                        </button>
+                      </div>
                     )}
                   </div>
 
@@ -1206,7 +1346,7 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
           onClose={() => setAccountToDelete(null)}
           onConfirm={handleDeleteConfirm}
           title={isRTL ? 'تأكيد الحذف' : 'Confirm Delete'}
-          message={isRTL 
+          message={isRTL
             ? `هل أنت متأكد من حذف الحساب "${accountToDelete.descriptionAr}"؟`
             : `Are you sure you want to delete account "${accountToDelete.descriptionEn}"?`
           }
@@ -1214,6 +1354,201 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
           cancelText={isRTL ? 'إلغاء' : 'Cancel'}
           confirmButtonColor="red"
           isLoading={deleting === accountToDelete.id}
+        />
+      )}
+
+      {/* Account Groups Management Dialog */}
+      {showGroupsDialog && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm z-[70] flex items-center justify-center p-4">
+          <div className={`bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden flex flex-col ${isRTL ? 'text-right' : 'text-left'}`}>
+            {/* Header */}
+            <div className="bg-gradient-to-r from-purple-500 to-purple-600 p-6 text-white">
+              <div className="flex items-center justify-between">
+                <h3 className="text-2xl font-bold">
+                  {isRTL ? 'إدارة تصنيفات الحسابات' : 'Account Groups Management'}
+                </h3>
+                <button
+                  onClick={() => {
+                    setShowGroupsDialog(false);
+                    setEditingGroup(null);
+                    setGroupFormData({ groupName: '', description: '' });
+                    setError(null);
+                  }}
+                  className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+                >
+                  <X className="w-6 h-6" />
+                </button>
+              </div>
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {/* Form for Add/Edit */}
+              <form onSubmit={handleGroupSubmit} className="mb-6 p-4 bg-slate-50 dark:bg-slate-800 rounded-lg">
+                <h4 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                  {editingGroup 
+                    ? (isRTL ? 'تعديل المجموعة' : 'Edit Group')
+                    : (isRTL ? 'إضافة مجموعة جديدة' : 'Add New Group')
+                  }
+                </h4>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className={`block text-sm font-medium mb-2 ${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                      {isRTL ? 'اسم المجموعة *' : 'Group Name *'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={groupFormData.groupName}
+                      onChange={(e) => setGroupFormData({ ...groupFormData, groupName: e.target.value })}
+                      placeholder={isRTL ? 'مثال: البنوك' : 'Example: Banks'}
+                      className={`w-full px-4 py-2 rounded-lg border ${
+                        isDarkMode 
+                          ? 'bg-slate-700 border-slate-600 text-white' 
+                          : 'bg-white border-gray-300 text-gray-900'
+                      }`}
+                    />
+                  </div>
+                  <div>
+                    <label className={`block text-sm font-medium mb-2 ${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                      {isRTL ? 'الوصف' : 'Description'}
+                    </label>
+                    <input
+                      type="text"
+                      value={groupFormData.description}
+                      onChange={(e) => setGroupFormData({ ...groupFormData, description: e.target.value })}
+                      placeholder={isRTL ? 'وصف المجموعة' : 'Group description'}
+                      className={`w-full px-4 py-2 rounded-lg border ${
+                        isDarkMode 
+                          ? 'bg-slate-700 border-slate-600 text-white' 
+                          : 'bg-white border-gray-300 text-gray-900'
+                      }`}
+                    />
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 mt-4">
+                  <button
+                    type="submit"
+                    disabled={groupSaving}
+                    className={`px-6 py-2 rounded-lg font-medium transition-colors ${
+                      groupSaving
+                        ? 'bg-gray-400 cursor-not-allowed'
+                        : 'bg-gradient-to-r from-green-500 to-green-600 hover:from-green-600 hover:to-green-700 text-white'
+                    }`}
+                  >
+                    {groupSaving ? (
+                      <span className="flex items-center gap-2">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {isRTL ? 'جاري الحفظ...' : 'Saving...'}
+                      </span>
+                    ) : (
+                      <span className="flex items-center gap-2">
+                        <Save className="w-4 h-4" />
+                        {isRTL ? 'حفظ' : 'Save'}
+                      </span>
+                    )}
+                  </button>
+                  {editingGroup && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingGroup(null);
+                        setGroupFormData({ groupName: '', description: '' });
+                      }}
+                      className="px-6 py-2 rounded-lg font-medium bg-gray-500 hover:bg-gray-600 text-white transition-colors"
+                    >
+                      {isRTL ? 'إلغاء' : 'Cancel'}
+                    </button>
+                  )}
+                </div>
+              </form>
+
+              {/* Groups List */}
+              <div>
+                <h4 className={`text-lg font-semibold mb-4 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                  {isRTL ? 'قائمة المجموعات' : 'Groups List'}
+                </h4>
+                {groupsLoading ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-8 h-8 animate-spin text-purple-500" />
+                  </div>
+                ) : accountGroups.length === 0 ? (
+                  <div className={`text-center py-8 ${isDarkMode ? 'text-slate-400' : 'text-gray-500'}`}>
+                    {isRTL ? 'لا توجد مجموعات' : 'No groups found'}
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {accountGroups.map((group) => (
+                      <div
+                        key={group.groupId}
+                        className={`p-4 rounded-lg border ${
+                          isDarkMode 
+                            ? 'bg-slate-800 border-slate-700 hover:bg-slate-700' 
+                            : 'bg-white border-gray-200 hover:bg-gray-50'
+                        } transition-colors`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1">
+                            <h5 className={`font-semibold mb-1 ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>
+                              {group.groupName}
+                            </h5>
+                            {group.description && (
+                              <p className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-gray-600'}`}>
+                                {group.description}
+                              </p>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleGroupSelect(group.groupId)}
+                              className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                              title={isRTL ? 'اختيار' : 'Select'}
+                            >
+                              <CheckCircle className="w-5 h-5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleGroupEdit(group)}
+                              className="p-2 text-yellow-600 hover:bg-yellow-50 dark:text-yellow-400 dark:hover:bg-yellow-900/40 rounded-lg transition-colors"
+                              title={isRTL ? 'تعديل' : 'Edit'}
+                            >
+                              <Edit className="w-5 h-5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setGroupToDelete(group)}
+                              className="p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/40 rounded-lg transition-colors"
+                              title={isRTL ? 'حذف' : 'Delete'}
+                            >
+                              <Trash2 className="w-5 h-5" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Group Confirmation Dialog */}
+      {groupToDelete && (
+        <ConfirmDialog
+          isOpen={true}
+          onClose={() => setGroupToDelete(null)}
+          onConfirm={handleGroupDelete}
+          title={isRTL ? 'تأكيد الحذف' : 'Confirm Delete'}
+          message={isRTL
+            ? `هل أنت متأكد من حذف المجموعة "${groupToDelete.groupName}"؟`
+            : `Are you sure you want to delete group "${groupToDelete.groupName}"?`
+          }
+          confirmText={isRTL ? 'حذف' : 'Delete'}
+          cancelText={isRTL ? 'إلغاء' : 'Cancel'}
+          confirmButtonColor="red"
         />
       )}
     </div>

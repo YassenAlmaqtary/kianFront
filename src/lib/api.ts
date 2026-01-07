@@ -2006,3 +2006,159 @@ export const accountsApi = {
   },
 };
 
+// ============================================
+// Account Groups API
+// ============================================
+
+export interface AccountGroup {
+  groupId: number;
+  groupName: string;
+  description: string;
+}
+
+export interface CreateAccountGroupData {
+  groupName: string;
+  description: string;
+}
+
+export interface UpdateAccountGroupData {
+  groupName: string;
+  description: string;
+}
+
+export const accountGroupsApi = {
+  /**
+   * جلب جميع مجموعات الحسابات من API
+   * GET https://localhost:7209/api/AccountGroups
+   */
+  async getAll(): Promise<AccountGroup[]> {
+    try {
+      const response = await apiRequest<AccountGroup[]>('/AccountGroups', {
+        method: 'GET',
+      });
+
+      console.log('📥 Account groups fetched:', response);
+
+      // إذا رجع الـ API array مباشرة
+      if (Array.isArray(response)) {
+        return response;
+      }
+
+      // إذا رجع الـ API object مع data
+      if (response && typeof response === 'object' && 'data' in response) {
+        const data = (response as any).data;
+        if (Array.isArray(data)) {
+          return data;
+        }
+      }
+
+      console.warn('⚠️ Unexpected response format for account groups:', response);
+      return [];
+    } catch (error: any) {
+      console.error('❌ Error fetching account groups:', error);
+      throw new Error(error?.message || 'فشل جلب مجموعات الحسابات');
+    }
+  },
+
+  /**
+   * إنشاء مجموعة حسابات جديدة عبر API
+   * POST https://localhost:7209/api/AccountGroups
+   */
+  async create(data: CreateAccountGroupData): Promise<AccountGroup> {
+    if (!data.groupName || data.groupName.trim() === '') {
+      throw new Error('اسم المجموعة مطلوب');
+    }
+
+    const payload: Record<string, any> = {
+      groupName: data.groupName.trim(),
+      description: data.description || '',
+    };
+
+    console.log('📤 إرسال بيانات مجموعة الحسابات:', payload);
+
+    try {
+      const response = await apiRequest<AccountGroup>('/AccountGroups', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      console.log('📥 استجابة API لإنشاء مجموعة الحسابات:', response);
+
+      if (response && typeof response === 'object' && 'groupId' in response) {
+        console.log('✅ مجموعة الحسابات تم إنشاؤها بنجاح:', response);
+        return response;
+      }
+
+      console.error('❌ استجابة غير متوقعة:', response);
+      throw new Error('استجابة غير متوقعة من الخادم أثناء إنشاء مجموعة الحسابات');
+    } catch (error: any) {
+      console.error('❌ Account group create error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * تحديث مجموعة حسابات موجودة عبر API
+   * PUT https://localhost:7209/api/AccountGroups/{id}
+   */
+  async update(id: number, data: UpdateAccountGroupData): Promise<AccountGroup> {
+    if (!data.groupName || data.groupName.trim() === '') {
+      throw new Error('اسم المجموعة مطلوب');
+    }
+
+    const payload: Record<string, any> = {
+      groupName: data.groupName.trim(),
+      description: data.description || '',
+    };
+
+    console.log(`📤 تحديث مجموعة الحسابات ${id}:`, payload);
+
+    try {
+      const response = await apiRequest<AccountGroup>(`/AccountGroups/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      console.log('📥 استجابة API لتحديث مجموعة الحسابات:', response);
+
+      if (response && typeof response === 'object' && 'groupId' in response) {
+        console.log('✅ مجموعة الحسابات تم تحديثها بنجاح:', response);
+        return response;
+      }
+
+      console.error('❌ استجابة غير متوقعة:', response);
+      throw new Error('استجابة غير متوقعة من الخادم أثناء تحديث مجموعة الحسابات');
+    } catch (error: any) {
+      console.error('❌ Account group update error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * حذف مجموعة حسابات عبر API
+   * DELETE https://localhost:7209/api/AccountGroups/{id}
+   */
+  async delete(id: number): Promise<void> {
+    console.log(`🗑️ حذف مجموعة الحسابات ${id}`);
+
+    try {
+      await apiRequest(`/AccountGroups/${id}`, {
+        method: 'DELETE',
+      });
+
+      console.log('✅ مجموعة الحسابات تم حذفها بنجاح');
+    } catch (error: any) {
+      console.error('❌ Account group delete error:', error);
+      throw new Error(error?.message || 'فشل حذف مجموعة الحسابات');
+    }
+  },
+};
+
