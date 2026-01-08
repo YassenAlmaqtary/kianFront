@@ -38,6 +38,7 @@ import { StoresManagement } from './components/StoresManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
+import { TaxSetupsManagement } from './components/TaxSetupsManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -119,6 +120,7 @@ function MainApp() {
   const [showStoresManagement, setShowStoresManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
   const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
+  const [showTaxSetupsManagement, setShowTaxSetupsManagement] = useState(false);
   const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
@@ -650,6 +652,7 @@ function MainApp() {
         { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
         { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
         { id: 'accounting-periods', icon: Calendar, nameAr: 'الفترات المالية', nameEn: 'Accounting Periods' },
+        { id: 'tax-setups', icon: Receipt, nameAr: 'الضرائب', nameEn: 'Tax Setups' },
         { id: 'currencies', icon: Globe, nameAr: 'العملات', nameEn: 'Currencies' },
         { id: 'payment-methods', icon: CreditCard, nameAr: 'طرق الدفع', nameEn: 'Payment Methods' },
       ]
@@ -1080,6 +1083,12 @@ function MainApp() {
                         // فتح modal مباشرة للفترات المالية
                         if (subItem.id === 'accounting-periods') {
                           setShowAccountingPeriodsManagement(true);
+                          return;
+                        }
+
+                        // فتح modal مباشرة للضرائب
+                        if (subItem.id === 'tax-setups') {
+                          setShowTaxSetupsManagement(true);
                           return;
                         }
 
@@ -1550,6 +1559,14 @@ function MainApp() {
           language={language} 
           isDarkMode={isDarkMode} 
           onClose={() => setShowAccountingPeriodsManagement(false)}
+        />
+      )}
+
+      {showTaxSetupsManagement && (
+        <TaxSetupsManagement 
+          language={language} 
+          isDarkMode={isDarkMode} 
+          onClose={() => setShowTaxSetupsManagement(false)}
         />
       )}
 

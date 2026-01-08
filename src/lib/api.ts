@@ -2162,3 +2162,233 @@ export const accountGroupsApi = {
   },
 };
 
+// ============================================
+// Tax Setups API
+// ============================================
+
+export interface TaxSetup {
+  taxSetupId: number;
+  taxCode: string;
+  taxType: 'Sales' | 'Purchases';
+  accountId: number;
+  taxRate: number;
+  isActive: boolean;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  createdBy: string;
+  createdDate?: string; // ISO date string
+  lastModifiedBy?: string | null;
+  lastModifiedDate?: string | null; // ISO date string
+  notes: string;
+}
+
+export interface CreateTaxSetupData {
+  taxCode: string;
+  taxType: 'Sales' | 'Purchases';
+  accountId: number;
+  taxRate: number;
+  isActive: boolean;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  createdBy: string;
+  notes?: string;
+}
+
+export interface UpdateTaxSetupData {
+  taxCode: string;
+  taxType: 'Sales' | 'Purchases';
+  accountId: number;
+  taxRate: number;
+  isActive: boolean;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  lastModifiedBy?: string;
+  notes?: string;
+}
+
+export const taxSetupsApi = {
+  /**
+   * جلب جميع إعدادات الضرائب من API
+   * GET https://localhost:7209/api/TaxSetups
+   */
+  async getAll(): Promise<TaxSetup[]> {
+    try {
+      const response = await apiRequest<TaxSetup[]>('/TaxSetups', {
+        method: 'GET',
+      });
+
+      console.log('📥 Tax setups fetched:', response);
+
+      // إذا رجع الـ API array مباشرة
+      if (Array.isArray(response)) {
+        return response;
+      }
+
+      // إذا رجع الـ API object مع data
+      if (response && typeof response === 'object' && 'data' in response) {
+        const data = (response as any).data;
+        if (Array.isArray(data)) {
+          return data;
+        }
+      }
+
+      console.warn('⚠️ Unexpected response format for tax setups:', response);
+      return [];
+    } catch (error: any) {
+      console.error('❌ Error fetching tax setups:', error);
+      throw new Error(error?.message || 'فشل جلب إعدادات الضرائب');
+    }
+  },
+
+  /**
+   * إنشاء إعداد ضريبة جديد عبر API
+   * POST https://localhost:7209/api/TaxSetups
+   */
+  async create(data: CreateTaxSetupData): Promise<TaxSetup> {
+    if (!data.taxCode || data.taxCode.trim() === '') {
+      throw new Error('رمز الضريبة مطلوب');
+    }
+    if (!data.taxType) {
+      throw new Error('نوع الضريبة مطلوب');
+    }
+    if (!data.accountId || data.accountId === 0) {
+      throw new Error('الحساب مطلوب');
+    }
+    if (data.taxRate === undefined || data.taxRate === null) {
+      throw new Error('معدل الضريبة مطلوب');
+    }
+    if (!data.startDate || data.startDate.trim() === '') {
+      throw new Error('تاريخ البداية مطلوب');
+    }
+    if (!data.endDate || data.endDate.trim() === '') {
+      throw new Error('تاريخ النهاية مطلوب');
+    }
+    if (new Date(data.endDate) <= new Date(data.startDate)) {
+      throw new Error('تاريخ النهاية يجب أن يكون بعد تاريخ البداية');
+    }
+
+    const payload: Record<string, any> = {
+      taxCode: data.taxCode.trim(),
+      taxType: data.taxType,
+      accountId: Number(data.accountId),
+      taxRate: Number(data.taxRate),
+      isActive: data.isActive !== undefined ? data.isActive : true,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      createdBy: data.createdBy || '',
+      notes: data.notes || '',
+    };
+
+    console.log('📤 إرسال بيانات إعداد الضريبة:', payload);
+
+    try {
+      const response = await apiRequest<TaxSetup>('/TaxSetups', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      console.log('📥 استجابة API لإنشاء إعداد الضريبة:', response);
+
+      if (response && typeof response === 'object' && 'taxSetupId' in response) {
+        console.log('✅ إعداد الضريبة تم إنشاؤه بنجاح:', response);
+        return response;
+      }
+
+      console.error('❌ استجابة غير متوقعة:', response);
+      throw new Error('استجابة غير متوقعة من الخادم أثناء إنشاء إعداد الضريبة');
+    } catch (error: any) {
+      console.error('❌ Tax setup create error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * تحديث إعداد ضريبة موجود عبر API
+   * PUT https://localhost:7209/api/TaxSetups/{id}
+   */
+  async update(id: number, data: UpdateTaxSetupData): Promise<TaxSetup> {
+    if (!data.taxCode || data.taxCode.trim() === '') {
+      throw new Error('رمز الضريبة مطلوب');
+    }
+    if (!data.taxType) {
+      throw new Error('نوع الضريبة مطلوب');
+    }
+    if (!data.accountId || data.accountId === 0) {
+      throw new Error('الحساب مطلوب');
+    }
+    if (data.taxRate === undefined || data.taxRate === null) {
+      throw new Error('معدل الضريبة مطلوب');
+    }
+    if (!data.startDate || data.startDate.trim() === '') {
+      throw new Error('تاريخ البداية مطلوب');
+    }
+    if (!data.endDate || data.endDate.trim() === '') {
+      throw new Error('تاريخ النهاية مطلوب');
+    }
+    if (new Date(data.endDate) <= new Date(data.startDate)) {
+      throw new Error('تاريخ النهاية يجب أن يكون بعد تاريخ البداية');
+    }
+
+    const payload: Record<string, any> = {
+      taxCode: data.taxCode.trim(),
+      taxType: data.taxType,
+      accountId: Number(data.accountId),
+      taxRate: Number(data.taxRate),
+      isActive: data.isActive !== undefined ? data.isActive : true,
+      startDate: data.startDate,
+      endDate: data.endDate,
+      lastModifiedBy: data.lastModifiedBy || '',
+      notes: data.notes || '',
+    };
+
+    console.log(`📤 تحديث إعداد الضريبة ${id}:`, payload);
+
+    try {
+      const response = await apiRequest<TaxSetup>(`/TaxSetups/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      console.log('📥 استجابة API لتحديث إعداد الضريبة:', response);
+
+      if (response && typeof response === 'object' && 'taxSetupId' in response) {
+        console.log('✅ إعداد الضريبة تم تحديثه بنجاح:', response);
+        return response;
+      }
+
+      console.error('❌ استجابة غير متوقعة:', response);
+      throw new Error('استجابة غير متوقعة من الخادم أثناء تحديث إعداد الضريبة');
+    } catch (error: any) {
+      console.error('❌ Tax setup update error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * حذف إعداد ضريبة عبر API
+   * DELETE https://localhost:7209/api/TaxSetups/{id}
+   */
+  async delete(id: number): Promise<void> {
+    console.log(`🗑️ حذف إعداد الضريبة ${id}`);
+
+    try {
+      await apiRequest(`/TaxSetups/${id}`, {
+        method: 'DELETE',
+      });
+
+      console.log('✅ إعداد الضريبة تم حذفه بنجاح');
+    } catch (error: any) {
+      console.error('❌ Tax setup delete error:', error);
+      throw new Error(error?.message || 'فشل حذف إعداد الضريبة');
+    }
+  },
+};
+
