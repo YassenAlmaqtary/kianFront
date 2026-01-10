@@ -5,7 +5,7 @@ import {
   Folder, FolderOpen, Loader2, AlertCircle, CheckCircle, FolderTree
 } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
-import { accountsApi, ApiAccount, CreateAccountData, accountGroupsApi, AccountGroup, CreateAccountGroupData } from '../lib/api';
+import { accountsApi, ApiAccount, CreateAccountData, accountGroupsApi, AccountGroup, CreateAccountGroupData, taxSetupsApi, TaxSetup } from '../lib/api';
 
 interface Account {
   id: number;
@@ -29,6 +29,8 @@ interface Account {
   multiCurrency: boolean;
   accountNature: 'مدين' | 'دائن';
   taxable: boolean;
+  taxSetupId?: number;
+  taxSetupName?: string;
   classification: string;
   stopAccount: boolean;
   note?: string;
@@ -71,6 +73,10 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
   const [groupFormData, setGroupFormData] = useState({ groupName: '', description: '' });
   const [groupSaving, setGroupSaving] = useState(false);
   const [groupToDelete, setGroupToDelete] = useState<AccountGroup | null>(null);
+  
+  // Tax Setups Management
+  const [taxSetups, setTaxSetups] = useState<TaxSetup[]>([]);
+  const [taxSetupsLoading, setTaxSetupsLoading] = useState(false);
 
   const [formData, setFormData] = useState<Partial<Account>>({
     serialNumber: 0,
@@ -89,6 +95,7 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
     multiCurrency: false,
     accountNature: 'دائن',
     taxable: false,
+    taxSetupId: undefined,
     classification: 'الأصول',
     stopAccount: false,
     note: '',
@@ -210,6 +217,27 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
 
     loadAccounts();
   }, [isRTL]);
+
+  // جلب الضرائب عند تحميل المكون
+  useEffect(() => {
+    const loadTaxSetups = async () => {
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        return;
+      }
+      setTaxSetupsLoading(true);
+      try {
+        const data = await taxSetupsApi.getAll();
+        setTaxSetups(data);
+        console.log('✅ Tax setups loaded successfully for FinancialChartOfAccounts:', data);
+      } catch (e: any) {
+        console.error('Error loading tax setups for FinancialChartOfAccounts:', e);
+      } finally {
+        setTaxSetupsLoading(false);
+      }
+    };
+    loadTaxSetups();
+  }, []);
 
   // جلب مجموعات الحسابات عند فتح dialog
   useEffect(() => {
@@ -1179,17 +1207,67 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
                     </select>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={formData.taxable || false}
-                      onChange={(e) => setFormData({ ...formData, taxable: e.target.checked })}
-                      disabled={!isEditing}
-                      className="w-5 h-5 rounded"
-                    />
-                    <label className={`${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
-                      {isRTL ? 'خاضع للضريبة' : 'Taxable'}
-                    </label>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={formData.taxable || false}
+                        onChange={(e) => {
+                          const newValue = e.target.checked;
+                          setFormData({ 
+                            ...formData, 
+                            taxable: newValue,
+                            taxSetupId: newValue ? formData.taxSetupId : undefined,
+                            taxSetupName: newValue ? formData.taxSetupName : undefined
+                          });
+                        }}
+                        disabled={!isEditing}
+                        className="w-5 h-5 rounded"
+                      />
+                      <label className={`${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                        {isRTL ? 'خاضع للضريبة' : 'Taxable'}
+                      </label>
+                    </div>
+                    {formData.taxable && (
+                      <div>
+                        <label className={`block text-sm font-medium mb-2 ${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                          {isRTL ? 'اختر الضريبة *' : 'Select Tax *'}
+                        </label>
+                        {taxSetupsLoading ? (
+                          <div className="flex items-center gap-2">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span className="text-sm text-gray-500">{isRTL ? 'جاري تحميل الضرائب...' : 'Loading tax setups...'}</span>
+                          </div>
+                        ) : (
+                          <select
+                            required={formData.taxable}
+                            value={formData.taxSetupId || ''}
+                            onChange={(e) => {
+                              const taxSetupId = parseInt(e.target.value) || undefined;
+                              const selectedTax = taxSetups.find(t => t.taxSetupId === taxSetupId);
+                              setFormData({ 
+                                ...formData, 
+                                taxSetupId: taxSetupId,
+                                taxSetupName: selectedTax?.taxCode
+                              });
+                            }}
+                            disabled={!isEditing}
+                            className={`w-full px-4 py-2 rounded-lg border ${
+                              isDarkMode 
+                                ? 'bg-slate-700 border-slate-600 text-white' 
+                                : 'bg-white border-gray-300 text-gray-900'
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                          >
+                            <option value="">{isRTL ? 'اختر الضريبة' : 'Select Tax'}</option>
+                            {taxSetups.map((tax) => (
+                              <option key={tax.taxSetupId} value={tax.taxSetupId}>
+                                {tax.taxCode} - {tax.taxType === 'Sales' ? (isRTL ? 'مبيعات' : 'Sales') : (isRTL ? 'مشتريات' : 'Purchases')} ({tax.taxRate}%)
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div>
