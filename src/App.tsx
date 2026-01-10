@@ -39,6 +39,7 @@ import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts'
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
 import { TaxSetupsManagement } from './components/TaxSetupsManagement';
+import { JournalEntriesManagement } from './components/JournalEntriesManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -122,11 +123,12 @@ function MainApp() {
   const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
   const [showTaxSetupsManagement, setShowTaxSetupsManagement] = useState(false);
   const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
+  const [showJournalEntriesManagement, setShowJournalEntriesManagement] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
 
   const getSubMenuActions = (subItemId: string) => {
-    const subMenus: Record<string, Array<{id: string, icon: any, nameAr: string, nameEn: string}>> = {
+    const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
       // ===== إدارة المبيعات =====
       'pos': [
         { id: 'pos-cash', icon: DollarSign, nameAr: 'نقدي', nameEn: 'Cash' },
@@ -427,15 +429,7 @@ function MainApp() {
         { id: 'acc-expenses', icon: ArrowDown, nameAr: 'المصروفات', nameEn: 'Expenses' },
         { id: 'acc-reports', icon: BarChart3, nameAr: 'تقارير الحسابات', nameEn: 'Account Reports' },
       ],
-      'journals': [
-        { id: 'jrn-new', icon: Plus, nameAr: 'قيد جديد', nameEn: 'New Entry' },
-        { id: 'jrn-general', icon: FileText, nameAr: 'عام', nameEn: 'General' },
-        { id: 'jrn-opening', icon: Unlock, nameAr: 'افتتاحي', nameEn: 'Opening' },
-        { id: 'jrn-closing', icon: Lock, nameAr: 'ختامي', nameEn: 'Closing' },
-        { id: 'jrn-adjustment', icon: Settings, nameAr: 'تسوية', nameEn: 'Adjustment' },
-        { id: 'jrn-recurring', icon: RefreshCw, nameAr: 'متكرر', nameEn: 'Recurring' },
-        { id: 'jrn-reports', icon: BarChart3, nameAr: 'تقارير القيود', nameEn: 'Journal Reports' },
-      ],
+
       'payments': [
         { id: 'pmt-new', icon: Plus, nameAr: 'دفع جديد', nameEn: 'New Payment' },
         { id: 'pmt-cash', icon: DollarSign, nameAr: 'نقدي', nameEn: 'Cash' },
@@ -848,19 +842,18 @@ function MainApp() {
 
           <div className="flex items-center gap-2">
             {profile && (
-              <div className={`hidden md:block text-right ${
-                isDarkMode
-                  ? 'bg-gradient-to-br from-slate-800/90 to-slate-900/90 border border-slate-700/50'
-                  : 'bg-gradient-to-br from-white to-slate-50 border border-slate-200/80 shadow-sm'
-              } backdrop-blur-xl px-4 py-2 rounded-2xl transition-all duration-300 hover:scale-[1.02]`}>
+              <div className={`hidden md:block text-right ${isDarkMode
+                ? 'bg-gradient-to-br from-slate-800/90 to-slate-900/90 border border-slate-700/50'
+                : 'bg-gradient-to-br from-white to-slate-50 border border-slate-200/80 shadow-sm'
+                } backdrop-blur-xl px-4 py-2 rounded-2xl transition-all duration-300 hover:scale-[1.02]`}>
                 <div className={`text-sm font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'} leading-tight`}>
                   {profile.full_name}
                 </div>
                 <div className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-600'} leading-tight mt-0.5`}>
                   {profile.role === 'admin' ? (language === 'ar' ? 'مدير' : 'Admin') :
-                   profile.role === 'accountant' ? (language === 'ar' ? 'محاسب' : 'Accountant') :
-                   profile.role === 'cashier' ? (language === 'ar' ? 'أمين صندوق' : 'Cashier') :
-                   (language === 'ar' ? 'موظف مبيعات' : 'Salesperson')}
+                    profile.role === 'accountant' ? (language === 'ar' ? 'محاسب' : 'Accountant') :
+                      profile.role === 'cashier' ? (language === 'ar' ? 'أمين صندوق' : 'Cashier') :
+                        (language === 'ar' ? 'موظف مبيعات' : 'Salesperson')}
                 </div>
               </div>
             )}
@@ -869,11 +862,10 @@ function MainApp() {
 
             <button
               onClick={() => setShowPOSTypeSelector(true)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-3 ${
-                isDarkMode
-                  ? 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-600 hover:via-green-600 hover:to-teal-700'
-                  : 'bg-gradient-to-br from-emerald-400 via-green-400 to-teal-500 hover:from-emerald-500 hover:via-green-500 hover:to-teal-600'
-              } shadow-lg hover:shadow-2xl hover:shadow-emerald-500/50`}
+              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-3 ${isDarkMode
+                ? 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-600 hover:via-green-600 hover:to-teal-700'
+                : 'bg-gradient-to-br from-emerald-400 via-green-400 to-teal-500 hover:from-emerald-500 hover:via-green-500 hover:to-teal-600'
+                } shadow-lg hover:shadow-2xl hover:shadow-emerald-500/50`}
               title={language === 'ar' ? 'نقطة البيع' : 'Point of Sale'}
             >
               <ShoppingCart className="w-5 h-5 text-white" />
@@ -882,11 +874,10 @@ function MainApp() {
 
             <button
               onClick={() => setShowChat(true)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 ${
-                isDarkMode
-                  ? 'bg-gradient-to-br from-blue-500 via-cyan-500 to-blue-600 hover:from-blue-600 hover:via-cyan-600 hover:to-blue-700'
-                  : 'bg-gradient-to-br from-blue-400 via-cyan-400 to-blue-500 hover:from-blue-500 hover:via-cyan-500 hover:to-blue-600'
-              } shadow-lg hover:shadow-2xl hover:shadow-blue-500/50`}
+              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 ${isDarkMode
+                ? 'bg-gradient-to-br from-blue-500 via-cyan-500 to-blue-600 hover:from-blue-600 hover:via-cyan-600 hover:to-blue-700'
+                : 'bg-gradient-to-br from-blue-400 via-cyan-400 to-blue-500 hover:from-blue-500 hover:via-cyan-500 hover:to-blue-600'
+                } shadow-lg hover:shadow-2xl hover:shadow-blue-500/50`}
               title={language === 'ar' ? 'المراسلات الداخلية' : 'Internal Messages'}
             >
               <MessageSquare className="w-5 h-5 text-white" />
@@ -898,11 +889,10 @@ function MainApp() {
 
             <button
               onClick={() => setShowNotifications(true)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-12 ${
-                isDarkMode
-                  ? 'bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-600 hover:from-orange-600 hover:via-amber-600 hover:to-yellow-700'
-                  : 'bg-gradient-to-br from-orange-400 via-amber-400 to-yellow-500 hover:from-orange-500 hover:via-amber-500 hover:to-yellow-600'
-              } shadow-lg hover:shadow-2xl hover:shadow-orange-500/50`}
+              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-12 ${isDarkMode
+                ? 'bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-600 hover:from-orange-600 hover:via-amber-600 hover:to-yellow-700'
+                : 'bg-gradient-to-br from-orange-400 via-amber-400 to-yellow-500 hover:from-orange-500 hover:via-amber-500 hover:to-yellow-600'
+                } shadow-lg hover:shadow-2xl hover:shadow-orange-500/50`}
               title={language === 'ar' ? 'الإشعارات' : 'Notifications'}
             >
               <Bell className="w-5 h-5 text-white animate-pulse" />
@@ -914,22 +904,20 @@ function MainApp() {
 
             <button
               onClick={() => setIsDarkMode(!isDarkMode)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-500 transform hover:scale-110 hover:rotate-180 ${
-                isDarkMode
-                  ? 'bg-gradient-to-br from-yellow-400 via-amber-400 to-orange-500 hover:from-yellow-500 hover:via-amber-500 hover:to-orange-600'
-                  : 'bg-gradient-to-br from-indigo-500 via-blue-600 to-slate-700 hover:from-indigo-600 hover:via-blue-700 hover:to-slate-800'
-              } shadow-lg hover:shadow-2xl ${isDarkMode ? 'hover:shadow-yellow-500/50' : 'hover:shadow-indigo-500/50'}`}
+              className={`group relative p-2.5 rounded-2xl transition-all duration-500 transform hover:scale-110 hover:rotate-180 ${isDarkMode
+                ? 'bg-gradient-to-br from-yellow-400 via-amber-400 to-orange-500 hover:from-yellow-500 hover:via-amber-500 hover:to-orange-600'
+                : 'bg-gradient-to-br from-indigo-500 via-blue-600 to-slate-700 hover:from-indigo-600 hover:via-blue-700 hover:to-slate-800'
+                } shadow-lg hover:shadow-2xl ${isDarkMode ? 'hover:shadow-yellow-500/50' : 'hover:shadow-indigo-500/50'}`}
               title={language === 'ar' ? (isDarkMode ? 'الوضع النهاري' : 'الوضع الليلي') : (isDarkMode ? 'Light Mode' : 'Dark Mode')}
             >
               {isDarkMode ? <Sun className="w-5 h-5 text-white" /> : <Moon className="w-5 h-5 text-white" />}
               <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
             </button>
 
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-2xl shadow-lg transition-all duration-300 ${
-              isDarkMode
-                ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600'
-                : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500'
-            }`}>
+            <div className={`flex items-center gap-2 px-4 py-2 rounded-2xl shadow-lg transition-all duration-300 ${isDarkMode
+              ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600'
+              : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500'
+              }`}>
               <div className="relative">
                 <div className="w-2 h-2 bg-white rounded-full"></div>
                 <div className="absolute inset-0 w-2 h-2 bg-white rounded-full animate-ping"></div>
@@ -945,11 +933,10 @@ function MainApp() {
                   console.log('Super Admin button clicked!');
                   setShowSuperAdmin(true);
                 }}
-                className={`group relative px-4 py-2 rounded-2xl text-sm font-black transition-all duration-300 shadow-lg transform hover:scale-105 flex items-center gap-2 ${
-                  isDarkMode
-                    ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-600 hover:via-orange-600 hover:to-rose-700'
-                    : 'bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 hover:from-amber-500 hover:via-orange-500 hover:to-rose-600'
-                } text-white hover:shadow-2xl hover:shadow-amber-500/50`}
+                className={`group relative px-4 py-2 rounded-2xl text-sm font-black transition-all duration-300 shadow-lg transform hover:scale-105 flex items-center gap-2 ${isDarkMode
+                  ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-600 hover:via-orange-600 hover:to-rose-700'
+                  : 'bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 hover:from-amber-500 hover:via-orange-500 hover:to-rose-600'
+                  } text-white hover:shadow-2xl hover:shadow-amber-500/50`}
                 title={language === 'ar' ? 'سوبر أدمن' : 'Super Admin'}
               >
                 <Crown className="w-5 h-5 animate-pulse" />
@@ -960,11 +947,10 @@ function MainApp() {
 
             <button
               onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-              className={`group relative px-4 py-2 rounded-2xl text-sm font-black transition-all duration-300 shadow-lg transform hover:scale-105 ${
-                isDarkMode
-                  ? 'bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-600 hover:from-violet-600 hover:via-fuchsia-600 hover:to-pink-700'
-                  : 'bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-500 hover:from-violet-500 hover:via-fuchsia-500 hover:to-pink-600'
-              } text-white hover:shadow-2xl hover:shadow-violet-500/50`}
+              className={`group relative px-4 py-2 rounded-2xl text-sm font-black transition-all duration-300 shadow-lg transform hover:scale-105 ${isDarkMode
+                ? 'bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-600 hover:from-violet-600 hover:via-fuchsia-600 hover:to-pink-700'
+                : 'bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-500 hover:from-violet-500 hover:via-fuchsia-500 hover:to-pink-600'
+                } text-white hover:shadow-2xl hover:shadow-violet-500/50`}
               title={language === 'ar' ? 'English' : 'العربية'}
             >
               <span className="text-base">{language === 'ar' ? 'EN' : 'ع'}</span>
@@ -975,11 +961,10 @@ function MainApp() {
 
             <button
               onClick={() => setShowLogoutConfirm(true)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-12 ${
-                isDarkMode
-                  ? 'bg-gradient-to-br from-red-500 via-rose-500 to-pink-600 hover:from-red-600 hover:via-rose-600 hover:to-pink-700'
-                  : 'bg-gradient-to-br from-red-400 via-rose-400 to-pink-500 hover:from-red-500 hover:via-rose-500 hover:to-pink-600'
-              } shadow-lg hover:shadow-2xl hover:shadow-red-500/50`}
+              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-12 ${isDarkMode
+                ? 'bg-gradient-to-br from-red-500 via-rose-500 to-pink-600 hover:from-red-600 hover:via-rose-600 hover:to-pink-700'
+                : 'bg-gradient-to-br from-red-400 via-rose-400 to-pink-500 hover:from-red-500 hover:via-rose-500 hover:to-pink-600'
+                } shadow-lg hover:shadow-2xl hover:shadow-red-500/50`}
               title={language === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}
             >
               <LogOut className="w-5 h-5 text-white" />
@@ -1019,13 +1004,12 @@ function MainApp() {
                       setActiveSubMenuItem('');
                       setIsMobileSidebarOpen(false);
                     }}
-                    className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg transition-all duration-300 ${
-                      isActive
-                        ? `bg-gradient-to-r ${item.color} text-white shadow-md ring-1 ring-white/20`
-                        : isDarkMode
+                    className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg transition-all duration-300 ${isActive
+                      ? `bg-gradient-to-r ${item.color} text-white shadow-md ring-1 ring-white/20`
+                      : isDarkMode
                         ? 'bg-slate-800/30 text-slate-200 hover:bg-slate-800/60 hover:shadow'
                         : 'bg-slate-100/60 text-slate-900 hover:bg-slate-200 hover:shadow'
-                    }`}
+                      }`}
                   >
                     <Icon className="w-4.5 h-4.5 flex-shrink-0" />
                     {isSidebarOpen && (
@@ -1108,7 +1092,9 @@ function MainApp() {
                             setShowChartOfAccounts(true);
                           } else if (subItem.id === 'financial-chart') {
                             setShowFinancialChartOfAccounts(true);
-                          } 
+                          } else if (subItem.id === 'journals') {
+                            setShowJournalEntriesManagement(true);
+                          }
                           else if (subItem.id === 'currencies') {
                             setShowCurrenciesManagement(true);
                           }
@@ -1150,36 +1136,30 @@ function MainApp() {
                           }
                         }
                       }}
-                      className={`group relative overflow-hidden ${
-                        isDarkMode ? 'bg-slate-800/60 border-slate-700/50' : 'bg-white border-slate-200'
-                      } backdrop-blur-sm border rounded-xl px-2 py-2 transition-all duration-300 hover:scale-[1.03] ${
-                        isActive
+                      className={`group relative overflow-hidden ${isDarkMode ? 'bg-slate-800/60 border-slate-700/50' : 'bg-white border-slate-200'
+                        } backdrop-blur-sm border rounded-xl px-2 py-2 transition-all duration-300 hover:scale-[1.03] ${isActive
                           ? `ring-2 ${isDarkMode ? 'ring-cyan-400' : 'ring-blue-500'} shadow-lg shadow-blue-500/20`
                           : 'hover:shadow-lg hover:border-blue-400/50'
-                      }`}
+                        }`}
                     >
                       <div className={`absolute inset-0 bg-gradient-to-br ${currentMenuSection.color} opacity-0 group-hover:opacity-5 transition-opacity duration-300`}></div>
                       <div className="relative flex items-center gap-2">
-                        <div className={`flex-shrink-0 p-1.5 rounded-lg ${
-                          isActive
-                            ? `bg-gradient-to-br ${currentMenuSection.color}`
-                            : isDarkMode ? 'bg-slate-700/50' : 'bg-slate-100'
-                        } transition-all duration-300 group-hover:scale-110`}>
-                          <SubIcon className={`w-3.5 h-3.5 ${
-                            isActive ? 'text-white' : isDarkMode ? 'text-cyan-400' : 'text-blue-600'
-                          }`} />
+                        <div className={`flex-shrink-0 p-1.5 rounded-lg ${isActive
+                          ? `bg-gradient-to-br ${currentMenuSection.color}`
+                          : isDarkMode ? 'bg-slate-700/50' : 'bg-slate-100'
+                          } transition-all duration-300 group-hover:scale-110`}>
+                          <SubIcon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : isDarkMode ? 'text-cyan-400' : 'text-blue-600'
+                            }`} />
                         </div>
-                        <p className={`text-[10px] font-bold leading-tight text-right flex-1 ${
-                          isActive
-                            ? isDarkMode ? 'text-cyan-300' : 'text-blue-700'
-                            : isDarkMode ? 'text-slate-200' : 'text-slate-900'
-                        }`}>
+                        <p className={`text-[10px] font-bold leading-tight text-right flex-1 ${isActive
+                          ? isDarkMode ? 'text-cyan-300' : 'text-blue-700'
+                          : isDarkMode ? 'text-slate-200' : 'text-slate-900'
+                          }`}>
                           {language === 'ar' ? subItem.nameAr : subItem.nameEn}
                         </p>
                         {getSubMenuActions(subItem.id).length > 0 && (
-                          <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${
-                            activeSubMenuItem === subItem.id ? 'rotate-180' : ''
-                          } ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`} />
+                          <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeSubMenuItem === subItem.id ? 'rotate-180' : ''
+                            } ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`} />
                         )}
                       </div>
                       {isActive && (
@@ -1205,11 +1185,10 @@ function MainApp() {
                               setShowCostCentersManagement(true);
                             }
                           }}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${
-                            isDarkMode
-                              ? 'bg-slate-800/80 hover:bg-slate-700 border border-slate-700/50 text-slate-200 hover:text-white'
-                              : 'bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900'
-                          } hover:scale-[1.02] shadow-sm hover:shadow-md`}
+                          className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${isDarkMode
+                            ? 'bg-slate-800/80 hover:bg-slate-700 border border-slate-700/50 text-slate-200 hover:text-white'
+                            : 'bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900'
+                            } hover:scale-[1.02] shadow-sm hover:shadow-md`}
                         >
                           <ActionIcon className="w-4 h-4" />
                           <span className="text-xs font-bold whitespace-nowrap">
@@ -1291,6 +1270,7 @@ function MainApp() {
             {currentSubSection === 'pos' && (
               <POSSystem language={language} isDarkMode={isDarkMode} />
             )}
+
 
             {!currentSubSection && currentSection !== 'dashboard' && (
               <div className="text-center py-12">
@@ -1414,6 +1394,8 @@ function MainApp() {
       {showAuditLogs && (
         <AuditLogViewer
           onClose={() => setShowAuditLogs(false)}
+          language={language}
+          isDarkMode={isDarkMode}
         />
       )}
 
@@ -1491,82 +1473,90 @@ function MainApp() {
       )}
 
       {showBranchesManagement && (
-        <BranchesManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <BranchesManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowBranchesManagement(false)}
         />
       )}
 
       {showCurrenciesManagement && (
-        <CurrenciesManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <CurrenciesManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowCurrenciesManagement(false)}
         />
       )}
 
       {showCompaniesManagement && (
-        <CompaniesManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <CompaniesManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowCompaniesManagement(false)}
         />
       )}
 
       {showUnitsManagement && (
-        <UnitsManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <UnitsManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowUnitsManagement(false)}
         />
       )}
 
       {showUsersManagement && (
-        <UsersManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <UsersManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowUsersManagement(false)}
         />
       )}
 
       {showStoresManagement && (
-        <StoresManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <StoresManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowStoresManagement(false)}
         />
       )}
 
       {showFinancialChartOfAccounts && (
-        <FinancialChartOfAccounts 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <FinancialChartOfAccounts
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowFinancialChartOfAccounts(false)}
         />
       )}
 
       {showCostCentersManagement && (
-        <CostCentersManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <CostCentersManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowCostCentersManagement(false)}
         />
       )}
 
       {showAccountingPeriodsManagement && (
-        <AccountingPeriodsManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <AccountingPeriodsManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowAccountingPeriodsManagement(false)}
         />
       )}
 
       {showTaxSetupsManagement && (
-        <TaxSetupsManagement 
-          language={language} 
-          isDarkMode={isDarkMode} 
+        <TaxSetupsManagement
+          language={language}
+          isDarkMode={isDarkMode}
           onClose={() => setShowTaxSetupsManagement(false)}
+        />
+      )}
+
+      {showJournalEntriesManagement && (
+        <JournalEntriesManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowJournalEntriesManagement(false)}
         />
       )}
 
@@ -1616,11 +1606,10 @@ function MainApp() {
       {showPOSTypeSelector && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
           <div
-            className={`relative max-w-xl w-full ${
-              isDarkMode
-                ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900'
-                : 'bg-gradient-to-br from-white via-emerald-50 to-white'
-            } rounded-xl shadow-2xl overflow-hidden transform transition-all duration-500`}
+            className={`relative max-w-xl w-full ${isDarkMode
+              ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900'
+              : 'bg-gradient-to-br from-white via-emerald-50 to-white'
+              } rounded-xl shadow-2xl overflow-hidden transform transition-all duration-500`}
           >
             <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-green-500 to-teal-600"></div>
 
@@ -1628,11 +1617,10 @@ function MainApp() {
               <div className="flex flex-col items-center text-center space-y-3">
                 <div className="relative">
                   <div className="absolute inset-0 bg-emerald-500 rounded-full blur-lg opacity-30"></div>
-                  <div className={`relative p-3 rounded-full ${
-                    isDarkMode
-                      ? 'bg-gradient-to-br from-emerald-600 to-teal-700'
-                      : 'bg-gradient-to-br from-emerald-500 to-teal-600'
-                  } shadow-xl`}>
+                  <div className={`relative p-3 rounded-full ${isDarkMode
+                    ? 'bg-gradient-to-br from-emerald-600 to-teal-700'
+                    : 'bg-gradient-to-br from-emerald-500 to-teal-600'
+                    } shadow-xl`}>
                     <ShoppingCart className="w-8 h-8 text-white" />
                   </div>
                 </div>
@@ -1654,11 +1642,10 @@ function MainApp() {
                       setShowPOSTypeSelector(false);
                       setShowFullScreenPOS(true);
                     }}
-                    className={`group relative p-4 rounded-xl transition-all duration-300 transform hover:scale-105 overflow-hidden ${
-                      isDarkMode
-                        ? 'bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 hover:from-emerald-700 hover:via-green-700 hover:to-teal-800'
-                        : 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-600 hover:via-green-600 hover:to-teal-700'
-                    } shadow-xl hover:shadow-emerald-500/50`}
+                    className={`group relative p-4 rounded-xl transition-all duration-300 transform hover:scale-105 overflow-hidden ${isDarkMode
+                      ? 'bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 hover:from-emerald-700 hover:via-green-700 hover:to-teal-800'
+                      : 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-600 hover:via-green-600 hover:to-teal-700'
+                      } shadow-xl hover:shadow-emerald-500/50`}
                   >
                     <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
 
@@ -1686,11 +1673,10 @@ function MainApp() {
                   </button>
 
                   <button
-                    className={`group relative p-4 rounded-xl transition-all duration-300 transform hover:scale-105 overflow-hidden ${
-                      isDarkMode
-                        ? 'bg-gradient-to-br from-slate-700 via-slate-600 to-slate-700 hover:from-slate-600 hover:via-slate-500 hover:to-slate-600'
-                        : 'bg-gradient-to-br from-slate-300 via-slate-200 to-slate-300 hover:from-slate-400 hover:via-slate-300 hover:to-slate-400'
-                    } shadow-lg cursor-not-allowed opacity-70`}
+                    className={`group relative p-4 rounded-xl transition-all duration-300 transform hover:scale-105 overflow-hidden ${isDarkMode
+                      ? 'bg-gradient-to-br from-slate-700 via-slate-600 to-slate-700 hover:from-slate-600 hover:via-slate-500 hover:to-slate-600'
+                      : 'bg-gradient-to-br from-slate-300 via-slate-200 to-slate-300 hover:from-slate-400 hover:via-slate-300 hover:to-slate-400'
+                      } shadow-lg cursor-not-allowed opacity-70`}
                     disabled
                   >
                     <div className="absolute inset-0 bg-white/5"></div>
@@ -1718,9 +1704,8 @@ function MainApp() {
                     </div>
 
                     <div className="absolute top-2 right-2">
-                      <div className={`px-2 py-0.5 rounded-full text-xs font-bold ${
-                        isDarkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-400 text-white'
-                      }`}>
+                      <div className={`px-2 py-0.5 rounded-full text-xs font-bold ${isDarkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-400 text-white'
+                        }`}>
                         {language === 'ar' ? 'قيد التطوير' : 'In Development'}
                       </div>
                     </div>
@@ -1729,11 +1714,10 @@ function MainApp() {
 
                 <button
                   onClick={() => setShowPOSTypeSelector(false)}
-                  className={`px-6 py-2 rounded-lg font-semibold text-sm transition-all duration-300 transform hover:scale-105 ${
-                    isDarkMode
-                      ? 'bg-slate-700 hover:bg-slate-600 text-white'
-                      : 'bg-slate-200 hover:bg-slate-300 text-slate-900'
-                  } shadow-md mt-2`}
+                  className={`px-6 py-2 rounded-lg font-semibold text-sm transition-all duration-300 transform hover:scale-105 ${isDarkMode
+                    ? 'bg-slate-700 hover:bg-slate-600 text-white'
+                    : 'bg-slate-200 hover:bg-slate-300 text-slate-900'
+                    } shadow-md mt-2`}
                 >
                   {language === 'ar' ? 'إلغاء' : 'Cancel'}
                 </button>
@@ -1746,11 +1730,10 @@ function MainApp() {
       {showLogoutConfirm && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
           <div
-            className={`relative max-w-md w-full ${
-              isDarkMode
-                ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border-2 border-red-500/30'
-                : 'bg-gradient-to-br from-white via-red-50 to-white border-2 border-red-400/50'
-            } rounded-3xl shadow-2xl overflow-hidden transform transition-all duration-500 scale-100 hover:scale-[1.02]`}
+            className={`relative max-w-md w-full ${isDarkMode
+              ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border-2 border-red-500/30'
+              : 'bg-gradient-to-br from-white via-red-50 to-white border-2 border-red-400/50'
+              } rounded-3xl shadow-2xl overflow-hidden transform transition-all duration-500 scale-100 hover:scale-[1.02]`}
           >
             <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-red-500 via-rose-500 to-pink-600"></div>
 
@@ -1758,11 +1741,10 @@ function MainApp() {
               <div className="flex flex-col items-center text-center space-y-6">
                 <div className="relative">
                   <div className="absolute inset-0 bg-red-500 rounded-full blur-2xl opacity-40 animate-pulse"></div>
-                  <div className={`relative p-6 rounded-full ${
-                    isDarkMode
-                      ? 'bg-gradient-to-br from-red-600 to-rose-700'
-                      : 'bg-gradient-to-br from-red-500 to-rose-600'
-                  } shadow-2xl`}>
+                  <div className={`relative p-6 rounded-full ${isDarkMode
+                    ? 'bg-gradient-to-br from-red-600 to-rose-700'
+                    : 'bg-gradient-to-br from-red-500 to-rose-600'
+                    } shadow-2xl`}>
                     <AlertCircle className="w-16 h-16 text-white" />
                   </div>
                 </div>
@@ -1786,11 +1768,10 @@ function MainApp() {
                 <div className="flex gap-4 w-full pt-4">
                   <button
                     onClick={() => setShowLogoutConfirm(false)}
-                    className={`flex-1 px-6 py-4 rounded-2xl font-black text-lg transition-all duration-300 transform hover:scale-105 ${
-                      isDarkMode
-                        ? 'bg-gradient-to-r from-slate-700 to-slate-800 hover:from-slate-600 hover:to-slate-700 text-white'
-                        : 'bg-gradient-to-r from-slate-200 to-slate-300 hover:from-slate-300 hover:to-slate-400 text-slate-900'
-                    } shadow-lg hover:shadow-2xl`}
+                    className={`flex-1 px-6 py-4 rounded-2xl font-black text-lg transition-all duration-300 transform hover:scale-105 ${isDarkMode
+                      ? 'bg-gradient-to-r from-slate-700 to-slate-800 hover:from-slate-600 hover:to-slate-700 text-white'
+                      : 'bg-gradient-to-r from-slate-200 to-slate-300 hover:from-slate-300 hover:to-slate-400 text-slate-900'
+                      } shadow-lg hover:shadow-2xl`}
                   >
                     {language === 'ar' ? 'إلغاء' : 'Cancel'}
                   </button>
@@ -1809,11 +1790,10 @@ function MainApp() {
               </div>
             </div>
 
-            <div className={`h-1 ${
-              isDarkMode
-                ? 'bg-gradient-to-r from-slate-800 via-red-900 to-slate-800'
-                : 'bg-gradient-to-r from-red-100 via-rose-200 to-red-100'
-            }`}></div>
+            <div className={`h-1 ${isDarkMode
+              ? 'bg-gradient-to-r from-slate-800 via-red-900 to-slate-800'
+              : 'bg-gradient-to-r from-red-100 via-rose-200 to-red-100'
+              }`}></div>
           </div>
         </div>
       )}

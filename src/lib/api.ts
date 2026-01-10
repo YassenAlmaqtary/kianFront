@@ -1295,33 +1295,33 @@ export const costCentersApi = {
     console.log('📡 جلب مراكز التكلفة من API: /CostCenters');
     try {
       const response = await apiRequest<CostCenter[] | CostCenterListResponse>('/CostCenters');
-      
+
       // التحقق من نوع الاستجابة
       if (Array.isArray(response)) {
         console.log('✅ استجابة API لمراكز التكلفة (مصفوفة):', response.length, 'عنصر');
         return response;
       }
-      
+
       // إذا كانت الاستجابة كائن مع success و data
       if (response && typeof response === 'object' && 'data' in response) {
         const listResponse = response as CostCenterListResponse;
         console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
-        
+
         if (!listResponse.success) {
           const errorMsg = listResponse.message || 'فشل جلب مراكز التكلفة';
           console.error('❌ API returned success=false:', errorMsg);
           throw new Error(errorMsg);
         }
-        
+
         if (!listResponse.data) {
           console.warn('⚠️ API returned success=true but data is null/undefined');
           return [];
         }
-        
+
         console.log('✅ استجابة API لمراكز التكلفة (كائن):', listResponse.data.length, 'عنصر');
         return listResponse.data;
       }
-      
+
       console.warn('⚠️ استجابة API لمراكز التكلفة ليست مصفوفة أو كائن صحيح:', response);
       return [];
     } catch (error: any) {
@@ -1578,33 +1578,33 @@ export const accountingPeriodsApi = {
     try {
       const response = await apiRequest<AccountingPeriod[] | AccountingPeriodListResponse>('/AccountingPeriods');
       console.log('📦 استجابة API الخام للفترات المالية:', response);
-      
+
       // التحقق من نوع الاستجابة
       if (Array.isArray(response)) {
         console.log('✅ استجابة API للفترات المالية (مصفوفة):', response.length, 'عنصر');
         return response;
       }
-      
+
       // إذا كانت الاستجابة كائن مع success و data
       if (response && typeof response === 'object' && 'data' in response) {
         const listResponse = response as AccountingPeriodListResponse;
         console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
-        
+
         if (!listResponse.success) {
           const errorMsg = listResponse.message || 'فشل جلب الفترات المالية';
           console.error('❌ API returned success=false:', errorMsg);
           throw new Error(errorMsg);
         }
-        
+
         if (!listResponse.data) {
           console.warn('⚠️ API returned success=true but data is null/undefined');
           return [];
         }
-        
+
         console.log('✅ استجابة API للفترات المالية (كائن):', listResponse.data.length, 'عنصر');
         return listResponse.data;
       }
-      
+
       console.warn('⚠️ استجابة API للفترات المالية ليست مصفوفة أو كائن صحيح:', response);
       return [];
     } catch (error: any) {
@@ -1762,6 +1762,14 @@ export const accountingPeriodsApi = {
 
     console.log('✅ Accounting period deleted successfully');
   },
+
+  /**
+   * جلب الفترات المالية المفتوحة فقط
+   */
+  async getOpen(): Promise<AccountingPeriod[]> {
+    const all = await this.getAll();
+    return all.filter(p => !p.isClosed);
+  },
 };
 
 // ============================================
@@ -1812,11 +1820,94 @@ export const systemLogApi = {
 };
 
 // ============================================
+// SystemAuditLog API (Comprehensive Audit Trail)
+// ============================================
+
+export interface PagedResponse<T> {
+  items: T[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+}
+
+export interface SystemAuditLogDto {
+  auditId: number;
+  tableName: string;
+  tableDisplayName?: string;
+  recordId: string;
+  actionType: string;
+  oldValues?: string;
+  newValues?: string;
+  performedAt: string;
+  performedByUserId: number;
+  performedByUserName?: string;
+  sourcePlatform: number;
+  performedFromIP?: string;
+  performedFromDevice?: string;
+}
+
+export interface SystemAuditLogResponse {
+  success: boolean;
+  message: string;
+  data: PagedResponse<SystemAuditLogDto>;
+  errors?: string[];
+}
+
+export interface SystemAuditLogDetailResponse {
+  success: boolean;
+  message: string;
+  data: SystemAuditLogDto;
+  errors?: string[];
+}
+
+export const systemAuditLogApi = {
+  /**
+   * Get paginated system audit logs
+   * GET /api/SystemAuditLog
+   */
+  async getPaged(
+    pageNumber: number = 1,
+    pageSize: number = 10,
+    searchTerm?: string,
+    tableName?: string,
+    actionType?: string
+  ): Promise<PagedResponse<SystemAuditLogDto>> {
+    const params = new URLSearchParams();
+    params.append('pageNumber', pageNumber.toString());
+    params.append('pageSize', pageSize.toString());
+    if (searchTerm) params.append('searchTerm', searchTerm);
+    if (tableName) params.append('tableName', tableName);
+    if (actionType) params.append('actionType', actionType);
+
+    const response = await apiRequest<SystemAuditLogResponse>(`/SystemAuditLog?${params.toString()}`);
+    if (response.success && response.data) {
+      return response.data;
+    }
+    throw new Error(response.message || 'فشل جلب سجلات التدقيق');
+  },
+
+  /**
+   * Get single audit log detail
+   * GET /api/SystemAuditLog/{id}
+   */
+  async getById(id: number): Promise<SystemAuditLogDto> {
+    const response = await apiRequest<SystemAuditLogDetailResponse>(`/SystemAuditLog/${id}`);
+    if (response.success && response.data) {
+      return response.data;
+    }
+    throw new Error(response.message || 'فشل جلب تفاصيل السجل');
+  }
+};
+
+// ============================================
 // Accounts API (الدليل المالي)
 // ============================================
 
 
-export interface ApiAccount {
+export interface Account {
   accId: number;
   accCode: number;
   accName: string; // الاسم بالعربية
@@ -1842,6 +1933,7 @@ export interface ApiAccount {
   isMultiCurrency: boolean;
   taxType: number | null;
   isTaxable: boolean | null;
+  isBranchRequired: boolean | null;
 }
 
 export interface CreateAccountData {
@@ -1864,19 +1956,19 @@ export interface CreateAccountData {
 
 export interface AccountListResponse {
   success: boolean;
-  data: ApiAccount[];
+  data: Account[];
   message?: string;
 }
 
 export interface AccountCreateResponse {
   success: boolean;
-  data: ApiAccount;
+  data: Account;
   message?: string;
 }
 
 export interface AccountUpdateResponse {
   success: boolean;
-  data: ApiAccount;
+  data: Account;
   message?: string;
 }
 
@@ -1890,18 +1982,18 @@ export const accountsApi = {
    * جلب جميع الحسابات
    * GET /api/Accounts
    */
-  async getAll(): Promise<ApiAccount[]> {
-    const response = await apiRequest<ApiAccount[] | AccountListResponse>('/Accounts');
-    
+  async getAll(): Promise<Account[]> {
+    const response = await apiRequest<Account[] | AccountListResponse>('/Accounts');
+
     // التحقق من نوع الاستجابة
     if (Array.isArray(response)) {
       return response;
     }
-    
+
     if (response && typeof response === 'object' && 'data' in response) {
       return (response as AccountListResponse).data || [];
     }
-    
+
     return [];
   },
 
@@ -1909,15 +2001,15 @@ export const accountsApi = {
    * جلب حساب واحد
    * GET /api/Accounts/{id}
    */
-  async getById(id: number): Promise<ApiAccount> {
-    return apiRequest<ApiAccount>(`/Accounts/${id}`);
+  async getById(id: number): Promise<Account> {
+    return apiRequest<Account>(`/Accounts/${id}`);
   },
 
   /**
    * إنشاء حساب جديد
    * POST /api/Accounts
    */
-  async create(data: CreateAccountData): Promise<ApiAccount> {
+  async create(data: CreateAccountData): Promise<Account> {
     const payload = {
       accCode: data.accCode,
       accName: data.accName.trim(),
@@ -1936,7 +2028,7 @@ export const accountsApi = {
       taxType: data.taxType || null,
     };
 
-    const response = await apiRequest<ApiAccount | AccountCreateResponse>('/Accounts', {
+    const response = await apiRequest<Account | AccountCreateResponse>('/Accounts', {
       method: 'POST',
       body: JSON.stringify(payload),
     });
@@ -1945,20 +2037,20 @@ export const accountsApi = {
       return (response as AccountCreateResponse).data;
     }
 
-    return response as ApiAccount;
+    return response as Account;
   },
 
   /**
    * تحديث حساب موجود
    * PUT /api/Accounts/{id}
    */
-  async update(id: number, data: Partial<CreateAccountData>): Promise<ApiAccount> {
+  async update(id: number, data: Partial<CreateAccountData>): Promise<Account> {
     if (id === undefined || id === null) {
       throw new Error('معرف الحساب مطلوب للتحديث');
     }
 
     const payload: any = {};
-    
+
     if (data.accCode !== undefined) payload.accCode = data.accCode;
     if (data.accName !== undefined) payload.accName = data.accName.trim();
     if (data.accName2 !== undefined) payload.accName2 = data.accName2.trim();
@@ -1975,7 +2067,7 @@ export const accountsApi = {
     if (data.isTaxable !== undefined) payload.isTaxable = data.isTaxable;
     if (data.taxType !== undefined) payload.taxType = data.taxType;
 
-    const response = await apiRequest<ApiAccount | AccountUpdateResponse>(`/Accounts/${id}`, {
+    const response = await apiRequest<Account | AccountUpdateResponse>(`/Accounts/${id}`, {
       method: 'PUT',
       body: JSON.stringify(payload),
     });
@@ -1984,7 +2076,7 @@ export const accountsApi = {
       return (response as AccountUpdateResponse).data;
     }
 
-    return response as ApiAccount;
+    return response as Account;
   },
 
   /**
@@ -2003,6 +2095,17 @@ export const accountsApi = {
     if (!response.success) {
       throw new Error(response.message || 'فشل حذف الحساب');
     }
+  },
+
+  /**
+   * جلب الحسابات الفرعية فقط (Leaf Accounts)
+   */
+  async getLeafAccounts(): Promise<Account[]> {
+    const all = await this.getAll();
+    // Assuming 'accType === 1' means secondary/leaf account based on interface comments
+    // Or we can rely on accType or filtering logic. The duplicate used 'isLeaf' property but ApiAccount has 'accType' (0=Main, 1=Sub).
+    // Let's use accType === 1 for now as per comment: accType: number; // 0 = رئيسي، 1 = فرعي
+    return all.filter(a => a.accType === 1);
   },
 };
 
@@ -2391,4 +2494,209 @@ export const taxSetupsApi = {
     }
   },
 };
+
+
+// ============================================
+// Journal Entries API
+// ============================================
+
+export interface JournalEntryDetail {
+  id?: number;
+  entryId?: number;
+  accCode: number;
+  debit?: number;
+  credit?: number;
+  description?: string;
+  costCenterId?: number;
+  branchId?: number;
+  isTaxable?: boolean;
+  accId?: number;
+  currencyId?: number;
+  amountInCurrency?: number;
+  amountInLocalCurrency?: number;
+  exchangeRate?: number;
+  taxSetupId?: number;
+}
+
+export interface JournalEntryHeader {
+  entryId: number;
+  id?: number;
+  entryDate?: string;
+  status?: number;
+  userId?: string;
+  referenceId?: number;
+  dateCreated?: string;
+  branchId?: number;
+  periodId?: number;
+  isClosingEntry: boolean;
+  isAdjusted: boolean;
+  journalTypeId?: number;
+  datePosted?: string;
+  postedBy?: string;
+  isReversingEntry: boolean;
+  originalEntryId?: number;
+  details: JournalEntryDetail[];
+  totalDebit?: number;
+  totalCredit?: number;
+  isBalanced?: boolean;
+}
+
+export interface CreateJournalEntryData {
+  entryId: number;
+  entryDate?: string;
+  status?: number;
+  userId?: string;
+  referenceId?: number;
+  branchId?: number;
+  periodId?: number;
+  isClosingEntry?: boolean;
+  isAdjusted?: boolean;
+  journalTypeId?: number;
+  isReversingEntry?: boolean;
+  originalEntryId?: number;
+  details: JournalEntryDetail[];
+}
+
+export const journalEntriesApi = {
+  /**
+   * Get all journal entries
+   */
+  async getAll(): Promise<JournalEntryHeader[]> {
+    return apiRequest<JournalEntryHeader[]>('/JournalEntries');
+  },
+
+  /**
+   * Get journal entry by ID
+   */
+  async getById(id: number): Promise<JournalEntryHeader> {
+    return apiRequest<JournalEntryHeader>(`/JournalEntries/${id}`);
+  },
+
+  /**
+   * Get entries by Period
+   */
+  async getByPeriod(periodId: number): Promise<JournalEntryHeader[]> {
+    return apiRequest<JournalEntryHeader[]>(`/JournalEntries/period/${periodId}`);
+  },
+
+  /**
+   * Get entries by Branch
+   */
+  async getByBranch(branchId: number): Promise<JournalEntryHeader[]> {
+    return apiRequest<JournalEntryHeader[]>(`/JournalEntries/branch/${branchId}`);
+  },
+
+  /**
+   * Get posted entries
+   */
+  async getPosted(): Promise<JournalEntryHeader[]> {
+    return apiRequest<JournalEntryHeader[]>('/JournalEntries/posted');
+  },
+
+  /**
+   * Get unposted entries
+   */
+  async getUnposted(): Promise<JournalEntryHeader[]> {
+    return apiRequest<JournalEntryHeader[]>('/JournalEntries/unposted');
+  },
+
+  /**
+   * Create a new journal entry
+   */
+  async create(data: CreateJournalEntryData): Promise<JournalEntryHeader> {
+    const payload = {
+      ...data,
+      // Ensure details are valid
+      details: data.details.map(d => ({
+        ...d,
+        debit: d.debit || 0,
+        credit: d.credit || 0
+      }))
+    };
+    return apiRequest<JournalEntryHeader>('/JournalEntries', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  /**
+   * Update a journal entry
+   */
+  async update(id: number, data: CreateJournalEntryData): Promise<JournalEntryHeader> {
+    return apiRequest<JournalEntryHeader>(`/JournalEntries/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /**
+   * Delete a journal entry
+   */
+  async delete(id: number): Promise<void> {
+    return apiRequest<void>(`/JournalEntries/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  /**
+   * Post a journal entry
+   */
+  async post(id: number, postedBy: string): Promise<JournalEntryHeader> {
+    return apiRequest<JournalEntryHeader>(`/JournalEntries/${id}/post`, {
+      method: 'POST',
+      body: JSON.stringify(postedBy), // Sending string directly as body
+      headers: { 'Content-Type': 'application/json' }
+    });
+  },
+
+  /**
+   * Reverse a journal entry
+   */
+  async reverse(id: number, userId: string): Promise<JournalEntryHeader> {
+    return apiRequest<JournalEntryHeader>(`/JournalEntries/${id}/reverse`, {
+      method: 'POST',
+      body: JSON.stringify(userId),
+      headers: { 'Content-Type': 'application/json' }
+    });
+  },
+};
+
+
+
+// ============================================
+// Journal Types API
+// ============================================
+
+export interface JournalType {
+  journalTypeId: number;
+  code: string;
+  name: string;
+  isSystem: boolean;
+  isActive: boolean;
+}
+
+export const journalTypesApi = {
+  async getAll(): Promise<JournalType[]> {
+    return apiRequest<JournalType[]>('/JournalTypes');
+  },
+  async getActive(): Promise<JournalType[]> {
+    return apiRequest<JournalType[]>('/JournalTypes/active');
+  }
+};
+
+// ============================================
+// Reference Types API
+// ============================================
+
+export interface ReferenceType {
+  referenceId: number;
+  referenceName: string;
+}
+
+export const referenceTypesApi = {
+  async getAll(): Promise<ReferenceType[]> {
+    return apiRequest<ReferenceType[]>('/ReferenceTypes');
+  }
+};
+
 

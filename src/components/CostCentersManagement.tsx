@@ -73,7 +73,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
         window.scrollTo(0, parseInt(scrollY || '0') * -1);
       }
     }
-    
+
     return () => {
       document.body.style.position = '';
       document.body.style.top = '';
@@ -99,13 +99,13 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
       } catch (e: any) {
         console.error('Error loading cost centers:', e);
         let errorMsg = e?.message || (isRTL ? 'فشل في جلب مراكز التكلفة من الخادم' : 'Failed to load cost centers from server');
-        
+
         if (errorMsg.includes('401') || errorMsg.includes('Unauthorized')) {
-          errorMsg = isRTL 
+          errorMsg = isRTL
             ? 'خطأ في المصادقة (401). التوكن منتهي الصلاحية أو غير صالح. يرجى تسجيل الدخول مرة أخرى.'
             : 'Authentication error (401). Token expired or invalid. Please login again.';
         }
-        
+
         setError(errorMsg);
       } finally {
         setLoading(false);
@@ -167,7 +167,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
         if (editingCostCenter.costCenterId === undefined || editingCostCenter.costCenterId === null) {
           throw new Error(isRTL ? 'معرف مركز التكلفة غير موجود' : 'Cost center ID not found');
         }
-        
+
         console.log(`📝 Updating cost center with ID: ${editingCostCenter.costCenterId}`);
         const updated = await costCentersApi.update(editingCostCenter.costCenterId, cleanData);
         setCostCenters((prev) => prev.map(cc => cc.costCenterId === editingCostCenter.costCenterId ? updated : cc));
@@ -183,25 +183,25 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
     } catch (e: any) {
       console.error('❌ Error saving cost center:', e);
       let errorMsg = e?.message || (isRTL ? 'فشل في حفظ بيانات مركز التكلفة' : 'Failed to save cost center');
-      
+
       if (errorMsg.includes('500') || errorMsg.includes('Internal Server Error')) {
-        errorMsg = isRTL 
+        errorMsg = isRTL
           ? 'خطأ في الخادم (500). يرجى التحقق من البيانات والتأكد من أن جميع الحقول صحيحة.'
           : 'Server error (500). Please check the data and ensure all fields are correct.';
       } else if (errorMsg.includes('already exists') || errorMsg.includes('موجود')) {
-        errorMsg = isRTL 
+        errorMsg = isRTL
           ? 'مركز التكلفة موجود بالفعل. يرجى التحقق من البيانات وإعادة المحاولة.'
           : 'Cost center already exists. Please check the data and try again.';
       } else if (errorMsg.includes('401') || errorMsg.includes('Unauthorized')) {
-        errorMsg = isRTL 
+        errorMsg = isRTL
           ? 'خطأ في المصادقة. يرجى تسجيل الدخول مرة أخرى.'
           : 'Authentication error. Please login again.';
       } else if (errorMsg.includes('مطلوب') || errorMsg.includes('required')) {
-        errorMsg = isRTL 
+        errorMsg = isRTL
           ? 'يرجى ملء جميع الحقول المطلوبة'
           : 'Please fill all required fields';
       }
-      
+
       setError(errorMsg);
     } finally {
       setSaving(false);
@@ -221,10 +221,10 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
     }
 
     const costCenterIdToDelete = costCenterToDelete.costCenterId;
-    
+
     setDeleting(costCenterIdToDelete);
     setError(null);
-    
+
     try {
       await costCentersApi.delete(costCenterIdToDelete);
       setCostCenters((prev) => prev.filter(cc => cc.costCenterId !== costCenterIdToDelete));
@@ -232,17 +232,17 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
     } catch (e: any) {
       console.error('Error deleting cost center:', e);
       let errorMsg = e?.message || (isRTL ? 'فشل في حذف مركز التكلفة' : 'Failed to delete cost center');
-      
+
       if (errorMsg.includes('401') || errorMsg.includes('Unauthorized')) {
-        errorMsg = isRTL 
+        errorMsg = isRTL
           ? 'خطأ في المصادقة. يرجى تسجيل الدخول مرة أخرى.'
           : 'Authentication error. Please login again.';
       } else if (errorMsg.includes('404') || errorMsg.includes('not found')) {
-        errorMsg = isRTL 
+        errorMsg = isRTL
           ? 'مركز التكلفة غير موجود في الخادم. لم يتم الحذف.'
           : 'Cost center not found on server. Deletion failed.';
       }
-      
+
       setError(errorMsg);
       setTimeout(() => {
         setCostCenterToDelete(null);
@@ -253,7 +253,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
   };
 
   return (
-    <div 
+    <div
       className="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && onClose) {
@@ -261,7 +261,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
         }
       }}
     >
-      <div 
+      <div
         className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-7xl w-full max-h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
@@ -406,11 +406,10 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
                             {getBranchName(cc.branchId)}
                           </td>
                           <td className="px-6 py-4 text-sm">
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-                              cc.isActive 
-                                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300' 
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${cc.isActive
+                                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
                                 : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
-                            }`}>
+                              }`}>
                               {cc.isActive ? (isRTL ? 'نشط' : 'Active') : (isRTL ? 'غير نشط' : 'Inactive')}
                             </span>
                           </td>
@@ -468,7 +467,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
             <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
               <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-6 text-white">
                 <h3 className="text-2xl font-bold">
-                  {editingCostCenter 
+                  {editingCostCenter
                     ? (isRTL ? 'تعديل' : 'Edit') + ' - ' + (isRTL ? 'إدارة مراكز التكلفة' : 'Cost Centers Management')
                     : (isRTL ? 'إضافة جديد' : 'Add New') + ' - ' + (isRTL ? 'إدارة مراكز التكلفة' : 'Cost Centers Management')
                   }
@@ -521,7 +520,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
                     <option value={0}>{isRTL ? 'اختر الفرع' : 'Select Branch'}</option>
                     {branches.map((branch) => (
                       <option key={branch.branchId || branch.id} value={branch.branchId || branch.id}>
-                        {branch.branchName}
+                        {branch.branchCode}
                       </option>
                     ))}
                   </select>
