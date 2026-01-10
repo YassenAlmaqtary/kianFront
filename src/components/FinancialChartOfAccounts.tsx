@@ -103,9 +103,8 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
 
   const isRTL = language === 'ar';
 
-  // تحويل ApiAccount إلى Account
+  // تحويل ApiAccount إلى Account (بدون استدعاء متكرر للأطفال)
   const convertApiAccountToAccount = (apiAccount: ApiAccount, allAccounts: ApiAccount[]): Account => {
-    const children = allAccounts.filter(acc => acc.accParent === apiAccount.accId);
     const parentAccount = apiAccount.accParent > 0 
       ? allAccounts.find(acc => acc.accId === apiAccount.accParent)
       : null;
@@ -132,6 +131,7 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       multiCurrency: apiAccount.isMultiCurrency || false,
       accountNature: apiAccount.accDmType === 0 ? 'مدين' : 'دائن',
       taxable: apiAccount.isTaxable || false,
+      taxSetupId: undefined, // TODO: من API إذا كان متوفراً
       classification: String(apiAccount.accountCategory),
       stopAccount: apiAccount.accStopped || false,
       note: apiAccount.accNote ?? undefined,
@@ -141,8 +141,8 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       accountModifier: apiAccount.editUser ? String(apiAccount.editUser) : undefined,
       accountRate: undefined,
       modificationCount: apiAccount.numOfEdit || undefined,
-      children: children.length > 0 ? children.map(child => convertApiAccountToAccount(child, allAccounts)) : undefined,
-      childCount: children.length,
+      children: undefined, // سيتم تعبئتها في buildAccountTree
+      childCount: 0, // سيتم تحديثها في buildAccountTree
     };
   };
 
@@ -150,24 +150,46 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
   const buildAccountTree = (apiAccounts: ApiAccount[]): Account[] => {
     const accountMap = new Map<number, Account>();
     const rootAccounts: Account[] = [];
+    const processedIds = new Set<number>(); // لمنع الحلقات الدائرية
 
-    // تحويل جميع الحسابات
+    // تحويل جميع الحسابات (بدون الأطفال)
     apiAccounts.forEach(apiAcc => {
       accountMap.set(apiAcc.accId, convertApiAccountToAccount(apiAcc, apiAccounts));
     });
 
-    // بناء الشجرة
+    // بناء الشجرة وربط الأطفال بالآباء
     apiAccounts.forEach(apiAcc => {
-      const account = accountMap.get(apiAcc.accId)!;
-      if (apiAcc.accParent === 0 || !apiAcc.accParent) {
+      const account = accountMap.get(apiAcc.accId);
+      if (!account) return;
+
+      // منع الحلقات الدائرية
+      if (processedIds.has(apiAcc.accId)) {
+        console.warn(`Circular reference detected for account ${apiAcc.accId}`);
+        return;
+      }
+      processedIds.add(apiAcc.accId);
+
+      if (apiAcc.accParent === 0 || !apiAcc.accParent || apiAcc.accParent === apiAcc.accId) {
+        // حساب جذري (لا أب له) أو يشير إلى نفسه
         rootAccounts.push(account);
       } else {
         const parent = accountMap.get(apiAcc.accParent);
         if (parent) {
+          // منع إضافة الحساب كطفل لنفسه
+          if (parent.id === account.id) {
+            console.warn(`Account ${apiAcc.accId} cannot be its own parent`);
+            rootAccounts.push(account);
+            return;
+          }
+
           if (!parent.children) {
             parent.children = [];
           }
           parent.children.push(account);
+          parent.childCount = (parent.childCount || 0) + 1;
+        } else {
+          // إذا لم يتم العثور على الأب، أضفه كحساب جذري
+          rootAccounts.push(account);
         }
       }
     });
