@@ -52,6 +52,7 @@ interface FinancialChartOfAccountsProps {
 
 export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: FinancialChartOfAccountsProps) {
   const [accounts, setAccounts] = useState<Account[]>([]);
+  const [apiAccounts, setApiAccounts] = useState<ApiAccount[]>([]); // الحسابات الخام من API
   const [expandedNodes, setExpandedNodes] = useState<Set<number>>(new Set());
   const [selectedAccount, setSelectedAccount] = useState<Account | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -210,9 +211,10 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       setLoading(true);
       setError(null);
       try {
-        const apiAccounts = await accountsApi.getAll();
-        const accountTree = buildAccountTree(apiAccounts);
+        const apiAccountsData = await accountsApi.getAll();
+        const accountTree = buildAccountTree(apiAccountsData);
         
+        setApiAccounts(apiAccountsData); // حفظ الحسابات الخام
         setAccounts(accountTree);
         setFilteredAccounts(accountTree);
         
@@ -449,8 +451,9 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       setIsEditing(false);
       
       // إعادة تحميل البيانات
-      const apiAccounts = await accountsApi.getAll();
-      const accountTree = buildAccountTree(apiAccounts);
+      const apiAccountsData = await accountsApi.getAll();
+      const accountTree = buildAccountTree(apiAccountsData);
+      setApiAccounts(apiAccountsData); // حفظ الحسابات الخام
       setAccounts(accountTree);
       setFilteredAccounts(accountTree);
       
@@ -561,8 +564,9 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       await accountsApi.delete(accountToDelete.id);
 
       // إعادة تحميل البيانات من API
-      const apiAccounts = await accountsApi.getAll();
-      const accountTree = buildAccountTree(apiAccounts);
+      const apiAccountsData = await accountsApi.getAll();
+      const accountTree = buildAccountTree(apiAccountsData);
+      setApiAccounts(apiAccountsData); // حفظ الحسابات الخام
       setAccounts(accountTree);
       setFilteredAccounts(accountTree);
 
@@ -1059,16 +1063,34 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
                     <label className={`block text-sm font-medium mb-2 ${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
                       {isRTL ? 'الحساب الأب :' : 'Parent Account:'}
                     </label>
-                    <input
-                      type="text"
-                      value={formData.parentAccountId ? `(${formData.parentAccountId})` : ''}
-                      disabled
+                    <select
+                      value={formData.parentAccountId || ''}
+                      onChange={(e) => {
+                        const parentId = parseInt(e.target.value) || undefined;
+                        const selectedParent = apiAccounts.find(acc => acc.accId === parentId);
+                        setFormData({ 
+                          ...formData, 
+                          parentAccountId: parentId,
+                          parentAccountName: selectedParent?.accName,
+                          accountType: parentId ? 'فرعي' : 'رئيسي' // إذا تم اختيار أب، يصبح الحساب فرعي
+                        });
+                      }}
+                      disabled={!isEditing}
                       className={`w-full px-4 py-2 rounded-lg border ${
                         isDarkMode 
-                          ? 'bg-slate-700 border-slate-600 text-slate-400' 
-                          : 'bg-gray-100 border-gray-300 text-gray-500'
-                      } cursor-not-allowed`}
-                    />
+                          ? 'bg-slate-700 border-slate-600 text-white' 
+                          : 'bg-white border-gray-300 text-gray-900'
+                      } disabled:opacity-50 disabled:cursor-not-allowed`}
+                    >
+                      <option value="">{isRTL ? 'لا يوجد (حساب رئيسي)' : 'None (Main Account)'}</option>
+                      {apiAccounts
+                        .filter(acc => acc.accType === 0 && acc.accId !== selectedAccount?.id) // فقط الحسابات الرئيسية واستثناء الحساب الحالي
+                        .map((account) => (
+                          <option key={account.accId} value={account.accId}>
+                            {isRTL ? account.accName : account.accName2} ({account.accCode})
+                          </option>
+                        ))}
+                    </select>
                   </div>
 
                   <div className="flex items-center gap-3">
