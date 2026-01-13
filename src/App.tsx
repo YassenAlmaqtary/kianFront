@@ -38,8 +38,10 @@ import { StoresManagement } from './components/StoresManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
+import { FiscalYearsManagement } from './components/FiscalYearsManagement';
 import { TaxSetupsManagement } from './components/TaxSetupsManagement';
 import { JournalEntriesManagement } from './components/JournalEntriesManagement';
+import { PaymentVouchersManagement } from './components/PaymentVouchersManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -121,11 +123,13 @@ function MainApp() {
   const [showStoresManagement, setShowStoresManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
   const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
+  const [showFiscalYearsManagement, setShowFiscalYearsManagement] = useState(false);
   const [showTaxSetupsManagement, setShowTaxSetupsManagement] = useState(false);
   const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
   const [showJournalEntriesManagement, setShowJournalEntriesManagement] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
+  const [showPaymentVouchersManagement, setShowPaymentVouchersManagement] = useState(false);
 
   const getSubMenuActions = (subItemId: string) => {
     const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
@@ -553,7 +557,7 @@ function MainApp() {
         { id: 'general', icon: Settings, nameAr: 'إعدادات عامة', nameEn: 'General Settings' },
       ]
     },
-     {
+    {
       id: 'accounting',
       icon: Calculator,
       nameAr: 'الحسابات والمالية',
@@ -563,8 +567,10 @@ function MainApp() {
         { id: 'accounts', icon: Calculator, nameAr: 'شجرة الحسابات', nameEn: 'Chart of Accounts' },
         { id: 'financial-chart', icon: FolderTree, nameAr: 'الدليل المالي', nameEn: 'Financial Chart' },
         { id: 'accounting-periods', icon: Calendar, nameAr: 'الفترات المحاسبية', nameEn: 'Accounting Periods' },
+        { id: 'fiscal-years', icon: CalendarDays, nameAr: 'السنوات المالية', nameEn: 'Fiscal Years' },
 
         { id: 'journals', icon: FileText, nameAr: 'القيود اليومية', nameEn: 'Journal Entries' },
+        { id: 'payment-vouchers', icon: Wallet, nameAr: 'سندات الصرف', nameEn: 'Payment Vouchers' },
         { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
         { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
         { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
@@ -578,7 +584,7 @@ function MainApp() {
         { id: 'payment-methods', icon: CreditCard, nameAr: 'طرق الدفع', nameEn: 'Payment Methods' },
       ]
     },
-      {
+    {
       id: 'inventory',
       icon: Package,
       nameAr: 'إدارة المخزون',
@@ -627,7 +633,7 @@ function MainApp() {
         { id: 'supplier-evaluation', icon: Award, nameAr: 'تقييم الموردين', nameEn: 'Supplier Evaluation' },
       ]
     },
-  
+
     {
       id: 'reports',
       icon: FileText,
@@ -676,7 +682,7 @@ function MainApp() {
         { id: 'permissions-hr', icon: Shield, nameAr: 'الصلاحيات والأدوار', nameEn: 'Permissions & Roles' },
       ]
     },
-   
+
     {
       id: 'assets',
       icon: Laptop,
@@ -730,7 +736,7 @@ function MainApp() {
         { id: 'contract-archive', icon: Package, nameAr: 'أرشيف العقود', nameEn: 'Contract Archive' },
       ]
     },
-     {
+    {
       id: 'customer-service',
       icon: HeadphonesIcon,
       nameAr: 'إدارة خدمة العملاء',
@@ -747,7 +753,7 @@ function MainApp() {
         { id: 'knowledge-base', icon: Book, nameAr: 'قاعدة المعرفة', nameEn: 'Knowledge Base' },
       ]
     },
-     {
+    {
       id: 'projects',
       icon: FolderKanban,
       nameAr: 'إدارة المشاريع',
@@ -764,8 +770,8 @@ function MainApp() {
         { id: 'project-progress', icon: TrendingUp, nameAr: 'تقدم المشروع', nameEn: 'Project Progress' },
       ]
     },
-   
-   
+
+
     {
       id: 'budgeting',
       icon: FileBarChart,
@@ -783,7 +789,7 @@ function MainApp() {
         { id: 'financial-performance', icon: LineChart, nameAr: 'تقارير الأداء المالي', nameEn: 'Financial Performance' },
       ]
     },
-    
+
   ];
 
   const currentMenuSection = mainMenu.find(m => m.id === currentSection);
@@ -1073,6 +1079,18 @@ function MainApp() {
                         // فتح modal مباشرة للفترات المالية
                         if (subItem.id === 'accounting-periods') {
                           setShowAccountingPeriodsManagement(true);
+                          return;
+                        }
+
+                        // فتح modal مباشرة للسنوات المالية
+                        if (subItem.id === 'fiscal-years') {
+                          setShowFiscalYearsManagement(true);
+                          return;
+                        }
+
+                        // فتح modal مباشرة لسندات الصرف
+                        if (subItem.id === 'payment-vouchers') {
+                          setShowPaymentVouchersManagement(true);
                           return;
                         }
 
@@ -1550,6 +1568,13 @@ function MainApp() {
         />
       )}
 
+      {showFiscalYearsManagement && (
+        <FiscalYearsManagement
+          language={language}
+          onClose={() => setShowFiscalYearsManagement(false)}
+        />
+      )}
+
       {showTaxSetupsManagement && (
         <TaxSetupsManagement
           language={language}
@@ -1802,6 +1827,14 @@ function MainApp() {
               }`}></div>
           </div>
         </div>
+      )}
+
+      {showPaymentVouchersManagement && (
+        <PaymentVouchersManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowPaymentVouchersManagement(false)}
+        />
       )}
 
       <ToastContainer language={language} />
