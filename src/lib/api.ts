@@ -1518,6 +1518,145 @@ export const costCentersApi = {
 };
 
 // ============================================
+// Fiscal Years API
+// ============================================
+
+export interface FiscalYear {
+  fiscalYearId: number;
+  year: number;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  isClosed: boolean;
+  description?: string | null;
+}
+
+export interface CreateFiscalYearData {
+  year: number;
+  startDate: string; // ISO date string
+  endDate: string; // ISO date string
+  isClosed?: boolean;
+  description?: string | null;
+}
+
+interface FiscalYearListResponse {
+  success: boolean;
+  message: string;
+  data: FiscalYear[];
+}
+
+interface FiscalYearDetailResponse {
+  success: boolean;
+  message: string;
+  data: FiscalYear;
+  errors?: string[];
+}
+
+export const fiscalYearsApi = {
+  /**
+   * جلب جميع السنوات المالية
+   */
+  async getAll(): Promise<FiscalYear[]> {
+    console.log('📡 جلب السنوات المالية من API: /FiscalYears');
+    const response = await apiRequest<FiscalYear[] | FiscalYearListResponse>('/FiscalYears');
+
+    if (Array.isArray(response)) {
+      return response;
+    }
+
+    if (response && typeof response === 'object' && 'data' in response) {
+      if (!response.success && response.message) {
+        throw new Error(response.message);
+      }
+      return response.data || [];
+    }
+
+    return [];
+  },
+
+  /**
+   * الحصول على السنة بموجب ID
+   */
+  async getById(id: number): Promise<FiscalYear> {
+    const response = await apiRequest<FiscalYear | FiscalYearDetailResponse>(`/FiscalYears/${id}`);
+    if (response && typeof response === 'object' && 'data' in response) {
+      return response.data;
+    }
+    return response as FiscalYear;
+  },
+
+  /**
+   * إنشاء سنة مالية جديدة
+   */
+  async create(data: CreateFiscalYearData): Promise<FiscalYear> {
+    const response = await apiRequest<FiscalYear | FiscalYearDetailResponse>('/FiscalYears', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+
+    if (response && typeof response === 'object' && 'data' in response) {
+      if (!response.success) {
+        throw new Error(response.message || 'فشل إنشاء السنة المالية');
+      }
+      return response.data;
+    }
+    return response as FiscalYear;
+  },
+
+  /**
+   * تحديث سنة مالية موجودة
+   */
+  async update(id: number, data: CreateFiscalYearData): Promise<FiscalYear> {
+    const response = await apiRequest<FiscalYear | FiscalYearDetailResponse>(`/FiscalYears/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...data, fiscalYearId: id }),
+    });
+
+    if (response && typeof response === 'object' && 'data' in response) {
+      if (!response.success) {
+        throw new Error(response.message || 'فشل تحديث السنة المالية');
+      }
+      return response.data;
+    }
+    return response as FiscalYear;
+  },
+
+  /**
+   * حذف سنة مالية
+   */
+  async delete(id: number): Promise<void> {
+    await apiRequest(`/FiscalYears/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  /**
+   * إغلاق سنة مالية
+   */
+  async close(id: number): Promise<FiscalYear> {
+    const response = await apiRequest<FiscalYear | FiscalYearDetailResponse>(`/FiscalYears/${id}/close`, {
+      method: 'POST',
+    });
+    if (response && typeof response === 'object' && 'data' in response) {
+      return response.data;
+    }
+    return response as FiscalYear;
+  },
+
+  /**
+   * إعادة فتح سنة مالية
+   */
+  async reopen(id: number): Promise<FiscalYear> {
+    const response = await apiRequest<FiscalYear | FiscalYearDetailResponse>(`/FiscalYears/${id}/reopen`, {
+      method: 'POST',
+    });
+    if (response && typeof response === 'object' && 'data' in response) {
+      return response.data;
+    }
+    return response as FiscalYear;
+  }
+};
+
+// ============================================
 // Accounting Periods API
 // ============================================
 
@@ -2696,6 +2835,126 @@ export interface ReferenceType {
 export const referenceTypesApi = {
   async getAll(): Promise<ReferenceType[]> {
     return apiRequest<ReferenceType[]>('/ReferenceTypes');
+  }
+};
+
+// ============================================
+// Payment Vouchers API
+// ============================================
+
+export interface PaymentVoucherLine {
+  lineId?: number;
+  voucherId?: number;
+  accCode: number;
+  accName?: string;
+  debit: number;
+  credit: number;
+  narration?: string;
+  costCenterId?: number;
+  costCenterName?: string;
+  branchId?: number;
+  branchName?: string;
+  taxSetupId?: number;
+  taxCode?: string;
+  taxRate?: number;
+  taxAmount?: number;
+}
+
+export interface PaymentVoucher {
+  voucherId: number;
+  voucherDate: string;
+  voucherType: number; // 0=Cash, 1=Bank, 2=Check
+  voucherTypeName?: string;
+  description?: string;
+  totalAmount: number;
+  currencyId: number;
+  currencyName?: string;
+  exchangeRate: number;
+  status: number; // 0=Draft, 1=Posted, 2=Cancelled
+  userId: string;
+  userName?: string;
+  postedDate?: string;
+  postedBy?: string;
+  branchId?: number;
+  branchName?: string;
+  periodId?: number;
+  periodName?: string;
+  costCenterId?: number;
+  costCenterName?: string;
+  lines: PaymentVoucherLine[];
+}
+
+export interface CreatePaymentVoucherData {
+  voucherDate: string;
+  voucherType: number;
+  description?: string;
+  currencyId: number;
+  exchangeRate: number;
+  branchId?: number;
+  periodId?: number;
+  costCenterId?: number;
+  lines: {
+    accCode: number;
+    debit: number;
+    credit: number;
+    narration?: string;
+    costCenterId?: number;
+    branchId?: number;
+    taxSetupId?: number;
+  }[];
+}
+
+export const paymentVouchersApi = {
+  /**
+   * جلب جميع سندات الصرف
+   */
+  async getAll(): Promise<PaymentVoucher[]> {
+    return apiRequest<PaymentVoucher[]>('/PaymentVouchers');
+  },
+
+  /**
+   * جلب سند صرف بالمعرف
+   */
+  async getById(id: number): Promise<PaymentVoucher> {
+    return apiRequest<PaymentVoucher>(`/PaymentVouchers/${id}`);
+  },
+
+  /**
+   * إنشاء سند صرف جديد
+   */
+  async create(data: CreatePaymentVoucherData): Promise<PaymentVoucher> {
+    return apiRequest<PaymentVoucher>('/PaymentVouchers', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  /**
+   * تحديث سند صرف
+   */
+  async update(id: number, data: CreatePaymentVoucherData): Promise<PaymentVoucher> {
+    return apiRequest<PaymentVoucher>(`/PaymentVouchers/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...data, voucherId: id }),
+    });
+  },
+
+  /**
+   * حذف سند صرف
+   */
+  async delete(id: number): Promise<void> {
+    return apiRequest<void>(`/PaymentVouchers/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  /**
+   * ترحيل سند صرف
+   */
+  async post(id: number, userId: string): Promise<void> {
+    return apiRequest<void>(`/PaymentVouchers/${id}/post?userId=${userId}`, {
+      method: 'POST',
+    });
   }
 };
 

@@ -38,8 +38,10 @@ import { StoresManagement } from './components/StoresManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
+import { FiscalYearsManagement } from './components/FiscalYearsManagement';
 import { TaxSetupsManagement } from './components/TaxSetupsManagement';
 import { JournalEntriesManagement } from './components/JournalEntriesManagement';
+import { PaymentVouchersManagement } from './components/PaymentVouchersManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -121,11 +123,13 @@ function MainApp() {
   const [showStoresManagement, setShowStoresManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
   const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
+  const [showFiscalYearsManagement, setShowFiscalYearsManagement] = useState(false);
   const [showTaxSetupsManagement, setShowTaxSetupsManagement] = useState(false);
   const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
   const [showJournalEntriesManagement, setShowJournalEntriesManagement] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
+  const [showPaymentVouchersManagement, setShowPaymentVouchersManagement] = useState(false);
 
   const getSubMenuActions = (subItemId: string) => {
     const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
@@ -531,6 +535,73 @@ function MainApp() {
       ]
     },
     {
+      id: 'settings',
+      icon: Settings,
+      nameAr: 'الإعدادات المتقدمة',
+      nameEn: 'Advanced Settings',
+      color: 'from-gray-500 to-gray-700',
+      subItems: [
+        { id: 'company', icon: Building2, nameAr: 'بيانات الشركة', nameEn: 'Company Info' },
+        { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
+        { id: 'currencies', icon: DollarSign, nameAr: 'العملات', nameEn: 'Currencies' },
+        { id: 'units', icon: Package, nameAr: 'الوحدات', nameEn: 'Units' },
+        { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
+        { id: 'stores', icon: Warehouse, nameAr: 'المخازن', nameEn: 'Stores' },
+        { id: 'loyalty', icon: Award, nameAr: 'نظام الولاء', nameEn: 'Loyalty Program' },
+        { id: 'ai', icon: Zap, nameAr: 'الذكاء الاصطناعي', nameEn: 'AI Features' },
+        { id: 'notifications', icon: Bell, nameAr: 'الإشعارات', nameEn: 'Notifications' },
+        { id: 'integrations', icon: Globe, nameAr: 'التكاملات الخارجية', nameEn: 'External Integrations' },
+        { id: 'audit-logs', icon: Shield, nameAr: 'سجل التدقيق', nameEn: 'Audit Trail' },
+        { id: 'backup', icon: Shield, nameAr: 'النسخ الاحتياطي', nameEn: 'Backup & Restore' },
+        { id: 'security', icon: Shield, nameAr: 'الأمان', nameEn: 'Security' },
+        { id: 'general', icon: Settings, nameAr: 'إعدادات عامة', nameEn: 'General Settings' },
+      ]
+    },
+    {
+      id: 'accounting',
+      icon: Calculator,
+      nameAr: 'الحسابات والمالية',
+      nameEn: 'Accounting & Finance',
+      color: 'from-green-500 to-emerald-600',
+      subItems: [
+        { id: 'accounts', icon: Calculator, nameAr: 'شجرة الحسابات', nameEn: 'Chart of Accounts' },
+        { id: 'financial-chart', icon: FolderTree, nameAr: 'الدليل المالي', nameEn: 'Financial Chart' },
+        { id: 'accounting-periods', icon: Calendar, nameAr: 'الفترات المحاسبية', nameEn: 'Accounting Periods' },
+        { id: 'fiscal-years', icon: CalendarDays, nameAr: 'السنوات المالية', nameEn: 'Fiscal Years' },
+
+        { id: 'journals', icon: FileText, nameAr: 'القيود اليومية', nameEn: 'Journal Entries' },
+        { id: 'payment-vouchers', icon: Wallet, nameAr: 'سندات الصرف', nameEn: 'Payment Vouchers' },
+        { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
+        { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
+        { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
+        { id: 'banks', icon: Building2, nameAr: 'إدارة البنوك', nameEn: 'Bank Management' },
+        { id: 'cash', icon: Wallet, nameAr: 'الخزينة', nameEn: 'Cash Management' },
+        { id: 'budget', icon: Target, nameAr: 'الميزانية', nameEn: 'Budget' },
+        { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
+        { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
+        { id: 'tax-setups', icon: Receipt, nameAr: 'الضرائب', nameEn: 'Tax Setups' },
+        { id: 'currencies', icon: Globe, nameAr: 'العملات', nameEn: 'Currencies' },
+        { id: 'payment-methods', icon: CreditCard, nameAr: 'طرق الدفع', nameEn: 'Payment Methods' },
+      ]
+    },
+    {
+      id: 'inventory',
+      icon: Package,
+      nameAr: 'إدارة المخزون',
+      nameEn: 'Inventory Management',
+      color: 'from-rose-500 to-pink-600',
+      subItems: [
+        { id: 'products', icon: Package, nameAr: 'إدارة المنتجات', nameEn: 'Product Management' },
+        { id: 'categories', icon: ClipboardList, nameAr: 'التصنيفات', nameEn: 'Categories' },
+        { id: 'warehouses', icon: Warehouse, nameAr: 'المستودعات', nameEn: 'Warehouses' },
+        { id: 'stock-transfer', icon: TrendingUp, nameAr: 'نقل المخزون', nameEn: 'Stock Transfer' },
+        { id: 'stock-count', icon: ClipboardList, nameAr: 'جرد المخزون', nameEn: 'Stock Count' },
+        { id: 'stock-alerts', icon: Bell, nameAr: 'تنبيهات المخزون', nameEn: 'Stock Alerts' },
+        { id: 'expiry-tracking', icon: Activity, nameAr: 'تتبع الصلاحيات', nameEn: 'Expiry Tracking' },
+        { id: 'barcode', icon: Package, nameAr: 'إدارة الباركود', nameEn: 'Barcode Management' },
+      ]
+    },
+    {
       id: 'sales',
       icon: ShoppingCart,
       nameAr: 'إدارة المبيعات',
@@ -562,23 +633,7 @@ function MainApp() {
         { id: 'supplier-evaluation', icon: Award, nameAr: 'تقييم الموردين', nameEn: 'Supplier Evaluation' },
       ]
     },
-    {
-      id: 'inventory',
-      icon: Package,
-      nameAr: 'إدارة المخزون',
-      nameEn: 'Inventory Management',
-      color: 'from-rose-500 to-pink-600',
-      subItems: [
-        { id: 'products', icon: Package, nameAr: 'إدارة المنتجات', nameEn: 'Product Management' },
-        { id: 'categories', icon: ClipboardList, nameAr: 'التصنيفات', nameEn: 'Categories' },
-        { id: 'warehouses', icon: Warehouse, nameAr: 'المستودعات', nameEn: 'Warehouses' },
-        { id: 'stock-transfer', icon: TrendingUp, nameAr: 'نقل المخزون', nameEn: 'Stock Transfer' },
-        { id: 'stock-count', icon: ClipboardList, nameAr: 'جرد المخزون', nameEn: 'Stock Count' },
-        { id: 'stock-alerts', icon: Bell, nameAr: 'تنبيهات المخزون', nameEn: 'Stock Alerts' },
-        { id: 'expiry-tracking', icon: Activity, nameAr: 'تتبع الصلاحيات', nameEn: 'Expiry Tracking' },
-        { id: 'barcode', icon: Package, nameAr: 'إدارة الباركود', nameEn: 'Barcode Management' },
-      ]
-    },
+
     {
       id: 'reports',
       icon: FileText,
@@ -627,30 +682,7 @@ function MainApp() {
         { id: 'permissions-hr', icon: Shield, nameAr: 'الصلاحيات والأدوار', nameEn: 'Permissions & Roles' },
       ]
     },
-    {
-      id: 'accounting',
-      icon: Calculator,
-      nameAr: 'الحسابات والمالية',
-      nameEn: 'Accounting & Finance',
-      color: 'from-green-500 to-emerald-600',
-      subItems: [
-        { id: 'accounts', icon: Calculator, nameAr: 'شجرة الحسابات', nameEn: 'Chart of Accounts' },
-        { id: 'financial-chart', icon: FolderTree, nameAr: 'الدليل المالي', nameEn: 'Financial Chart' },
-        { id: 'journals', icon: FileText, nameAr: 'القيود اليومية', nameEn: 'Journal Entries' },
-        { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
-        { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
-        { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
-        { id: 'banks', icon: Building2, nameAr: 'إدارة البنوك', nameEn: 'Bank Management' },
-        { id: 'cash', icon: Wallet, nameAr: 'الخزينة', nameEn: 'Cash Management' },
-        { id: 'budget', icon: Target, nameAr: 'الميزانية', nameEn: 'Budget' },
-        { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
-        { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
-        { id: 'accounting-periods', icon: Calendar, nameAr: 'الفترات المالية', nameEn: 'Accounting Periods' },
-        { id: 'tax-setups', icon: Receipt, nameAr: 'الضرائب', nameEn: 'Tax Setups' },
-        { id: 'currencies', icon: Globe, nameAr: 'العملات', nameEn: 'Currencies' },
-        { id: 'payment-methods', icon: CreditCard, nameAr: 'طرق الدفع', nameEn: 'Payment Methods' },
-      ]
-    },
+
     {
       id: 'assets',
       icon: Laptop,
@@ -738,6 +770,8 @@ function MainApp() {
         { id: 'project-progress', icon: TrendingUp, nameAr: 'تقدم المشروع', nameEn: 'Project Progress' },
       ]
     },
+
+
     {
       id: 'budgeting',
       icon: FileBarChart,
@@ -755,29 +789,7 @@ function MainApp() {
         { id: 'financial-performance', icon: LineChart, nameAr: 'تقارير الأداء المالي', nameEn: 'Financial Performance' },
       ]
     },
-    {
-      id: 'settings',
-      icon: Settings,
-      nameAr: 'الإعدادات المتقدمة',
-      nameEn: 'Advanced Settings',
-      color: 'from-gray-500 to-gray-700',
-      subItems: [
-        { id: 'company', icon: Building2, nameAr: 'بيانات الشركة', nameEn: 'Company Info' },
-        { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
-        { id: 'currencies', icon: DollarSign, nameAr: 'العملات', nameEn: 'Currencies' },
-        { id: 'units', icon: Package, nameAr: 'الوحدات', nameEn: 'Units' },
-        { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
-        { id: 'stores', icon: Warehouse, nameAr: 'المخازن', nameEn: 'Stores' },
-        { id: 'loyalty', icon: Award, nameAr: 'نظام الولاء', nameEn: 'Loyalty Program' },
-        { id: 'ai', icon: Zap, nameAr: 'الذكاء الاصطناعي', nameEn: 'AI Features' },
-        { id: 'notifications', icon: Bell, nameAr: 'الإشعارات', nameEn: 'Notifications' },
-        { id: 'integrations', icon: Globe, nameAr: 'التكاملات الخارجية', nameEn: 'External Integrations' },
-        { id: 'audit-logs', icon: Shield, nameAr: 'سجل التدقيق', nameEn: 'Audit Trail' },
-        { id: 'backup', icon: Shield, nameAr: 'النسخ الاحتياطي', nameEn: 'Backup & Restore' },
-        { id: 'security', icon: Shield, nameAr: 'الأمان', nameEn: 'Security' },
-        { id: 'general', icon: Settings, nameAr: 'إعدادات عامة', nameEn: 'General Settings' },
-      ]
-    },
+
   ];
 
   const currentMenuSection = mainMenu.find(m => m.id === currentSection);
@@ -1067,6 +1079,18 @@ function MainApp() {
                         // فتح modal مباشرة للفترات المالية
                         if (subItem.id === 'accounting-periods') {
                           setShowAccountingPeriodsManagement(true);
+                          return;
+                        }
+
+                        // فتح modal مباشرة للسنوات المالية
+                        if (subItem.id === 'fiscal-years') {
+                          setShowFiscalYearsManagement(true);
+                          return;
+                        }
+
+                        // فتح modal مباشرة لسندات الصرف
+                        if (subItem.id === 'payment-vouchers') {
+                          setShowPaymentVouchersManagement(true);
                           return;
                         }
 
@@ -1544,6 +1568,13 @@ function MainApp() {
         />
       )}
 
+      {showFiscalYearsManagement && (
+        <FiscalYearsManagement
+          language={language}
+          onClose={() => setShowFiscalYearsManagement(false)}
+        />
+      )}
+
       {showTaxSetupsManagement && (
         <TaxSetupsManagement
           language={language}
@@ -1796,6 +1827,14 @@ function MainApp() {
               }`}></div>
           </div>
         </div>
+      )}
+
+      {showPaymentVouchersManagement && (
+        <PaymentVouchersManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowPaymentVouchersManagement(false)}
+        />
       )}
 
       <ToastContainer language={language} />
