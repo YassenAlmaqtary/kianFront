@@ -1052,15 +1052,15 @@ function MainApp() {
 
         <main className={`flex-1 p-4 md:p-6 overflow-y-auto transition-all duration-300`}>
           {currentMenuSection && currentMenuSection.subItems.length > 0 && (
-            <div className="mb-4">
-              <div className="flex items-center gap-3 mb-3">
-                <div className={`h-1 w-12 rounded-full bg-gradient-to-r ${currentMenuSection.color}`}></div>
-                <h2 className={`text-lg font-black text-shadow ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
+            <div className="mb-6">
+              <div className="flex items-center gap-4 mb-6">
+                <div className={`h-1.5 w-16 rounded-full bg-gradient-to-r ${currentMenuSection.color} shadow-lg`}></div>
+                <h2 className={`text-2xl md:text-3xl font-black text-shadow ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
                   {language === 'ar' ? currentMenuSection.nameAr : currentMenuSection.nameEn}
                 </h2>
                 <div className={`h-1 flex-1 rounded-full bg-gradient-to-r ${currentMenuSection.color} opacity-20`}></div>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-8 gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
                 {currentMenuSection.subItems.map((subItem) => {
                   const SubIcon = subItem.icon;
                   const isActive = currentSubSection === subItem.id;
@@ -1160,34 +1160,34 @@ function MainApp() {
                           }
                         }
                       }}
-                      className={`group relative overflow-hidden ${isDarkMode ? 'bg-slate-800/60 border-slate-700/50' : 'bg-white border-slate-200'
-                        } backdrop-blur-sm border rounded-xl px-2 py-2 transition-all duration-300 hover:scale-[1.03] ${isActive
-                          ? `ring-2 ${isDarkMode ? 'ring-cyan-400' : 'ring-blue-500'} shadow-lg shadow-blue-500/20`
-                          : 'hover:shadow-lg hover:border-blue-400/50'
+                      className={`group relative overflow-hidden ${isDarkMode ? 'bg-slate-800/80 border-slate-700/60' : 'bg-white border-slate-200'
+                        } backdrop-blur-sm border-2 rounded-2xl px-4 py-4 transition-all duration-300 hover:scale-[1.05] hover:shadow-xl ${isActive
+                          ? `ring-2 ring-offset-2 ${isDarkMode ? 'ring-cyan-400 ring-offset-slate-900' : 'ring-blue-500 ring-offset-white'} shadow-xl shadow-blue-500/30`
+                          : 'hover:shadow-lg hover:border-blue-400/60'
                         }`}
                     >
-                      <div className={`absolute inset-0 bg-gradient-to-br ${currentMenuSection.color} opacity-0 group-hover:opacity-5 transition-opacity duration-300`}></div>
-                      <div className="relative flex items-center gap-2">
-                        <div className={`flex-shrink-0 p-1.5 rounded-lg ${isActive
-                          ? `bg-gradient-to-br ${currentMenuSection.color}`
-                          : isDarkMode ? 'bg-slate-700/50' : 'bg-slate-100'
-                          } transition-all duration-300 group-hover:scale-110`}>
-                          <SubIcon className={`w-3.5 h-3.5 ${isActive ? 'text-white' : isDarkMode ? 'text-cyan-400' : 'text-blue-600'
+                      <div className={`absolute inset-0 bg-gradient-to-br ${currentMenuSection.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300`}></div>
+                      <div className="relative flex flex-col items-center gap-3">
+                        <div className={`flex-shrink-0 p-3 rounded-xl ${isActive
+                          ? `bg-gradient-to-br ${currentMenuSection.color} shadow-lg`
+                          : isDarkMode ? 'bg-slate-700/60' : 'bg-slate-100'
+                          } transition-all duration-300 group-hover:scale-110 group-hover:rotate-3`}>
+                          <SubIcon className={`w-5 h-5 ${isActive ? 'text-white' : isDarkMode ? 'text-cyan-400' : 'text-blue-600'
                             }`} />
                         </div>
-                        <p className={`text-[10px] font-bold leading-tight text-right flex-1 ${isActive
+                        <p className={`text-xs md:text-sm font-bold leading-tight text-center ${isActive
                           ? isDarkMode ? 'text-cyan-300' : 'text-blue-700'
                           : isDarkMode ? 'text-slate-200' : 'text-slate-900'
                           }`}>
                           {language === 'ar' ? subItem.nameAr : subItem.nameEn}
                         </p>
                         {getSubMenuActions(subItem.id).length > 0 && (
-                          <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${activeSubMenuItem === subItem.id ? 'rotate-180' : ''
+                          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${activeSubMenuItem === subItem.id ? 'rotate-180' : ''
                             } ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`} />
                         )}
                       </div>
                       {isActive && (
-                        <div className={`absolute bottom-0 left-0 right-0 h-0.5 bg-gradient-to-r ${currentMenuSection.color}`}></div>
+                        <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${currentMenuSection.color} shadow-lg`}></div>
                       )}
                     </button>
                   );

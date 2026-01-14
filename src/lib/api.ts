@@ -41,16 +41,27 @@ async function apiRequest<T>(
 
     if (!response.ok) {
       let errorMessage = `HTTP error! status: ${response.status}`;
+      let errorDetails: any = null;
       try {
         const errorData = await response.json();
         errorMessage = errorData.error || errorData.message || errorMessage;
+        errorDetails = errorData;
       } catch {
         // إذا لم يكن JSON، استخدم نص الخطأ
         const text = await response.text().catch(() => '');
         errorMessage = text || errorMessage;
       }
 
-      console.error(`API Error [${response.status}]:`, errorMessage, 'URL:', url);
+      console.error(`❌ API Error [${response.status}]:`, errorMessage);
+      console.error('❌ Error Details:', errorDetails);
+      console.error('❌ Request URL:', url);
+      if (config.body && typeof config.body === 'string') {
+        try {
+          console.error('❌ Request Body:', JSON.parse(config.body));
+        } catch {
+          console.error('❌ Request Body:', config.body);
+        }
+      }
       throw new Error(errorMessage);
     }
 
@@ -2075,6 +2086,9 @@ export interface Account {
   isBranchRequired: boolean | null;
 }
 
+// Type alias for backward compatibility
+export type ApiAccount = Account;
+
 export interface CreateAccountData {
   accCode: number;
   accName: string;
@@ -2084,13 +2098,20 @@ export interface CreateAccountData {
   accDmType: number;
   accNote?: string | null;
   accStopped?: boolean;
+  accStoppedType?: number;
+  reasonsStop?: string | null;
   accountCategory?: number;
+  isBranchRequired?: boolean;
+  isCostCenterRequired?: boolean;
+  costCenterId?: number;
+  dtpFrom?: string | null;
+  dtpTo?: string | null;
   isLinkWithGroup?: boolean;
   groupId?: number | null;
   currencyId?: number;
   isMultiCurrency?: boolean;
   isTaxable?: boolean;
-  taxType?: number | null;
+  taxType?: string | null;
 }
 
 export interface AccountListResponse {
@@ -2198,13 +2219,23 @@ export const accountsApi = {
     if (data.accDmType !== undefined) payload.accDmType = data.accDmType;
     if (data.accNote !== undefined) payload.accNote = data.accNote || null;
     if (data.accStopped !== undefined) payload.accStopped = data.accStopped;
+    if (data.accStoppedType !== undefined) payload.accStoppedType = data.accStoppedType;
+    if (data.reasonsStop !== undefined) payload.reasonsStop = data.reasonsStop || null;
     if (data.accountCategory !== undefined) payload.accountCategory = data.accountCategory;
+    if (data.isBranchRequired !== undefined) payload.isBranchRequired = data.isBranchRequired;
+    if (data.isCostCenterRequired !== undefined) payload.isCostCenterRequired = data.isCostCenterRequired;
+    if (data.costCenterId !== undefined) payload.costCenterId = data.costCenterId;
+    if (data.dtpFrom !== undefined) payload.dtpFrom = data.dtpFrom || null;
+    if (data.dtpTo !== undefined) payload.dtpTo = data.dtpTo || null;
     if (data.isLinkWithGroup !== undefined) payload.isLinkWithGroup = data.isLinkWithGroup;
     if (data.groupId !== undefined) payload.groupId = data.groupId;
     if (data.currencyId !== undefined) payload.currencyId = data.currencyId;
     if (data.isMultiCurrency !== undefined) payload.isMultiCurrency = data.isMultiCurrency;
     if (data.isTaxable !== undefined) payload.isTaxable = data.isTaxable;
-    if (data.taxType !== undefined) payload.taxType = data.taxType;
+    if (data.taxType !== undefined) payload.taxType = data.taxType || null;
+
+    console.log('📤 API Update Payload:', JSON.stringify(payload, null, 2));
+    console.log('📤 API Update URL:', `/Accounts/${id}`);
 
     const response = await apiRequest<Account | AccountUpdateResponse>(`/Accounts/${id}`, {
       method: 'PUT',
@@ -2957,5 +2988,138 @@ export const paymentVouchersApi = {
     });
   }
 };
+
+// ============================================
+// 🔧 دوال اختبار API - يمكن استدعاؤها من console المتصفح
+// ============================================
+/**
+ * اختبار جلب حساب مباشرة من console
+ * 
+ * استخدام:
+ * testAccountGet(58)
+ */
+// export async function testAccountGet(accountId: number) {
+//   console.log('🧪 ===== بدء اختبار API لجلب الحساب =====');
+//   console.log('📋 Account ID:', accountId);
+  
+//   try {
+//     const token = localStorage.getItem('auth_token');
+//     console.log('🔑 Token موجود:', token ? 'نعم' : 'لا');
+    
+//     const response = await fetch(`${API_BASE_URL}/Accounts/${accountId}`, {
+//       method: 'GET',
+//       headers: {
+//         'Content-Type': 'application/json',
+//         'Authorization': `Bearer ${token}`,
+//       },
+//     });
+
+//     console.log('📥 Status:', response.status, response.statusText);
+    
+//     if (!response.ok) {
+//       const errorText = await response.text();
+//       console.error('❌ خطأ في الاستجابة:', errorText);
+//       return { success: false, status: response.status, error: errorText };
+//     }
+
+//     const result = await response.json();
+//     console.log('✅ نجح الطلب!', result);
+//     return { success: true, data: result };
+//   } catch (error: any) {
+//     console.error('❌ خطأ في الطلب:', error);
+//     return { success: false, error: error.message };
+//   }
+// }
+
+// /**
+//  * اختبار تحديث حساب مباشرة من console
+//  * 
+//  * استخدام:
+//  * window.testAccountUpdate(58, { accName: "test2", accName2: "test2", ... })
+//  * 
+//  * أو استخدم:
+//  * testAccountUpdate(58, { accName: "test2", accName2: "test2", ... })
+//  */
+// export async function testAccountUpdate(accountId: number, testData?: Partial<CreateAccountData>) {
+//   console.log('🧪 ===== بدء اختبار API لتحديث الحساب =====');
+//   console.log('📋 Account ID:', accountId);
+  
+//   // بيانات اختبار افتراضية (مطابقة لـ curl command)
+//   const defaultTestData: CreateAccountData = {
+//     accCode: 0,
+//     accName: "test2",
+//     accName2: "string",
+//     accType: 0,
+//     accParent: 0,
+//     accDmType: 0,
+//     accNote: "string",
+//     isBranchRequired: true,
+//     isCostCenterRequired: true,
+//     costCenterId: 0,
+//     accStopped: true,
+//     accStoppedType: 0,
+//     accountCategory: 0,
+//     reasonsStop: "string",
+//     dtpFrom: null,
+//     dtpTo: null,
+//     isLinkWithGroup: true,
+//     groupId: 0,
+//     currencyId: 0,
+//     isMultiCurrency: true,
+//     taxType: "string",
+//     isTaxable: true,
+//   };
+
+//   const dataToSend = testData ? { ...defaultTestData, ...testData } : defaultTestData;
+  
+//   console.log('📤 البيانات المرسلة:', JSON.stringify(dataToSend, null, 2));
+//   console.log('🔗 URL:', `${API_BASE_URL}/Accounts/${accountId}`);
+  
+//   try {
+//     const token = localStorage.getItem('auth_token');
+//     console.log('🔑 Token موجود:', token ? 'نعم' : 'لا');
+    
+//     const response = await fetch(`${API_BASE_URL}/Accounts/${accountId}`, {
+//       method: 'PUT',
+//       headers: {
+//         'Content-Type': 'application/json',
+//         'Authorization': `Bearer ${token}`,
+//       },
+//       body: JSON.stringify(dataToSend),
+//     });
+
+//     console.log('📥 Status:', response.status, response.statusText);
+    
+//     if (!response.ok) {
+//       const errorText = await response.text();
+//       console.error('❌ خطأ في الاستجابة:', errorText);
+//       try {
+//         const errorJson = JSON.parse(errorText);
+//         console.error('❌ تفاصيل الخطأ:', errorJson);
+//       } catch {
+//         console.error('❌ نص الخطأ:', errorText);
+//       }
+//       return { success: false, status: response.status, error: errorText };
+//     }
+
+//     const result = await response.json();
+//     console.log('✅ نجح الطلب!', result);
+//     return { success: true, data: result };
+//   } catch (error: any) {
+//     console.error('❌ خطأ في الطلب:', error);
+//     return { success: false, error: error.message };
+//   }
+// }
+
+// // جعل الدوال متاحة في window للوصول من console
+// if (typeof window !== 'undefined') {
+//   (window as any).testAccountGet = testAccountGet;
+//   (window as any).testAccountUpdate = testAccountUpdate;
+//   (window as any).accountsApi = accountsApi;
+//   console.log('✅ دوال الاختبار متاحة الآن!');
+//   console.log('💡 استخدم: testAccountGet(58) لاختبار جلب الحساب');
+//   console.log('💡 استخدم: testAccountUpdate(58) لاختبار تحديث الحساب');
+//   console.log('💡 أو: accountsApi.update(58, {...}) لاستخدام الدالة الأصلية');
+// }
 
 

@@ -5,7 +5,7 @@ import {
   Folder, FolderOpen, Loader2, AlertCircle, CheckCircle, FolderTree
 } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
-import { accountsApi, ApiAccount, CreateAccountData, accountGroupsApi, AccountGroup, CreateAccountGroupData, taxSetupsApi, TaxSetup } from '../lib/api';
+import { accountsApi, ApiAccount, CreateAccountData, accountGroupsApi, AccountGroup, CreateAccountGroupData, taxSetupsApi, TaxSetup, currenciesApi, Currency } from '../lib/api';
 
 interface Account {
   id: number;
@@ -26,6 +26,8 @@ interface Account {
   groupId?: number;
   groupName?: string;
   currency: string;
+  currencyId?: number;
+  currencyName?: string;
   multiCurrency: boolean;
   accountNature: 'مدين' | 'دائن';
   taxable: boolean;
@@ -78,6 +80,10 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
   // Tax Setups Management
   const [taxSetups, setTaxSetups] = useState<TaxSetup[]>([]);
   const [taxSetupsLoading, setTaxSetupsLoading] = useState(false);
+  
+  // Currencies Management
+  const [currencies, setCurrencies] = useState<Currency[]>([]);
+  const [currenciesLoading, setCurrenciesLoading] = useState(false);
 
   const [formData, setFormData] = useState<Partial<Account>>({
     serialNumber: 0,
@@ -93,6 +99,8 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
     linkToGroup: false,
     groupId: undefined,
     currency: 'SAR',
+    currencyId: undefined,
+    currencyName: undefined,
     multiCurrency: false,
     accountNature: 'دائن',
     taxable: false,
@@ -128,7 +136,9 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       linkToGroup: apiAccount.isLinkWithGroup || false,
       groupId: apiAccount.groupId ? apiAccount.groupId : undefined,
       groupName: undefined,
-      currency: 'SAR', // TODO: من currencyId
+      currency: 'SAR', // سيتم تحديثه من قائمة العملات
+      currencyId: apiAccount.currencyId || undefined,
+      currencyName: undefined, // سيتم تحديثه من قائمة العملات عند التحميل
       multiCurrency: apiAccount.isMultiCurrency || false,
       accountNature: apiAccount.accDmType === 0 ? 'مدين' : 'دائن',
       taxable: apiAccount.isTaxable || false,
@@ -263,6 +273,64 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
     loadTaxSetups();
   }, []);
 
+  // جعل البيانات متاحة من console للاختبار
+  // useEffect(() => {
+  //   if (typeof window !== 'undefined') {
+  //     (window as any).debugFinancialChart = {
+  //       formData,
+  //       selectedAccount,
+  //       accounts,
+  //       apiAccounts,
+  //       testUpdate: async () => {
+  //         if (selectedAccount) {
+  //           console.log('🧪 اختبار التحديث للحساب:', selectedAccount.id);
+  //           console.log('📋 البيانات الحالية:', formData);
+  //           const { testAccountUpdate } = await import('../lib/api');
+  //           return await testAccountUpdate(selectedAccount.id);
+  //         } else {
+  //           console.error('❌ لا يوجد حساب محدد');
+  //           return null;
+  //         }
+  //       },
+  //       // testGet: async () => {
+  //       //   if (selectedAccount) {
+  //       //     console.log('🧪 اختبار الجلب للحساب:', selectedAccount.id);
+  //       //     const { testAccountGet } = await import('../lib/api');
+  //       //     return await testAccountGet(selectedAccount.id);
+  //       //   } else {
+  //       //     console.error('❌ لا يوجد حساب محدد');
+  //       //     return null;
+  //       //   }
+  //       // },
+  //     };
+  //     console.log('✅ بيانات FinancialChartOfAccounts متاحة من console!');
+  //     console.log('💡 استخدم: window.debugFinancialChart.formData لرؤية البيانات الحالية');
+  //     console.log('💡 استخدم: window.debugFinancialChart.testUpdate() لاختبار التحديث');
+  //     console.log('💡 استخدم: window.debugFinancialChart.testGet() لاختبار الجلب');
+  //   }
+  // }, [formData, selectedAccount, accounts, apiAccounts]);
+
+  // جلب العملات عند تحميل المكون
+  // useEffect(() => {
+  //   const loadCurrencies = async () => {
+  //     const token = localStorage.getItem('auth_token');
+  //     if (!token) {
+  //       return;
+  //     }
+  //     setCurrenciesLoading(true);
+  //     try {
+  //       const data = await currenciesApi.getAll();
+  //       setCurrencies(data);
+  //       console.log('✅ Currencies loaded successfully for FinancialChartOfAccounts:', data);
+  //     } catch (e: any) {
+  //       console.error('Error loading currencies for FinancialChartOfAccounts:', e);
+  //     } finally {
+  //       setCurrenciesLoading(false);
+  //     }
+  //   };
+  //   loadCurrencies();
+  // }, []);
+
   // جلب مجموعات الحسابات عند فتح dialog
   useEffect(() => {
     if (showGroupsDialog) {
@@ -373,6 +441,8 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       linkToGroup: account.linkToGroup,
       groupId: account.groupId,
       currency: account.currency,
+      currencyId: account.currencyId,
+      currencyName: account.currencyName,
       multiCurrency: account.multiCurrency,
       accountNature: account.accountNature,
       taxable: account.taxable,
@@ -399,6 +469,8 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       linkToGroup: false,
       groupId: undefined,
       currency: 'SAR',
+      currencyId: undefined,
+      currencyName: undefined,
       multiCurrency: false,
       accountNature: 'دائن',
       taxable: false,
@@ -421,22 +493,38 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
     setSuccess(null);
 
     try {
+      // الحصول على taxType من taxSetup المختار
+      const selectedTaxSetup = formData.taxSetupId 
+        ? taxSetups.find(t => t.taxSetupId === formData.taxSetupId)
+        : null;
+      
       const accountData: CreateAccountData = {
         accCode: parseInt(formData.accountCode) || 0,
-        accName: formData.descriptionAr.trim(),
-        accName2: formData.descriptionEn.trim(),
+        accName: formData.descriptionAr?.trim() || '',
+        accName2: formData.descriptionEn?.trim() || '',
         accType: formData.accountType === 'رئيسي' ? 0 : 1,
         accParent: formData.parentAccountId || 0,
         accDmType: formData.accountNature === 'مدين' ? 0 : 1,
         accNote: formData.note || null,
         accStopped: formData.stopAccount || false,
+        accStoppedType: 0, // 0 = غير متوقف
+        reasonsStop: null,
         accountCategory: formData.classification ? parseInt(formData.classification) : 0,
+        isBranchRequired: formData.forceBranch || false,
+        isCostCenterRequired: formData.forceCostCenter || false,
+        costCenterId: formData.costCenterId || 0,
+        dtpFrom: null,
+        dtpTo: null,
         isLinkWithGroup: formData.linkToGroup || false,
         groupId: formData.groupId || null,
-        currencyId: 1, // TODO: من currency
+        currencyId: formData.currencyId || 0,
         isMultiCurrency: formData.multiCurrency || false,
         isTaxable: formData.taxable || false,
+        taxType: selectedTaxSetup?.taxType || null,
       };
+
+      console.log('📤 Sending account data:', JSON.stringify(accountData, null, 2));
+      console.log('📤 Selected account ID:', selectedAccount?.id);
 
       if (selectedAccount) {
         // تحديث حساب موجود
@@ -1199,37 +1287,74 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
                     )}
                   </div>
 
-                  <div>
-                    <label className={`block text-sm font-medium mb-2 ${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
-                      {isRTL ? 'العملة :' : 'Currency:'}
-                    </label>
-                    <select
-                      value={formData.currency || 'SAR'}
-                      onChange={(e) => setFormData({ ...formData, currency: e.target.value })}
-                      disabled={!isEditing}
-                      className={`w-full px-4 py-2 rounded-lg border ${
-                        isDarkMode 
-                          ? 'bg-slate-700 border-slate-600 text-white' 
-                          : 'bg-white border-gray-300 text-gray-900'
-                      } disabled:opacity-50 disabled:cursor-not-allowed`}
-                    >
-                      <option value="SAR">SAR</option>
-                      <option value="USD">USD</option>
-                      <option value="EUR">EUR</option>
-                    </select>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={formData.multiCurrency || false}
-                      onChange={(e) => setFormData({ ...formData, multiCurrency: e.target.checked })}
-                      disabled={!isEditing}
-                      className="w-5 h-5 rounded"
-                    />
-                    <label className={`${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
-                      {isRTL ? 'متعدد العملات' : 'Multi-currency'}
-                    </label>
+                  <div className="space-y-2">
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={formData.multiCurrency || false}
+                        onChange={(e) => {
+                          const newValue = e.target.checked;
+                          setFormData({ 
+                            ...formData, 
+                            multiCurrency: newValue,
+                            currencyId: newValue ? formData.currencyId : undefined,
+                            currencyName: newValue ? formData.currencyName : undefined
+                          });
+                        }}
+                        disabled={!isEditing}
+                        className="w-5 h-5 rounded"
+                      />
+                      <label className={`${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                        {isRTL ? 'متعدد العملات' : 'Multi-currency'}
+                      </label>
+                    </div>
+                    {formData.multiCurrency && (
+                      <div>
+                        <label className={`block text-sm font-medium mb-2 ${isDarkMode ? 'text-slate-300' : 'text-gray-700'}`}>
+                          {isRTL ? 'اختر العملة *' : 'Select Currency *'}
+                        </label>
+                        {currenciesLoading ? (
+                          <div className="flex items-center gap-2">
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            <span className="text-sm text-gray-500">{isRTL ? 'جاري تحميل العملات...' : 'Loading currencies...'}</span>
+                          </div>
+                        ) : currencies.length === 0 ? (
+                          <div className="text-sm text-red-500">
+                            {isRTL ? 'لا توجد عملات متاحة' : 'No currencies available'}
+                          </div>
+                        ) : (
+                          <select
+                            required={formData.multiCurrency}
+                            value={formData.currencyId || ''}
+                            onChange={(e) => {
+                              const currencyId = parseInt(e.target.value) || undefined;
+                              const selectedCurrency = currencies.find(c => c.id === currencyId);
+                              setFormData({ 
+                                ...formData, 
+                                currencyId: currencyId,
+                                currencyName: selectedCurrency?.currencyName,
+                                currency: selectedCurrency?.currencyShorcut || 'SAR'
+                              });
+                            }}
+                            disabled={!isEditing}
+                            className={`w-full px-4 py-2 rounded-lg border ${
+                              isDarkMode 
+                                ? 'bg-slate-700 border-slate-600 text-white' 
+                                : 'bg-white border-gray-300 text-gray-900'
+                            } disabled:opacity-50 disabled:cursor-not-allowed`}
+                          >
+                            <option value="">{isRTL ? 'اختر العملة' : 'Select Currency'}</option>
+                            {currencies
+                              .filter(c => c.isActive) // فقط العملات النشطة
+                              .map((currency) => (
+                                <option key={currency.id} value={currency.id}>
+                                  {isRTL ? currency.currencyName : currency.currencyName} ({currency.currencyShorcut})
+                                </option>
+                              ))}
+                          </select>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div>
