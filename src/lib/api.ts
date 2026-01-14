@@ -2893,6 +2893,7 @@ export interface PaymentVoucherLine {
 
 export interface PaymentVoucher {
   voucherId: number;
+  voucherNumber?: string;
   voucherDate: string;
   voucherType: number; // 0=Cash, 1=Bank, 2=Check
   voucherTypeName?: string;
@@ -2916,22 +2917,28 @@ export interface PaymentVoucher {
 }
 
 export interface CreatePaymentVoucherData {
+  voucherNumber: string;
   voucherDate: string;
-  voucherType: number;
   description?: string;
-  currencyId: number;
-  exchangeRate: number;
+  beneficiaryName: string;
+  beneficiaryId?: number;
+  paymentTypeId: number; // نوع الدفع
+  creditAccountId: number; // الحساب الدائن
   branchId?: number;
-  periodId?: number;
-  costCenterId?: number;
+  currencyId: number;
+  exchangeRate?: number;
+  totalAmount: number;
+  totalAmountLc: number;
+  reference?: string;
   lines: {
-    accCode: number;
-    debit: number;
-    credit: number;
-    narration?: string;
+    debitAccountId: number;
     costCenterId?: number;
-    branchId?: number;
+    description?: string;
+    amount: number;
+    amountLc: number;
+    isTaxable: boolean;
     taxSetupId?: number;
+    branchId?: number;
   }[];
 }
 
