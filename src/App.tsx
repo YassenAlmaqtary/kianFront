@@ -42,6 +42,8 @@ import { FiscalYearsManagement } from './components/FiscalYearsManagement';
 import { TaxSetupsManagement } from './components/TaxSetupsManagement';
 import { JournalEntriesManagement } from './components/JournalEntriesManagement';
 import { PaymentVouchersManagement } from './components/PaymentVouchersManagement';
+import { ReceiptVouchersManagement } from './components/ReceiptVouchersManagement';
+import { OpeningBalancesManagement } from './components/OpeningBalancesManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -130,6 +132,8 @@ function MainApp() {
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
   const [showPaymentVouchersManagement, setShowPaymentVouchersManagement] = useState(false);
+  const [showReceiptVouchersManagement, setShowReceiptVouchersManagement] = useState(false);
+  const [showOpeningBalancesManagement, setShowOpeningBalancesManagement] = useState(false);
 
   const getSubMenuActions = (subItemId: string) => {
     const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
@@ -566,11 +570,15 @@ function MainApp() {
       subItems: [
         { id: 'accounts', icon: Calculator, nameAr: 'شجرة الحسابات', nameEn: 'Chart of Accounts' },
         { id: 'financial-chart', icon: FolderTree, nameAr: 'الدليل المالي', nameEn: 'Financial Chart' },
+                { id: 'fiscal-years', icon: CalendarDays, nameAr: 'السنوات المالية', nameEn: 'Fiscal Years' },
+
         { id: 'accounting-periods', icon: Calendar, nameAr: 'الفترات المحاسبية', nameEn: 'Accounting Periods' },
-        { id: 'fiscal-years', icon: CalendarDays, nameAr: 'السنوات المالية', nameEn: 'Fiscal Years' },
+                { id: 'opening-balances', icon: FileText, nameAr: 'الأرصدة الافتتاحية', nameEn: 'Opening Balances' },
+
 
         { id: 'journals', icon: FileText, nameAr: 'القيود اليومية', nameEn: 'Journal Entries' },
         { id: 'payment-vouchers', icon: Wallet, nameAr: 'سندات الصرف', nameEn: 'Payment Vouchers' },
+        { id: 'receipt-vouchers', icon: Receipt, nameAr: 'سندات القبض', nameEn: 'Receipt Vouchers' },
         { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
         { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
         { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
@@ -1118,6 +1126,12 @@ function MainApp() {
                             setShowFinancialChartOfAccounts(true);
                           } else if (subItem.id === 'journals') {
                             setShowJournalEntriesManagement(true);
+                          } else if (subItem.id === 'payment-vouchers') {
+                            setShowPaymentVouchersManagement(true);
+                          } else if (subItem.id === 'receipt-vouchers') {
+                            setShowReceiptVouchersManagement(true);
+                          } else if (subItem.id === 'opening-balances') {
+                            setShowOpeningBalancesManagement(true);
                           }
                           else if (subItem.id === 'currencies') {
                             setShowCurrenciesManagement(true);
@@ -1834,6 +1848,22 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowPaymentVouchersManagement(false)}
+        />
+      )}
+
+      {showReceiptVouchersManagement && (
+        <ReceiptVouchersManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowReceiptVouchersManagement(false)}
+        />
+      )}
+
+      {showOpeningBalancesManagement && (
+        <OpeningBalancesManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowOpeningBalancesManagement(false)}
         />
       )}
 

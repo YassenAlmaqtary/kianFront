@@ -3,11 +3,11 @@ import {
     Save, X, Plus, Trash2, AlertTriangle, DollarSign, CheckCircle
 } from 'lucide-react';
 import {
-    paymentVouchersApi, currenciesApi, branchesApi, accountsApi, costCentersApi, taxSetupsApi,
+    paymentVouchersApi, paymentTypesApi, currenciesApi, branchesApi, accountsApi, costCentersApi, taxSetupsApi,
     CreatePaymentVoucherData,
-    Currency, Account, CostCenter, Branch, TaxSetup
+    Currency, Account, CostCenter, Branch, TaxSetup, PaymentType
 } from '../lib/api';
-import { useAuth } from '../contexts/AuthContext';
+
 
 interface Props {
     voucherId: number | null;
@@ -37,9 +37,9 @@ export const PaymentVoucherForm: React.FC<Props> = ({
     language = 'ar',
     isDarkMode = true
 }) => {
-    const { user } = useAuth();
     const [loading, setLoading] = useState(false);
     const [saving, setSaving] = useState(false);
+    const [success, setSuccess] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
     const isRTL = language === 'ar';
@@ -50,6 +50,8 @@ export const PaymentVoucherForm: React.FC<Props> = ({
     const [accounts, setAccounts] = useState<Account[]>([]);
     const [costCenters, setCostCenters] = useState<CostCenter[]>([]);
     const [taxSetups, setTaxSetups] = useState<TaxSetup[]>([]);
+    const [paymentTypes, setPaymentTypes] = useState<PaymentType[]>([]);
+
 
     // Form State
     const [formData, setFormData] = useState({
@@ -65,8 +67,8 @@ export const PaymentVoucherForm: React.FC<Props> = ({
         totalAmount: 0,
         totalAmountLc: 0,
         reference: '',
+        isApproved: false,
         lines: [
-            { debitAccountId: 0, amount: 0, amountLc: 0, description: '', isTaxable: false },
             { debitAccountId: 0, amount: 0, amountLc: 0, description: '', isTaxable: false }
         ] as FormLine[]
     });
@@ -84,11 +86,21 @@ export const PaymentVoucherForm: React.FC<Props> = ({
     useEffect(() => {
         if (formData.currencyId && currencies.length > 0) {
             const selectedCurrency = currencies.find(c => c.id === formData.currencyId);
-            if (selectedCurrency && selectedCurrency.exchangeRate) {
-                setFormData(prev => ({ ...prev, exchangeRate: selectedCurrency.exchangeRate }));
+            if (selectedCurrency && selectedCurrency.valuesCurr) {
+                setFormData(prev => ({ ...prev, exchangeRate: selectedCurrency.valuesCurr }));
             }
         }
     }, [formData.currencyId, currencies]);
+
+    // Update credit account when payment type changes (if it has a default account)
+    useEffect(() => {
+        if (formData.paymentTypeId && paymentTypes.length > 0) {
+            const selectedType = paymentTypes.find(t => t.paymentTypeId === formData.paymentTypeId);
+            if (selectedType && selectedType.defaultAccountId) {
+                setFormData(prev => ({ ...prev, creditAccountId: Number(selectedType.defaultAccountId) }));
+            }
+        }
+    }, [formData.paymentTypeId, paymentTypes]);
 
     // Auto-calculate total
     useEffect(() => {
@@ -99,52 +111,30 @@ export const PaymentVoucherForm: React.FC<Props> = ({
 
     const generateVoucherNumber = async () => {
         try {
-            const allVouchers = await paymentVouchersApi.getAll();
-
-            if (!allVouchers || allVouchers.length === 0) {
-                setFormData(prev => ({ ...prev, voucherNumber: 'PV-00001' }));
-                return;
-            }
-
-            // Extract all numeric parts from voucher numbers
-            const numbers = allVouchers
-                .map(v => {
-                    if (!v.voucherNumber) return 0;
-                    const match = v.voucherNumber.match(/PV-(\d+)/);
-                    return match ? parseInt(match[1], 10) : 0;
-                })
-                .filter(num => !isNaN(num) && num > 0);
-
-            // Get the maximum number, or 0 if no valid numbers found
-            const maxNumber = numbers.length > 0 ? Math.max(...numbers) : 0;
-            const nextNumber = maxNumber + 1;
-
-            setFormData(prev => ({
-                ...prev,
-                voucherNumber: `PV-${String(nextNumber).padStart(5, '0')}`
-            }));
+            const nextNumber = await paymentVouchersApi.getNextNumber();
+            setFormData(prev => ({ ...prev, voucherNumber: nextNumber }));
         } catch (err) {
             console.error('Error generating voucher number:', err);
-            // Fallback: generate a random number to avoid duplicates
-            const randomNum = Math.floor(Math.random() * 90000) + 10000;
-            setFormData(prev => ({ ...prev, voucherNumber: `PV-${randomNum}` }));
+            setError(isRTL ? 'فشل توليد رقم السند' : 'Failed to generate voucher number');
         }
     };
 
     const loadLookups = async () => {
         try {
-            const [currenciesData, branchesData, accountsData, costCentersData, taxSetupsData] = await Promise.all([
+            const [currenciesData, branchesData, accountsData, costCentersData, taxSetupsData, paymentTypesData] = await Promise.all([
                 currenciesApi.getAll(),
                 branchesApi.getAll(),
                 accountsApi.getLeafAccounts(),
                 costCentersApi.getAll(),
-                taxSetupsApi.getAll()
+                taxSetupsApi.getAll(),
+                paymentTypesApi.getAll()
             ]);
             setCurrencies(currenciesData);
             setBranches(branchesData);
             setAccounts(accountsData);
             setCostCenters(costCentersData);
             setTaxSetups(taxSetupsData);
+            setPaymentTypes(paymentTypesData);
         } catch (err) {
             console.error('Error loading lookups:', err);
             setError(isRTL ? 'فشل تحميل البيانات المرجعية' : 'Failed to load reference data');
@@ -154,29 +144,30 @@ export const PaymentVoucherForm: React.FC<Props> = ({
     const loadVoucher = async (id: number) => {
         setLoading(true);
         try {
-            const voucher = await paymentVouchersApi.getById(id);
-            // Note: Need to map from backend structure to form structure
+            const v = await paymentVouchersApi.getById(id);
             setFormData({
-                voucherNumber: voucher.voucherNumber || '',
-                voucherDate: voucher.voucherDate?.split('T')[0] || '',
-                description: voucher.description || '',
-                beneficiaryName: '',
-                paymentTypeId: voucher.voucherType || 0,
-                creditAccountId: 0,
-                branchId: voucher.branchId,
-                currencyId: voucher.currencyId,
-                exchangeRate: voucher.exchangeRate,
-                totalAmount: voucher.totalAmount,
-                totalAmountLc: voucher.totalAmount * voucher.exchangeRate,
-                reference: '',
-                lines: voucher.lines.map(l => ({
-                    debitAccountId: l.accCode || 0,
-                    amount: l.debit || 0,
-                    amountLc: (l.debit || 0) * voucher.exchangeRate,
-                    description: l.narration || '',
+                voucherNumber: v.voucherNumber || '',
+                voucherDate: v.voucherDate?.split('T')[0] || '',
+                description: v.description || '',
+                beneficiaryName: v.beneficiaryName || '',
+                paymentTypeId: v.paymentTypeId || 0,
+                creditAccountId: v.creditAccountId || 0,
+                branchId: v.branchId,
+                currencyId: v.currencyId,
+                exchangeRate: v.exchangeRate || 1,
+                totalAmount: v.totalAmount,
+                totalAmountLc: v.totalAmountLc,
+                reference: v.reference || '',
+                isApproved: v.isApproved || false,
+                lines: v.lines.map(l => ({
+                    debitAccountId: l.debitAccountId || 0,
+                    amount: l.amount || 0,
+                    amountLc: l.amountLc || 0,
+                    description: l.description || '',
                     costCenterId: l.costCenterId,
                     branchId: l.branchId,
-                    isTaxable: false
+                    isTaxable: l.isTaxable || false,
+                    taxSetupId: l.taxSetupId
                 }))
             });
         } catch (err: any) {
@@ -197,7 +188,7 @@ export const PaymentVoucherForm: React.FC<Props> = ({
 
         // Auto-calc amountLc when amount changes
         if (field === 'amount') {
-            newLines[index].amountLc = Number(value) * (formData.exchangeRate || 1);
+            newLines[index].amountLc = (Number(value) || 0) * (formData.exchangeRate || 1);
         }
 
         setFormData(prev => ({ ...prev, lines: newLines }));
@@ -232,7 +223,7 @@ export const PaymentVoucherForm: React.FC<Props> = ({
             }
 
             const taxType = account.taxType;
-            if (!taxType || taxType === 0) {
+            if (!taxType) {
                 alert(isRTL ? 'الحساب غير مرتبط بنوع ضريبة' : 'Account is not linked to any tax type');
                 newLines[index].isTaxable = false;
                 setFormData(prev => ({ ...prev, lines: newLines }));
@@ -242,7 +233,7 @@ export const PaymentVoucherForm: React.FC<Props> = ({
             // Find active tax setup
             const voucherDate = new Date(formData.voucherDate || new Date());
             const activeTax = taxSetups.find(t =>
-                t.taxType === (taxType === 1 ? 'Sales' : 'Purchases') &&
+                t.taxType === (taxType as 'Sales' | 'Purchases') &&
                 t.isActive &&
                 new Date(t.startDate) <= voucherDate &&
                 new Date(t.endDate) >= voucherDate
@@ -294,53 +285,43 @@ export const PaymentVoucherForm: React.FC<Props> = ({
         setFormData(prev => ({ ...prev, lines: newLines }));
     };
 
+    const handleApprove = async () => {
+        if (!voucherId) return;
+        if (!window.confirm(isRTL ? 'هل أنت متأكد من اعتماد هذا السند؟ سيتم ترحيل قيد محاسبي تلقائياً.' : 'Are you sure you want to approve this voucher? A journal entry will be generated automatically.')) return;
+
+        setSaving(true);
+        try {
+            await paymentVouchersApi.approve(voucherId);
+            onSave();
+            onClose();
+        } catch (err: any) {
+            console.error('Error approving voucher:', err);
+            setError(err.message || 'فشل اعتماد السند');
+        } finally {
+            setSaving(false);
+        }
+    };
+
     const handleSubmit = async (e: React.FormEvent) => {
         e.preventDefault();
         setError(null);
 
         // Validation
         if (!formData.voucherNumber) {
-            setError('رقم السند مطلوب');
+            setError(isRTL ? 'رقم السند مطلوب' : 'Voucher number is required');
             return;
         }
         if (!formData.voucherDate) {
-            setError('تاريخ السند مطلوب');
+            setError(isRTL ? 'تاريخ السند مطلوب' : 'Voucher date is required');
             return;
         }
         if (!formData.beneficiaryName) {
-            setError('اسم المستفيد مطلوب');
+            setError(isRTL ? 'اسم المستفيد مطلوب' : 'Beneficiary name is required');
             return;
         }
         if (!formData.creditAccountId || formData.creditAccountId === 0) {
-            setError('الحساب الدائن (حساب الصندوق/البنك) مطلوب');
+            setError(isRTL ? 'الحساب الدائن مطلوب' : 'Credit account is required');
             return;
-        }
-        if (!formData.currencyId) {
-            setError('العملة مطلوبة');
-            return;
-        }
-        if (formData.lines.length === 0) {
-            setError('يجب إضافة سطر واحد على الأقل');
-            return;
-        }
-
-        for (let i = 0; i < formData.lines.length; i++) {
-            const l = formData.lines[i];
-            if (!l.debitAccountId || l.debitAccountId === 0) {
-                setError(`السطر رقم ${i + 1}: يجب اختيار الحساب المدين`);
-                return;
-            }
-            if (!l.amount || l.amount === 0) {
-                setError(`السطر رقم ${i + 1}: يجب إدخال المبلغ`);
-                return;
-            }
-
-            // Branch validation
-            const account = accounts.find(a => a.accCode === Number(l.debitAccountId));
-            if (account?.isBranchRequired && !l.branchId) {
-                setError(`السطر رقم ${i + 1}: الفرع مطلوب بشكل إلزامي لهذا الحساب (${account.accName})`);
-                return;
-            }
         }
 
         setSaving(true);
@@ -370,18 +351,19 @@ export const PaymentVoucherForm: React.FC<Props> = ({
                 }))
             };
 
-            console.log('Sending payload:', JSON.stringify(payload, null, 2));
-
             if (voucherId) {
                 await paymentVouchersApi.update(voucherId, payload);
             } else {
                 await paymentVouchersApi.create(payload);
             }
-            onSave();
+            setSuccess(true);
+            setTimeout(() => {
+                onSave();
+                onClose();
+            }, 1500);
         } catch (err: any) {
             console.error('Error saving voucher:', err);
-            const errorMsg = err.response?.data?.message || err.message || 'فشل حفظ السند';
-            setError(errorMsg);
+            setError(err.message || 'فشل حفظ السند');
         } finally {
             setSaving(false);
         }
@@ -389,11 +371,25 @@ export const PaymentVoucherForm: React.FC<Props> = ({
 
     if (loading) return <div className="p-8 text-center text-slate-400">جاري التحميل...</div>;
 
-    const paymentTypeOptions = [
-        { value: 0, label: isRTL ? 'نقدي' : 'Cash', icon: DollarSign },
-        { value: 1, label: isRTL ? 'بنكي' : 'Bank' },
-        { value: 2, label: isRTL ? 'شيك' : 'Check' }
-    ];
+    if (success) {
+        return (
+            <div className={`fixed inset-0 bg-slate-900/60 backdrop-blur-md z-[70] flex items-center justify-center p-4 ${isDarkMode ? 'dark' : ''}`}>
+                <div className="bg-white dark:bg-slate-900 rounded-3xl p-12 flex flex-col items-center gap-6 shadow-2xl animate-in zoom-in duration-300">
+                    <div className="w-24 h-24 bg-emerald-100 dark:bg-emerald-500/20 rounded-full flex items-center justify-center text-emerald-600 dark:text-emerald-400">
+                        <CheckCircle size={64} strokeWidth={2.5} />
+                    </div>
+                    <div className="text-center">
+                        <h3 className="text-2xl font-black text-slate-900 dark:text-white mb-2">
+                            {isRTL ? 'تم الحفظ بنجاح' : 'Saved Successfully'}
+                        </h3>
+                        <p className="text-slate-500 dark:text-slate-400 font-medium">
+                            {isRTL ? 'تمت عملية حفظ سند الصرف بنجاح التام' : 'Payment voucher has been saved successfully'}
+                        </p>
+                    </div>
+                </div>
+            </div>
+        );
+    }
 
     return (
         <div
@@ -414,7 +410,7 @@ export const PaymentVoucherForm: React.FC<Props> = ({
 
                     <div className="flex items-center justify-between relative z-10">
                         <div className="flex items-center gap-5">
-                            <div className="p-4 bg-white/15 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20">
+                            <div className="p-4 bg-white/15 backdrop-blur-xl rounded-2xl shadow-2xl border border-white/20 transform hover:scale-105 transition-transform duration-300">
                                 <DollarSign className="w-10 h-10 text-white" />
                             </div>
                             <div>
@@ -422,9 +418,18 @@ export const PaymentVoucherForm: React.FC<Props> = ({
                                     {voucherId ? (isRTL ? 'تعديل سند صرف' : 'Edit Payment Voucher') : (isRTL ? 'إضافة سند صرف جديد' : 'New Payment Voucher')}
                                 </h2>
                                 <div className="flex items-center gap-3">
-                                    <span className="px-3 py-1 bg-white/20 rounded-full text-xs font-bold border border-white/10">
+                                    <span className={`px-3 py-1 rounded-full text-xs font-bold border ${formData.isApproved ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-200' : 'bg-white/20 border-white/10 text-white'}`}>
                                         {formData.voucherNumber || (isRTL ? 'مسودة' : 'Draft')}
                                     </span>
+                                    {formData.isApproved && (
+                                        <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-500 text-white rounded-full text-[10px] font-black uppercase tracking-tighter">
+                                            <CheckCircle className="w-3 h-3" />
+                                            {isRTL ? 'معتمد ومرحل' : 'Approved & Posted'}
+                                        </span>
+                                    )}
+                                    <p className="text-sm font-medium opacity-80">
+                                        {isRTL ? 'سند صرف مالي - ترحيل المحاسبة' : 'Financial Payment Voucher - Accounting Posting'}
+                                    </p>
                                 </div>
                             </div>
                         </div>
@@ -471,8 +476,9 @@ export const PaymentVoucherForm: React.FC<Props> = ({
                                 disabled={isViewMode}
                                 className="w-full bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-3.5 text-slate-900 dark:text-white font-bold focus:border-emerald-500 focus:ring-4 focus:ring-emerald-500/10 transition-all outline-none disabled:opacity-60 shadow-sm"
                             >
-                                {paymentTypeOptions.map(t => (
-                                    <option key={t.value} value={t.value}>{t.label}</option>
+                                <option value="0">{isRTL ? 'اختر النوع...' : 'Select type...'}</option>
+                                {paymentTypes.map(t => (
+                                    <option key={t.paymentTypeId} value={t.paymentTypeId}>{t.paymentTypeName}</option>
                                 ))}
                             </select>
                         </div>
@@ -546,7 +552,7 @@ export const PaymentVoucherForm: React.FC<Props> = ({
                             >
                                 <option value="0">{isRTL ? 'اختر الحساب...' : 'Select account...'}</option>
                                 {accounts.map(a => (
-                                    <option key={a.accId} value={a.accCode}>
+                                    <option key={a.accId} value={a.accId}>
                                         {a.accCode} - {a.accName}
                                     </option>
                                 ))}
@@ -616,7 +622,7 @@ export const PaymentVoucherForm: React.FC<Props> = ({
                                         >
                                             <option value="0">{isRTL ? 'اختر الحساب...' : 'Account...'}</option>
                                             {accounts.map(a => (
-                                                <option key={a.accId} value={a.accCode}>
+                                                <option key={a.accId} value={a.accId}>
                                                     {a.accCode} - {a.accName}
                                                 </option>
                                             ))}
@@ -724,10 +730,10 @@ export const PaymentVoucherForm: React.FC<Props> = ({
                 </div>
 
                 {/* Footer Actions */}
-                <div className="p-8 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex justify-between items-center">
+                <div className="p-8 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex justify-between items-center z-10">
                     <div className="hidden md:block">
                         <p className="text-xs font-bold text-slate-400 italic">
-                            * {isRTL ? 'الحقول المطلوبة' : 'Required fields'}
+                            * {isRTL ? 'يُرجى التأكد من صحة الحسابات والمبالغ قبل الاعتماد' : 'Please verify accounts and amounts before approval'}
                         </p>
                     </div>
                     <div className="flex gap-4">
@@ -736,9 +742,21 @@ export const PaymentVoucherForm: React.FC<Props> = ({
                             disabled={saving}
                             className="px-10 py-4 rounded-2xl border-2 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 font-black hover:bg-slate-50 dark:hover:bg-slate-800 transition-all disabled:opacity-50"
                         >
-                            {isRTL ? 'إلغاء' : 'Cancel'}
+                            {isRTL ? 'إغلاق' : 'Close'}
                         </button>
-                        {!isViewMode && (
+
+                        {voucherId && !formData.isApproved && (
+                            <button
+                                onClick={handleApprove}
+                                disabled={saving}
+                                className="px-10 py-4 rounded-2xl border-2 border-emerald-500/50 text-emerald-600 dark:text-emerald-400 font-black hover:bg-emerald-50 dark:hover:bg-emerald-500/10 transition-all flex items-center gap-3 disabled:opacity-50"
+                            >
+                                <CheckCircle size={20} />
+                                {isRTL ? 'اعتماد وترحيل' : 'Approve & Post'}
+                            </button>
+                        )}
+
+                        {!formData.isApproved && (
                             <button
                                 onClick={handleSubmit}
                                 disabled={saving}

@@ -109,7 +109,9 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
       customers: 'العملاء',
       suppliers: 'الموردين',
       invoices: 'الفواتير',
-      payments: 'المدفوعات'
+      payments: 'المدفوعات',
+      paymentvouchers: 'سندات الصرف',
+      receiptvouchers: 'سندات القبض'
     };
     return labels[lowerName] || tableName;
   };
@@ -148,7 +150,9 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
     'Branches',
     'Companies',
     'Currencies',
-    'Users'
+    'Users',
+    'PaymentVouchers',
+    'ReceiptVouchers'
   ];
 
   const renderDataValue = (value: string | undefined) => {

@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import {
     Plus, Search, Eye, Edit, Trash2, CheckCircle, XCircle, DollarSign, Calendar
 } from 'lucide-react';
-import { paymentVouchersApi, PaymentVoucher, usersApi } from '../lib/api';
+import { paymentVouchersApi, PaymentVoucher } from '../lib/api';
 import { PaymentVoucherForm } from './PaymentVoucherForm';
 
 interface PaymentVouchersManagementProps {
@@ -23,27 +23,13 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
     const [showForm, setShowForm] = useState(false);
     const [selectedVoucherId, setSelectedVoucherId] = useState<number | null>(null);
     const [isViewMode, setIsViewMode] = useState(false);
-    const [userMap, setUserMap] = useState<Record<string, string>>({});
 
     const isRTL = language === 'ar';
 
     useEffect(() => {
-        fetchLookups();
         fetchVouchers();
     }, [filterType]);
 
-    const fetchLookups = async () => {
-        try {
-            const users = await usersApi.getAll();
-            const map: Record<string, string> = {};
-            users.forEach(u => {
-                map[u.userId.toString()] = u.userName;
-            });
-            setUserMap(map);
-        } catch (error) {
-            console.error('Error fetching users:', error);
-        }
-    };
 
     const fetchVouchers = async () => {
         setLoading(true);
@@ -52,9 +38,9 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
 
             // Filter based on status
             if (filterType === 'posted') {
-                data = data.filter(v => v.status === 1);
+                data = data.filter(v => v.isApproved === true);
             } else if (filterType === 'draft') {
-                data = data.filter(v => v.status === 0);
+                data = data.filter(v => v.isApproved === false);
             }
 
             setVouchers(data);
@@ -76,10 +62,10 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
         }
     };
 
-    const handlePost = async (id: number, userId: string) => {
+    const handlePost = async (id: number) => {
         if (window.confirm(isRTL ? 'هل أنت متأكد من ترحيل هذا السند؟ لا يمكن تعديله بعد الترحيل.' : 'Are you sure you want to post this voucher? It cannot be edited after posting.')) {
             try {
-                await paymentVouchersApi.post(id, userId);
+                await paymentVouchersApi.approve(id);
                 fetchVouchers();
             } catch (error) {
                 console.error('Error posting voucher:', error);
@@ -88,34 +74,20 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
     };
 
     const filteredVouchers = vouchers.filter(voucher =>
-        voucher.voucherId.toString().includes(searchTerm) ||
+        voucher.voucherNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
         voucher.voucherDate?.includes(searchTerm) ||
         voucher.description?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        (userMap[voucher.userId || ''] || voucher.userId || '').toLowerCase().includes(searchTerm.toLowerCase())
+        voucher.preparedByName?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        voucher.beneficiaryName?.toLowerCase().includes(searchTerm.toLowerCase())
     );
 
-    const getVoucherTypeName = (type: number) => {
-        switch (type) {
-            case 0: return isRTL ? 'نقدي' : 'Cash';
-            case 1: return isRTL ? 'بنكي' : 'Bank';
-            case 2: return isRTL ? 'شيك' : 'Check';
-            default: return '';
-        }
-    };
 
-    const getStatusBadge = (status: number, postedDate?: string) => {
-        if (status === 1 && postedDate) {
+    const getStatusBadge = (isApproved: boolean) => {
+        if (isApproved) {
             return (
                 <span className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 text-xs font-black px-3 py-1.5 bg-emerald-50 dark:bg-emerald-900/20 rounded-xl border border-emerald-100 dark:border-emerald-900/50 w-fit">
                     <CheckCircle size={14} />
                     {isRTL ? 'مرحل' : 'Posted'}
-                </span>
-            );
-        } else if (status === 2) {
-            return (
-                <span className="flex items-center gap-1.5 text-rose-600 dark:text-rose-400 text-xs font-black px-3 py-1.5 bg-rose-50 dark:bg-rose-900/20 rounded-xl border border-rose-100 dark:border-rose-900/50 w-fit">
-                    <XCircle size={14} />
-                    {isRTL ? 'ملغي' : 'Cancelled'}
                 </span>
             );
         }
@@ -248,7 +220,7 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
                                                     </td>
                                                     <td className="px-6 py-4 text-xs">
                                                         <span className="px-3 py-1 bg-teal-100 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 rounded-full font-bold border border-teal-200 dark:border-teal-900/50">
-                                                            {getVoucherTypeName(voucher.voucherType)}
+                                                            {voucher.paymentTypeName || (isRTL ? 'نقدي' : 'Cash')}
                                                         </span>
                                                     </td>
                                                     <td className="px-6 py-4 text-sm text-slate-600 dark:text-slate-400">
@@ -258,15 +230,15 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
                                                         <span className="font-black text-emerald-600 dark:text-emerald-400">{voucher.totalAmount?.toLocaleString()}</span>
                                                     </td>
                                                     <td className="px-6 py-4">
-                                                        {getStatusBadge(voucher.status, voucher.postedDate)}
+                                                        {getStatusBadge(voucher.isApproved)}
                                                     </td>
                                                     <td className="px-6 py-4">
                                                         <div className="flex items-center gap-2">
                                                             <div className="w-8 h-8 rounded-full bg-emerald-100 dark:bg-slate-800 flex items-center justify-center text-emerald-700 dark:text-emerald-400 font-bold text-xs border border-emerald-200 dark:border-slate-700">
-                                                                {(userMap[voucher.userId || ''] || voucher.userId || 'U')[0].toUpperCase()}
+                                                                {(voucher.preparedByName || 'U')[0].toUpperCase()}
                                                             </div>
                                                             <span className="text-sm font-medium text-slate-600 dark:text-slate-300">
-                                                                {userMap[voucher.userId || ''] || voucher.userId}
+                                                                {voucher.preparedByName || (isRTL ? 'غير معروف' : 'Unknown')}
                                                             </span>
                                                         </div>
                                                     </td>
@@ -280,7 +252,7 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
                                                             >
                                                                 <Eye size={20} />
                                                             </button>
-                                                            {voucher.status === 0 && (
+                                                            {!voucher.isApproved && (
                                                                 <>
                                                                     <button
                                                                         onClick={() => { setSelectedVoucherId(voucher.voucherId); setIsViewMode(false); setShowForm(true); }}
@@ -297,7 +269,7 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
                                                                         <Trash2 size={20} />
                                                                     </button>
                                                                     <button
-                                                                        onClick={() => handlePost(voucher.voucherId, voucher.userId)}
+                                                                        onClick={() => handlePost(voucher.voucherId)}
                                                                         className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-emerald-600 transition-all active:scale-90"
                                                                         title={isRTL ? 'ترحيل' : 'Post'}
                                                                     >
@@ -345,16 +317,18 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
                 </div>
             </div>
 
-            {showForm && (
-                <PaymentVoucherForm
-                    voucherId={selectedVoucherId}
-                    isViewMode={isViewMode}
-                    onClose={() => { setShowForm(false); setSelectedVoucherId(null); }}
-                    onSave={() => { setShowForm(false); fetchVouchers(); }}
-                    language={language}
-                    isDarkMode={isDarkMode}
-                />
-            )}
+            {
+                showForm && (
+                    <PaymentVoucherForm
+                        voucherId={selectedVoucherId}
+                        isViewMode={isViewMode}
+                        onClose={() => { setShowForm(false); setSelectedVoucherId(null); }}
+                        onSave={() => { setShowForm(false); fetchVouchers(); }}
+                        language={language}
+                        isDarkMode={isDarkMode}
+                    />
+                )
+            }
         </div>
     );
 };

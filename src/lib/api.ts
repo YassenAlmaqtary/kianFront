@@ -54,7 +54,13 @@ async function apiRequest<T>(
       throw new Error(errorMessage);
     }
 
-    return await response.json();
+    // Check if response has content (status 204 means No Content)
+    if (response.status === 204) {
+      return {} as T;
+    }
+
+    const text = await response.text();
+    return text ? JSON.parse(text) : ({} as T);
   } catch (error: any) {
     // إذا كان الخطأ من CORS أو network
     if (error.message === 'Failed to fetch' || error.name === 'TypeError') {
@@ -2070,7 +2076,7 @@ export interface Account {
   groupId: number | null;
   currencyId: number;
   isMultiCurrency: boolean;
-  taxType: number | null;
+  taxType: string | null;
   isTaxable: boolean | null;
   isBranchRequired: boolean | null;
 }
@@ -2798,6 +2804,9 @@ export const journalEntriesApi = {
       headers: { 'Content-Type': 'application/json' }
     });
   },
+  async getNextNumber(): Promise<number> {
+    return apiRequest<number>('/JournalEntries/next-number');
+  },
 };
 
 
@@ -2838,6 +2847,19 @@ export const referenceTypesApi = {
   }
 };
 
+export interface PaymentType {
+  paymentTypeId: number;
+  paymentTypeName: string;
+  defaultAccountId?: number;
+}
+
+export const paymentTypesApi = {
+  async getAll(): Promise<PaymentType[]> {
+    const response = await apiRequest<PaymentType[]>('/PaymentTypes');
+    return response;
+  }
+};
+
 // ============================================
 // Payment Vouchers API
 // ============================================
@@ -2845,43 +2867,45 @@ export const referenceTypesApi = {
 export interface PaymentVoucherLine {
   lineId?: number;
   voucherId?: number;
-  accCode: number;
-  accName?: string;
-  debit: number;
-  credit: number;
-  narration?: string;
+  debitAccountId: number;
+  debitAccountName?: string;
   costCenterId?: number;
   costCenterName?: string;
-  branchId?: number;
-  branchName?: string;
+  description?: string;
+  amount: number;
+  amountLc: number;
+  isTaxable: boolean;
   taxSetupId?: number;
-  taxCode?: string;
-  taxRate?: number;
-  taxAmount?: number;
+  taxSetupName?: string;
+  branchId?: number;
 }
 
 export interface PaymentVoucher {
   voucherId: number;
-  voucherNumber?: string;
+  voucherNumber: string;
   voucherDate: string;
-  voucherType: number; // 0=Cash, 1=Bank, 2=Check
-  voucherTypeName?: string;
   description?: string;
-  totalAmount: number;
-  currencyId: number;
-  currencyName?: string;
-  exchangeRate: number;
-  status: number; // 0=Draft, 1=Posted, 2=Cancelled
-  userId: string;
-  userName?: string;
-  postedDate?: string;
-  postedBy?: string;
+  beneficiaryName: string;
+  beneficiaryId?: number;
+  paymentTypeId: number;
+  paymentTypeName?: string;
+  defaultAccountId?: number;
+  creditAccountId: number;
+  creditAccountName?: string;
   branchId?: number;
   branchName?: string;
-  periodId?: number;
-  periodName?: string;
-  costCenterId?: number;
-  costCenterName?: string;
+  currencyId: number;
+  currencyName?: string;
+  exchangeRate?: number;
+  totalAmount: number;
+  totalAmountLc: number;
+  preparedBy: number;
+  preparedByName?: string;
+  approvedBy?: number;
+  approvedByName?: string;
+  isApproved: boolean;
+  reference?: string;
+  createdDate: string;
   lines: PaymentVoucherLine[];
 }
 
@@ -2956,13 +2980,262 @@ export const paymentVouchersApi = {
   },
 
   /**
-   * ترحيل سند صرف
+   * ترحيل سند صرف (اعتماد)
    */
-  async post(id: number, userId: string): Promise<void> {
-    return apiRequest<void>(`/PaymentVouchers/${id}/post?userId=${userId}`, {
+  async approve(id: number): Promise<void> {
+    return apiRequest<void>(`/PaymentVouchers/${id}/approve`, {
       method: 'POST',
     });
+  },
+
+  /**
+   * الحصول على رقم السند التالي
+   */
+  async getNextNumber(): Promise<string> {
+    const response = await apiRequest<{ nextNumber: string }>('/PaymentVouchers/next-number');
+    return response.nextNumber;
   }
+};
+
+
+// ============================================
+// Receipt Vouchers API
+// ============================================
+
+export interface ReceiptVoucherLine {
+  lineId?: number;
+  voucherId?: number;
+  creditAccountId: number;
+  creditAccountName?: string; // Corrected: was using debitAccountName in DTO-to-Dto mapping earlier, but interface should follow logic
+  costCenterId?: number;
+  costCenterName?: string;
+  description?: string;
+  amount: number;
+  amountLc: number;
+  isTaxable: boolean;
+  taxSetupId?: number;
+  taxSetupName?: string;
+  branchId?: number;
+}
+
+export interface ReceiptVoucher {
+  voucherId: number;
+  voucherNumber: string;
+  voucherDate: string;
+  description?: string;
+  payerName: string;
+  paymentTypeId: number;
+  paymentTypeName?: string;
+  defaultAccountId?: number;
+  debitAccountId: number;
+  debitAccountName?: string;
+  branchId?: number;
+  branchName?: string;
+  currencyId: number;
+  currencyName?: string;
+  exchangeRate?: number;
+  totalAmount: number;
+  totalAmountLc: number;
+  preparedBy: number;
+  preparedByName?: string;
+  approvedBy?: number;
+  approvedByName?: string;
+  isApproved: boolean;
+  reference?: string;
+  createdDate: string;
+  lines: ReceiptVoucherLine[];
+}
+
+export const receiptVouchersApi = {
+  async getAll(): Promise<ReceiptVoucher[]> {
+    return apiRequest<ReceiptVoucher[]>('/ReceiptVouchers');
+  },
+  async getById(id: number): Promise<ReceiptVoucher> {
+    return apiRequest<ReceiptVoucher>(`/ReceiptVouchers/${id}`);
+  },
+  async create(voucher: Omit<ReceiptVoucher, 'voucherId' | 'createdDate' | 'isApproved' | 'preparedBy'>): Promise<ReceiptVoucher> {
+    return apiRequest<ReceiptVoucher>('/ReceiptVouchers', {
+      method: 'POST',
+      body: JSON.stringify(voucher),
+    });
+  },
+  async update(id: number, voucher: Partial<ReceiptVoucher>): Promise<void> {
+    return apiRequest<void>(`/ReceiptVouchers/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(voucher),
+    });
+  },
+  async delete(id: number): Promise<void> {
+    return apiRequest<void>(`/ReceiptVouchers/${id}`, {
+      method: 'DELETE',
+    });
+  },
+  async approve(id: number): Promise<void> {
+    return apiRequest<void>(`/ReceiptVouchers/${id}/approve`, {
+      method: 'POST',
+    });
+  },
+  async getNextNumber(): Promise<{ nextNumber: string }> {
+    return apiRequest<{ nextNumber: string }>('/ReceiptVouchers/next-number');
+  },
+};
+
+// ============================================
+// Opening Balances API
+// ============================================
+
+export interface OpeningBalanceAccountDto {
+  id: number;
+  accId: number;
+  accCode?: string;
+  accName?: string;
+  debit: number;
+  credit: number;
+  notes?: string;
+}
+
+export interface OpeningBalancePartnerDto {
+  id: number;
+  partnerType: number; // 1: Customer, 2: Supplier
+  partnerId: number;
+  partnerName?: string;
+  accId: number;
+  accName?: string;
+  debit: number;
+  credit: number;
+  dueDate?: string;
+  reference?: string;
+}
+
+export interface OpeningBalanceInventoryDto {
+  id: number;
+  itemId: number;
+  itemName?: string;
+  barcode?: string;
+  warehouseId: number;
+  warehouseName?: string;
+  quantity: number;
+  unitCost: number;
+  totalValue: number;
+}
+
+export interface OpeningBalanceDto {
+  openingId: number;
+  periodId: number;
+  periodName?: string;
+  fiscalYearId: number;
+  year?: number;
+  branchId?: number;
+  branchName?: string;
+  costCenterId?: number;
+  costCenterName?: string;
+  openingDate: string;
+  currencyId: number;
+  currencyName?: string;
+  exchangeRate: number;
+  isPosted: boolean;
+  postedEntryId?: number;
+  createdBy: number;
+  createdByName?: string;
+  createdAt: string;
+  accounts: OpeningBalanceAccountDto[];
+  partners: OpeningBalancePartnerDto[];
+  inventoryItems: OpeningBalanceInventoryDto[];
+}
+
+export interface CreateOpeningBalanceData {
+  periodId: number;
+  fiscalYearId: number;
+  branchId?: number;
+  costCenterId?: number;
+  openingDate: string;
+  currencyId: number;
+  exchangeRate: number;
+  accounts: {
+    accId: number;
+    debit: number;
+    credit: number;
+    notes?: string;
+  }[];
+  partners: {
+    partnerType: number;
+    partnerId: number;
+    accId: number;
+    debit: number;
+    credit: number;
+    dueDate?: string;
+    reference?: string;
+  }[];
+  inventoryItems: {
+    itemId: number;
+    warehouseId: number;
+    quantity: number;
+    unitCost: number;
+  }[];
+}
+
+export const openingBalancesApi = {
+  async getAll(): Promise<OpeningBalanceDto[]> {
+    return apiRequest<OpeningBalanceDto[]>('/OpeningBalances');
+  },
+
+  async getById(id: number): Promise<OpeningBalanceDto> {
+    return apiRequest<OpeningBalanceDto>(`/OpeningBalances/${id}`);
+  },
+
+  async create(data: CreateOpeningBalanceData): Promise<OpeningBalanceDto> {
+    return apiRequest<OpeningBalanceDto>('/OpeningBalances', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: CreateOpeningBalanceData): Promise<void> {
+    return apiRequest<void>(`/OpeningBalances/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ ...data, openingId: id }),
+    });
+  },
+
+  async delete(id: number): Promise<void> {
+    return apiRequest<void>(`/OpeningBalances/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async post(id: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/OpeningBalances/${id}/post`, {
+      method: 'POST',
+    });
+  },
+};
+
+
+// ============================================
+// Lookups API
+// ============================================
+
+export interface LookupDto {
+  id: number;
+  name: string;
+}
+
+export interface ProductLookupDto extends LookupDto {
+  barcode?: string;
+}
+
+export const lookupsApi = {
+  async getCustomers(): Promise<LookupDto[]> {
+    return apiRequest<LookupDto[]>('/Lookups/customers');
+  },
+
+  async getSuppliers(): Promise<LookupDto[]> {
+    return apiRequest<LookupDto[]>('/Lookups/suppliers');
+  },
+
+  async getProducts(): Promise<ProductLookupDto[]> {
+    return apiRequest<ProductLookupDto[]>('/Lookups/products');
+  },
 };
 
 
