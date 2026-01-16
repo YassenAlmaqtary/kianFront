@@ -530,8 +530,42 @@ export const currenciesApi = {
    * GET https://localhost:7209/api/Currencies
    */
   async getAll(): Promise<Currency[]> {
-    const response = await apiRequest<CurrencyListResponse>('/Currencies');
-    return response.data || [];
+    console.log('📡 جلب العملات من API: /Currencies');
+    try {
+      const response = await apiRequest<Currency[] | CurrencyListResponse>('/Currencies');
+      
+      // التحقق من نوع الاستجابة
+      if (Array.isArray(response)) {
+        console.log('✅ استجابة API للعملات (مصفوفة):', response.length, 'عنصر');
+        return response;
+      }
+      
+      // إذا كانت الاستجابة كائن مع success و data
+      if (response && typeof response === 'object' && 'data' in response) {
+        const listResponse = response as CurrencyListResponse;
+        console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
+        
+        if (!listResponse.success) {
+          const errorMsg = listResponse.message || 'فشل جلب العملات';
+          console.error('❌ API returned success=false:', errorMsg);
+          throw new Error(errorMsg);
+        }
+        
+        if (!listResponse.data) {
+          console.warn('⚠️ API returned success=true but data is null/undefined');
+          return [];
+        }
+        
+        console.log('✅ استجابة API للعملات (كائن):', listResponse.data.length, 'عنصر');
+        return listResponse.data;
+      }
+      
+      console.warn('⚠️ استجابة API غير متوقعة:', response);
+      return [];
+    } catch (error: any) {
+      console.error('❌ خطأ في جلب العملات:', error);
+      throw error;
+    }
   },
 
   /**
