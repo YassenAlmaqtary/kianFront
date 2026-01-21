@@ -311,25 +311,28 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
   // }, [formData, selectedAccount, accounts, apiAccounts]);
 
   // جلب العملات عند تحميل المكون
-  // useEffect(() => {
-  //   const loadCurrencies = async () => {
-  //     const token = localStorage.getItem('auth_token');
-  //     if (!token) {
-  //       return;
-  //     }
-  //     setCurrenciesLoading(true);
-  //     try {
-  //       const data = await currenciesApi.getAll();
-  //       setCurrencies(data);
-  //       console.log('✅ Currencies loaded successfully for FinancialChartOfAccounts:', data);
-  //     } catch (e: any) {
-  //       console.error('Error loading currencies for FinancialChartOfAccounts:', e);
-  //     } finally {
-  //       setCurrenciesLoading(false);
-  //     }
-  //   };
-  //   loadCurrencies();
-  // }, []);
+  useEffect(() => {
+    const loadCurrencies = async () => {
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        console.warn('⚠️ No auth token found, cannot load currencies');
+        return;
+      }
+      setCurrenciesLoading(true);
+      try {
+        const data = await currenciesApi.getAll();
+        setCurrencies(data);
+        console.log('✅ Currencies loaded successfully for FinancialChartOfAccounts:', data);
+        console.log('📊 Total currencies:', data.length);
+      } catch (e: any) {
+        console.error('❌ Error loading currencies for FinancialChartOfAccounts:', e);
+        setError(isRTL ? 'فشل تحميل العملات' : 'Failed to load currencies');
+      } finally {
+        setCurrenciesLoading(false);
+      }
+    };
+    loadCurrencies();
+  }, []);
 
   // جلب مجموعات الحسابات عند فتح dialog
   useEffect(() => {
@@ -1345,10 +1348,10 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
                           >
                             <option value="">{isRTL ? 'اختر العملة' : 'Select Currency'}</option>
                             {currencies
-                              .filter(c => c.isActive) // فقط العملات النشطة
+                              .filter(c => c.isActive !== false) // فقط العملات النشطة (أو التي لم يتم تعطيلها)
                               .map((currency) => (
                                 <option key={currency.id} value={currency.id}>
-                                  {isRTL ? currency.currencyName : currency.currencyName} ({currency.currencyShorcut})
+                                  {currency.currencyName} ({currency.currencyShorcut})
                                 </option>
                               ))}
                           </select>
