@@ -1680,6 +1680,7 @@ export const fiscalYearsApi = {
 export interface AccountingPeriod {
   periodId: number;
   periodName: string;
+  periodNameAr?: string;
   startDate: string; // ISO date string
   endDate: string; // ISO date string
   isClosed: boolean;
@@ -3040,11 +3041,11 @@ export const paymentVouchersApi = {
 // export async function testAccountGet(accountId: number) {
 //   console.log('🧪 ===== بدء اختبار API لجلب الحساب =====');
 //   console.log('📋 Account ID:', accountId);
-  
+
 //   try {
 //     const token = localStorage.getItem('auth_token');
 //     console.log('🔑 Token موجود:', token ? 'نعم' : 'لا');
-    
+
 //     const response = await fetch(`${API_BASE_URL}/Accounts/${accountId}`, {
 //       method: 'GET',
 //       headers: {
@@ -3054,7 +3055,7 @@ export const paymentVouchersApi = {
 //     });
 
 //     console.log('📥 Status:', response.status, response.statusText);
-    
+
 //     if (!response.ok) {
 //       const errorText = await response.text();
 //       console.error('❌ خطأ في الاستجابة:', errorText);
@@ -3082,7 +3083,7 @@ export const paymentVouchersApi = {
 // export async function testAccountUpdate(accountId: number, testData?: Partial<CreateAccountData>) {
 //   console.log('🧪 ===== بدء اختبار API لتحديث الحساب =====');
 //   console.log('📋 Account ID:', accountId);
-  
+
 //   // بيانات اختبار افتراضية (مطابقة لـ curl command)
 //   const defaultTestData: CreateAccountData = {
 //     accCode: 0,
@@ -3110,14 +3111,14 @@ export const paymentVouchersApi = {
 //   };
 
 //   const dataToSend = testData ? { ...defaultTestData, ...testData } : defaultTestData;
-  
+
 //   console.log('📤 البيانات المرسلة:', JSON.stringify(dataToSend, null, 2));
 //   console.log('🔗 URL:', `${API_BASE_URL}/Accounts/${accountId}`);
-  
+
 //   try {
 //     const token = localStorage.getItem('auth_token');
 //     console.log('🔑 Token موجود:', token ? 'نعم' : 'لا');
-    
+
 //     const response = await fetch(`${API_BASE_URL}/Accounts/${accountId}`, {
 //       method: 'PUT',
 //       headers: {
@@ -3128,7 +3129,7 @@ export const paymentVouchersApi = {
 //     });
 
 //     console.log('📥 Status:', response.status, response.statusText);
-    
+
 //     if (!response.ok) {
 //       const errorText = await response.text();
 //       console.error('❌ خطأ في الاستجابة:', errorText);
@@ -3388,6 +3389,14 @@ export interface ProductLookupDto extends LookupDto {
   barcode?: string;
 }
 
+export interface AccountLookupDto {
+  accId: number;
+  accCode: string;
+  name: string;
+  nameAr: string;
+  nameEn: string;
+}
+
 export const lookupsApi = {
   async getCustomers(): Promise<LookupDto[]> {
     return apiRequest<LookupDto[]>('/Lookups/customers');
@@ -3400,6 +3409,392 @@ export const lookupsApi = {
   async getProducts(): Promise<ProductLookupDto[]> {
     return apiRequest<ProductLookupDto[]>('/Lookups/products');
   },
+
+  async getAccounts(): Promise<AccountLookupDto[]> {
+    return apiRequest<AccountLookupDto[]>('/accounts/lookup');
+  },
 };
 
 
+
+
+export interface GeneralLedger {
+  ledgerID: number;
+  entryID: number;
+  accId: number;
+  accCode?: string;
+  debit?: number;
+  credit?: number;
+  balance?: number;
+  transactionDate: string;
+  description?: string;
+  branchID: number;
+  costCenterID?: number;
+  userID?: number;
+  referenceNo?: string;
+  currencyID?: number;
+  amountInCurrency?: number;
+  exchangeRate?: number;
+  accName?: string;
+  accName_2?: string;
+}
+
+export interface AccountLedgerReportDto {
+  accId: number;
+  accCode: string;
+  accName: string;
+  openingBalance: number;
+  transactions: GeneralLedger[];
+  netBalance: number;
+}
+
+export interface TrialBalanceDto {
+  accCode: number;
+  accName: string;
+  accName2?: string;
+  openingBalance: number;
+  totalDebit: number;
+  totalCredit: number;
+  netBalance: number;
+  branchId?: number;
+}
+
+export const generalLedgerApi = {
+  getLedger: async (params: {
+    accId: number;
+    fromDate: string;
+    toDate: string;
+    branchId?: number;
+    costCenterId?: number;
+  }): Promise<AccountLedgerReportDto> => {
+    const query = new URLSearchParams({
+      accId: params.accId.toString(),
+      fromDate: params.fromDate,
+      toDate: params.toDate,
+    });
+    if (params.branchId) query.append('branchId', params.branchId.toString());
+    if (params.costCenterId) query.append('costCenterId', params.costCenterId.toString());
+
+    return apiRequest<AccountLedgerReportDto>(`/GeneralLedger/ledger?${query.toString()}`);
+  },
+
+  getTrialBalance: async (params: {
+    fromDate: string;
+    toDate: string;
+    branchId?: number;
+  }): Promise<TrialBalanceDto[]> => {
+    const query = new URLSearchParams({
+      fromDate: params.fromDate,
+      toDate: params.toDate,
+    });
+    if (params.branchId) query.append('branchId', params.branchId.toString());
+    return apiRequest<TrialBalanceDto[]>(`/GeneralLedger/trial-balance?${query.toString()}`);
+  }
+};
+
+// ============================================
+// Banks API
+// ============================================
+
+export interface Bank {
+  bankID: number;
+  bankName: string;
+  bankCode?: string;
+  swiftCode?: string;
+  contactPerson?: string;
+  phone?: string;
+  email?: string;
+  website?: string;
+  isActive: boolean;
+  createdDate: string;
+  createdBy?: number;
+  modifiedDate?: string;
+  modifiedBy?: number;
+}
+
+export interface BankAccount {
+  bankAccountID: number;
+  bankID: number;
+  branchID: number;
+  currencyID: number;
+  gl_AccountID: number;  // Maps to decimal in backend but JS uses number
+  accountName: string;
+  accountNumber: string;
+  iban?: string;
+  accountType: number;
+  accountStatus: number;
+  openingBalance: number;
+  currentBalance: number;
+  availableBalance: number;
+  hasTransactions: boolean;
+  createdDate: string;
+  createdBy?: number;
+  modifiedDate?: string;
+  modifiedBy?: number;
+}
+
+export const banksApi = {
+  async getAll(): Promise<Bank[]> {
+    return apiRequest<Bank[]>('/Banks');
+  },
+
+  async getById(id: number): Promise<Bank> {
+    return apiRequest<Bank>(`/Banks/${id}`);
+  },
+
+  async create(data: Partial<Bank>): Promise<Bank> {
+    return apiRequest<Bank>('/Banks', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: Partial<Bank>): Promise<Bank> {
+    return apiRequest<Bank>(`/Banks/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number): Promise<void> {
+    return apiRequest<void>(`/Banks/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async toggleStatus(id: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/Banks/${id}/toggle-status`, {
+      method: 'POST',
+    });
+  },
+
+  async getAccountCount(id: number): Promise<number> {
+    return apiRequest<number>(`/Banks/${id}/account-count`);
+  },
+};
+
+// ============================================
+// CheckBooks API
+// ============================================
+
+export interface CheckBook {
+  checkBookID: number;
+  bankAccountID: number;
+  checkBookNumber: string;
+  checkBookName?: string;
+  startCheckNumber: number;
+  endCheckNumber: number;
+  currentCheckNumber: number;
+  issueDate: string;
+  status: number; // 1=Active, 2=Finished, 3=Cancelled, 4=Reserved
+  alertBeforeEnd: number;
+  createdBy?: number;
+  createdDate: string;
+  modifiedBy?: number;
+  modifiedDate?: string;
+  // Nested objects from backend
+  bankAccount?: {
+    accountName: string;
+    accountNumber: string;
+    bank?: {
+      bankName: string;
+    };
+  };
+  // Calculated field
+  remainingChecks?: number;
+}
+
+export const checkBooksApi = {
+  async getAll(): Promise<CheckBook[]> {
+    return apiRequest<CheckBook[]>('/CheckBooks');
+  },
+
+  async getById(id: number): Promise<CheckBook> {
+    return apiRequest<CheckBook>(`/CheckBooks/${id}`);
+  },
+
+  async getByBankAccount(bankAccountId: number): Promise<CheckBook[]> {
+    return apiRequest<CheckBook[]>(`/CheckBooks/by-account/${bankAccountId}`);
+  },
+
+  async getLowStock(): Promise<CheckBook[]> {
+    return apiRequest<CheckBook[]>('/CheckBooks/low-stock');
+  },
+
+  async create(data: Partial<CheckBook>): Promise<CheckBook> {
+    return apiRequest<CheckBook>('/CheckBooks', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: Partial<CheckBook>): Promise<CheckBook> {
+    return apiRequest<CheckBook>(`/CheckBooks/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number): Promise<void> {
+    return apiRequest<void>(`/CheckBooks/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async toggleStatus(id: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/CheckBooks/${id}/toggle-status`, {
+      method: 'POST',
+    });
+  },
+};
+
+// ============================================
+// Issued Checks API
+// ============================================
+
+export interface IssuedCheck {
+  checkID: number;
+  checkBookID: number;
+  bankAccountID: number;
+  checkNumber: number;
+  checkDate: string;
+  payeeName: string;
+  payeeID?: string;
+  amount: number;
+  currencyID: number;
+  exchangeRate: number;
+  baseCurrencyAmount: number;
+  checkAmountInWords?: string;
+  purpose?: string;
+  branchID: number;
+  gl_AccountID: number;
+  costCenterID?: number;
+  notes?: string;
+  status: number; // 1=Issued, 2=Paid, 3=Cancelled, 4=Bounced, 5=Reserved
+  approvalStatus?: number; // 1=Pending, 2=Approved, 3=Rejected
+  isPosted: boolean;
+  postedDate?: string;
+  postedBy?: number;
+  isPrinted: boolean;
+  printedDate?: string;
+  printedBy?: number;
+  paymentDate?: string;
+  clearingDate?: string;
+  createdBy?: number;
+  createdDate: string;
+  modifiedBy?: number;
+  modifiedDate?: string;
+  // Nested from backend
+  checkBook?: {
+    checkBookNumber: string;
+    bankAccount?: {
+      accountName: string;
+      bank?: {
+        bankName: string;
+      };
+    };
+  };
+  bankAccount?: {
+    accountName: string;
+  };
+  currency?: {
+    currency_Name: string;
+  };
+  transactions?: CheckTransaction[];
+}
+
+export interface CheckTransaction {
+  transactionID: number;
+  checkID: number;
+  transactionType: number; // 1=Issue, 2=Payment, 3=Cancel, 4=Bounce, 5=Approval, 6=Posting, 7=Printing, 8=Modification
+  amount?: number;
+  oldStatus?: number;
+  newStatus?: number;
+  description?: string;
+  createdBy?: number;
+  createdDate: string;
+}
+
+export const issuedChecksApi = {
+  async getAll(): Promise<IssuedCheck[]> {
+    return apiRequest<IssuedCheck[]>('/IssuedChecks');
+  },
+
+  async getById(id: number): Promise<IssuedCheck> {
+    return apiRequest<IssuedCheck>(`/IssuedChecks/${id}`);
+  },
+
+  async getByBankAccount(bankAccountId: number): Promise<IssuedCheck[]> {
+    return apiRequest<IssuedCheck[]>(`/IssuedChecks/by-bank-account/${bankAccountId}`);
+  },
+
+  async getByStatus(status: number): Promise<IssuedCheck[]> {
+    return apiRequest<IssuedCheck[]>(`/IssuedChecks/by-status/${status}`);
+  },
+
+  async getByDateRange(fromDate: string, toDate: string): Promise<IssuedCheck[]> {
+    return apiRequest<IssuedCheck[]>(`/IssuedChecks/by-date-range?fromDate=${fromDate}&toDate=${toDate}`);
+  },
+
+  async create(data: Partial<IssuedCheck>): Promise<IssuedCheck> {
+    return apiRequest<IssuedCheck>('/IssuedChecks', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async update(id: number, data: Partial<IssuedCheck>): Promise<IssuedCheck> {
+    return apiRequest<IssuedCheck>(`/IssuedChecks/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
+  async delete(id: number): Promise<void> {
+    return apiRequest<void>(`/IssuedChecks/${id}`, {
+      method: 'DELETE',
+    });
+  },
+
+  async post(id: number, userId: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/post`, {
+      method: 'POST',
+      body: JSON.stringify(userId),
+    });
+  },
+
+  async pay(id: number, paymentDate: string, clearingDate: string | null, userId: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/pay`, {
+      method: 'POST',
+      body: JSON.stringify({ paymentDate, clearingDate, userId }),
+    });
+  },
+
+  async cancel(id: number, reason: string, userId: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/cancel`, {
+      method: 'POST',
+      body: JSON.stringify({ reason, userId }),
+    });
+  },
+
+  async bounce(id: number, reason: string, userId: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/bounce`, {
+      method: 'POST',
+      body: JSON.stringify({ reason, userId }),
+    });
+  },
+
+  async approve(id: number, userId: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/approve`, {
+      method: 'POST',
+      body: JSON.stringify(userId),
+    });
+  },
+
+  async reject(id: number, reason: string, userId: number): Promise<{ message: string }> {
+    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify({ reason, userId }),
+    });
+  },
+};
