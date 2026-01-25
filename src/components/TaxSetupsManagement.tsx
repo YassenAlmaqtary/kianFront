@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, Receipt, Loader2, X } from 'lucide-react';
 import { taxSetupsApi, TaxSetup, CreateTaxSetupData, accountsApi, ApiAccount } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface TaxSetupsManagementProps {
   language: 'ar' | 'en';
@@ -222,11 +223,13 @@ export function TaxSetupsManagement({ language, isDarkMode, onClose }: TaxSetups
         setShowForm(false);
         setEditingTaxSetup(null);
         resetForm();
+        toast.updateSuccess(isRTL ? 'إعداد الضريبة' : 'Tax Setup');
       } else {
         const created = await taxSetupsApi.create(cleanData);
         setTaxSetups((prev) => [created, ...prev]);
         setShowForm(false);
         resetForm();
+        toast.addSuccess(isRTL ? 'إعداد الضريبة' : 'Tax Setup');
       }
     } catch (e: any) {
       console.error('Error saving tax setup:', e);
@@ -262,6 +265,7 @@ export function TaxSetupsManagement({ language, isDarkMode, onClose }: TaxSetups
       await taxSetupsApi.delete(taxSetupToDelete.taxSetupId);
       setTaxSetups((prev) => prev.filter(t => t.taxSetupId !== taxSetupToDelete.taxSetupId));
       setTaxSetupToDelete(null);
+      toast.deleteSuccess(isRTL ? 'إعداد الضريبة' : 'Tax Setup');
     } catch (e: any) {
       console.error('Error deleting tax setup:', e);
       setError(e?.message || (isRTL ? 'فشل في حذف إعداد الضريبة' : 'Failed to delete tax setup'));

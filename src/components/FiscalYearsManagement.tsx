@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, Calendar, Loader2, X, Lock, Unlock } from 'lucide-react';
 import { fiscalYearsApi, FiscalYear, CreateFiscalYearData } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface FiscalYearsManagementProps {
     language: 'ar' | 'en';
@@ -114,11 +115,15 @@ export function FiscalYearsManagement({ language, onClose }: FiscalYearsManageme
                 setShowForm(false);
                 setEditingYear(null);
                 resetForm();
+                toast.updateSuccess(isRTL ? 'السنة المالية' : 'Fiscal Year');
+                toast.updateSuccess(isRTL ? 'السنة المالية' : 'Fiscal Year');
             } else {
                 const created = await fiscalYearsApi.create(cleanData);
                 setFiscalYears((prev) => [created, ...prev]);
                 setShowForm(false);
                 resetForm();
+                toast.addSuccess(isRTL ? 'السنة المالية' : 'Fiscal Year');
+                toast.addSuccess(isRTL ? 'السنة المالية' : 'Fiscal Year');
             }
         } catch (e: any) {
             console.error('Error saving fiscal year:', e);
@@ -137,6 +142,7 @@ export function FiscalYearsManagement({ language, onClose }: FiscalYearsManageme
             await fiscalYearsApi.delete(yearToDelete.fiscalYearId);
             setFiscalYears((prev) => prev.filter(fy => fy.fiscalYearId !== yearToDelete.fiscalYearId));
             setYearToDelete(null);
+            toast.deleteSuccess(isRTL ? 'السنة المالية' : 'Fiscal Year');
         } catch (e: any) {
             console.error('Error deleting fiscal year:', e);
             setError(e?.message || (isRTL ? 'فشل في حذف السنة المالية' : 'Failed to delete fiscal year'));

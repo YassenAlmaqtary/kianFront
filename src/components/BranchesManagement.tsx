@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, Store, MapPin, Phone, Hash, Loader2, X } from 'lucide-react';
 import { branchesApi, Branch, CreateBranchData } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface BranchesManagementProps {
   language: 'ar' | 'en';
@@ -139,6 +140,8 @@ export function BranchesManagement({ language, isDarkMode, onClose }: BranchesMa
         setBranches((prev) => prev.map(b => b.id === editingBranch.id ? updated : b));
         setShowForm(false);
         setEditingBranch(null);
+        toast.updateSuccess(isRTL ? 'الفرع' : 'Branch');
+        toast.updateSuccess(isRTL ? 'الفرع' : 'Branch');
         resetForm();
       } else {
         // إنشاء فرع جديد
@@ -165,6 +168,8 @@ export function BranchesManagement({ language, isDarkMode, onClose }: BranchesMa
         setBranches((prev) => [created, ...prev]);
         setShowForm(false);
         resetForm();
+        toast.addSuccess(isRTL ? 'الفرع' : 'Branch');
+        toast.addSuccess(isRTL ? 'الفرع' : 'Branch');
       }
     } catch (e: any) {
       console.error('Error saving branch:', e);
@@ -207,6 +212,7 @@ export function BranchesManagement({ language, isDarkMode, onClose }: BranchesMa
       await branchesApi.delete(branchIdToDelete);
       // إزالة الفرع من القائمة
       setBranches((prev) => prev.filter(b => b.id !== branchIdToDelete));
+      toast.deleteSuccess(isRTL ? 'الفرع' : 'Branch');
       // إغلاق الـ dialog بعد الحذف الناجح
       setBranchToDelete(null);
     } catch (e: any) {

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, Users, Loader2, X, Store } from 'lucide-react';
 import { usersApi, ApiUser, CreateUserData, branchesApi, Branch } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface UsersManagementProps {
   language: 'ar' | 'en';
@@ -203,12 +204,14 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
         setShowForm(false);
         setEditingUser(null);
         resetForm();
+        toast.updateSuccess(isRTL ? 'المستخدم' : 'User');
       } else {
         // إنشاء مستخدم جديد
         const created = await usersApi.create(cleanData);
         setUsers((prev) => [created, ...prev]);
         setShowForm(false);
         resetForm();
+        toast.addSuccess(isRTL ? 'المستخدم' : 'User');
       }
     } catch (e: any) {
       console.error('❌ Error saving user:', e);
@@ -260,6 +263,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
       await usersApi.delete(userIdToDelete);
       // إزالة المستخدم من القائمة
       setUsers((prev) => prev.filter(u => u.userId !== userIdToDelete));
+      toast.deleteSuccess(isRTL ? 'المستخدم' : 'User');
       // إغلاق الـ dialog بعد الحذف الناجح
       setUserToDelete(null);
     } catch (e: any) {

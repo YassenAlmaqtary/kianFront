@@ -8,6 +8,7 @@ import {
     JournalEntryDetail, CreateJournalEntryData,
     JournalType, Account, CostCenter, AccountingPeriod, Branch, ReferenceType, Currency, TaxSetup
 } from '../lib/api';
+import { toast } from './Toast';
 import { useAuth } from '../contexts/AuthContext';
 
 interface Props {
@@ -297,8 +298,10 @@ export const JournalEntryForm: React.FC<Props> = ({
 
             if (entryId) {
                 await journalEntriesApi.update(entryId, payload);
+                toast.updateSuccess(isRTL ? 'القيد المحاسبي' : 'Journal Entry');
             } else {
                 await journalEntriesApi.create(payload);
+                toast.addSuccess(isRTL ? 'القيد المحاسبي' : 'Journal Entry');
             }
             onSave();
         } catch (err: any) {

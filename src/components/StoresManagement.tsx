@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, Warehouse, Loader2, X, Store as StoreIcon, Users, MapPin } from 'lucide-react';
 import { storesApi, Store, CreateStoreData, branchesApi, Branch, usersApi, ApiUser } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface StoresManagementProps {
   language: 'ar' | 'en';
@@ -225,12 +226,14 @@ export function StoresManagement({ language, isDarkMode, onClose }: StoresManage
         setShowForm(false);
         setEditingStore(null);
         resetForm();
+        toast.updateSuccess(isRTL ? 'المخزن' : 'Store');
       } else {
         // إنشاء مخزن جديد
         const created = await storesApi.create(cleanData);
         setStores((prev) => [created, ...prev]);
         setShowForm(false);
         resetForm();
+        toast.addSuccess(isRTL ? 'المخزن' : 'Store');
       }
     } catch (e: any) {
       console.error('❌ Error saving store:', e);
@@ -282,6 +285,7 @@ export function StoresManagement({ language, isDarkMode, onClose }: StoresManage
       await storesApi.delete(storeIdToDelete);
       // إزالة المخزن من القائمة
       setStores((prev) => prev.filter(s => s.storeId !== storeIdToDelete));
+      toast.deleteSuccess(isRTL ? 'المخزن' : 'Store');
       // إغلاق الـ dialog بعد الحذف الناجح
       setStoreToDelete(null);
     } catch (e: any) {

@@ -6,6 +6,7 @@ import {
     receiptVouchersApi, paymentTypesApi, currenciesApi, branchesApi, accountsApi, costCentersApi, taxSetupsApi,
     Currency, Account, CostCenter, Branch, TaxSetup, PaymentType
 } from '../lib/api';
+import { toast } from './Toast';
 
 interface Props {
     voucherId: number | null;
@@ -340,8 +341,10 @@ export const ReceiptVoucherForm: React.FC<Props> = ({
 
             if (voucherId) {
                 await receiptVouchersApi.update(voucherId, payload);
+                toast.updateSuccess(isRTL ? 'سند القبض' : 'Receipt Voucher');
             } else {
                 await receiptVouchersApi.create(payload);
+                toast.addSuccess(isRTL ? 'سند القبض' : 'Receipt Voucher');
             }
             setSuccess(true);
             setTimeout(() => {

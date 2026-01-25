@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, Building2, Loader2, X, Globe } from 'lucide-react';
 import { companiesApi, Company, CreateCompanyData } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface CompaniesManagementProps {
   language: 'ar' | 'en';
@@ -137,12 +138,16 @@ export function CompaniesManagement({ language, isDarkMode, onClose }: Companies
         setShowForm(false);
         setEditingCompany(null);
         resetForm();
+        toast.updateSuccess(isRTL ? 'الشركة' : 'Company');
+        toast.updateSuccess(isRTL ? 'الشركة' : 'Company');
       } else {
         // إنشاء شركة جديدة
         const created = await companiesApi.create(cleanData);
         setCompanies((prev) => [created, ...prev]);
         setShowForm(false);
         resetForm();
+        toast.addSuccess(isRTL ? 'الشركة' : 'Company');
+        toast.addSuccess(isRTL ? 'الشركة' : 'Company');
       }
     } catch (e: any) {
       console.error('❌ Error saving company:', e);
@@ -194,6 +199,7 @@ export function CompaniesManagement({ language, isDarkMode, onClose }: Companies
       await companiesApi.delete(companyIdToDelete);
       // إزالة الشركة من القائمة
       setCompanies((prev) => prev.filter(c => c.companyId !== companyIdToDelete));
+      toast.deleteSuccess(isRTL ? 'الشركة' : 'Company');
       // إغلاق الـ dialog بعد الحذف الناجح
       setCompanyToDelete(null);
     } catch (e: any) {

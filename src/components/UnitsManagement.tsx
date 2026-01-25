@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, Package, Loader2, X, CheckCircle, XCircle } from 'lucide-react';
 import { unitsApi, Unit, CreateUnitData } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface UnitsManagementProps {
   language: 'ar' | 'en';
@@ -135,12 +136,14 @@ export function UnitsManagement({ language, isDarkMode, onClose }: UnitsManageme
         setShowForm(false);
         setEditingUnit(null);
         resetForm();
+        toast.updateSuccess(isRTL ? 'الوحدة' : 'Unit');
       } else {
         // إنشاء وحدة جديدة
         const created = await unitsApi.create(cleanData);
         setUnits((prev) => [created, ...prev]);
         setShowForm(false);
         resetForm();
+        toast.addSuccess(isRTL ? 'الوحدة' : 'Unit');
       }
     } catch (e: any) {
       console.error('❌ Error saving unit:', e);
@@ -192,6 +195,7 @@ export function UnitsManagement({ language, isDarkMode, onClose }: UnitsManageme
       await unitsApi.delete(unitIdToDelete);
       // إزالة الوحدة من القائمة
       setUnits((prev) => prev.filter(u => u.unitId !== unitIdToDelete));
+      toast.deleteSuccess(isRTL ? 'الوحدة' : 'Unit');
       // إغلاق الـ dialog بعد الحذف الناجح
       setUnitToDelete(null);
     } catch (e: any) {

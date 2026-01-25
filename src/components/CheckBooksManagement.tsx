@@ -4,6 +4,7 @@ import {
     Power, Check, AlertCircle, Calendar, AlertTriangle
 } from 'lucide-react';
 import { checkBooksApi, CheckBook, BankAccount, banksApi } from '../lib/api';
+import { toast } from './Toast';
 
 interface CheckBooksManagementProps {
     language: 'ar' | 'en';
@@ -78,8 +79,10 @@ const CheckBooksManagement: React.FC<CheckBooksManagementProps> = ({ language, i
         try {
             if (editingCheckBook) {
                 await checkBooksApi.update(editingCheckBook.checkBookID, formData);
+                toast.updateSuccess(language === 'ar' ? 'دفتر الشيكات' : 'Check Book');
             } else {
                 await checkBooksApi.create(formData);
+                toast.addSuccess(language === 'ar' ? 'دفتر الشيكات' : 'Check Book');
             }
             await loadData();
             handleCloseForm();
@@ -116,7 +119,7 @@ const CheckBooksManagement: React.FC<CheckBooksManagementProps> = ({ language, i
         try {
             await checkBooksApi.delete(checkBookID);
             await loadData();
-            alert(language === 'ar' ? 'تم الحذف بنجاح' : 'Deleted successfully');
+            toast.deleteSuccess(language === 'ar' ? 'دفتر الشيكات' : 'Check Book');
         } catch (error: any) {
             console.error('Error deleting checkbook:', error);
             const message = error?.message || (language === 'ar' ? 'خطأ في الحذف. قد يحتوي الدفتر على شيكات صادرة.' : 'Error deleting. CheckBook may have issued checks.');

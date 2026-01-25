@@ -2,6 +2,7 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { Search, Trash2, GitCompare, Loader2, X, FileText, Save } from 'lucide-react';
 import { costCentersApi, CostCenter, CreateCostCenterData, branchesApi, Branch } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface CostCentersManagementProps {
   language: 'ar' | 'en';
@@ -227,7 +228,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.costCenterCode?.trim() || !formData.costCenterName?.trim() || formData.branchId === 0) {
-      setError(isRTL ? 'يرجى ملء جميع الحقول المطلوبة' : 'Please fill all required fields');
+      toast.requiredFields();
       return;
     }
 
@@ -262,6 +263,8 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
           notes: updated.notes || '',
           parentId: updated.parentId || null,
         });
+        // إظهار تنبيه نجاح التحديث
+        toast.updateSuccess(isRTL ? 'مركز التكلفة' : 'Cost Center');
       } else {
         const created = await costCentersApi.create(cleanData);
         setCostCenters((prev) => [created, ...prev]);
@@ -274,6 +277,8 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
           notes: created.notes || '',
           parentId: created.parentId || null,
         });
+        // إظهار تنبيه نجاح الإضافة
+        toast.addSuccess(isRTL ? 'مركز التكلفة' : 'Cost Center');
       }
       setError(null);
     } catch (e: any) {
@@ -325,11 +330,14 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
       await costCentersApi.delete(costCenterIdToDelete);
       setCostCenters((prev) => prev.filter(cc => cc.costCenterId !== costCenterIdToDelete));
       setCostCenterToDelete(null);
+      // إظهار تنبيه نجاح الحذف
+      toast.deleteSuccess(isRTL ? 'مركز التكلفة' : 'Cost Center');
     } catch (e: any) {
       console.error('Error deleting cost center:', e);
       let errorMsg = e?.message || (isRTL ? 'فشل في حذف مركز التكلفة' : 'Failed to delete cost center');
 
       if (errorMsg.includes('401') || errorMsg.includes('Unauthorized')) {
+        toast.authError();
         errorMsg = isRTL
           ? 'خطأ في المصادقة. يرجى تسجيل الدخول مرة أخرى.'
           : 'Authentication error. Please login again.';
@@ -337,6 +345,9 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
         errorMsg = isRTL
           ? 'مركز التكلفة غير موجود في الخادم. لم يتم الحذف.'
           : 'Cost center not found on server. Deletion failed.';
+        toast.deleteError(errorMsg);
+      } else {
+        toast.deleteError(errorMsg);
       }
 
       setError(errorMsg);

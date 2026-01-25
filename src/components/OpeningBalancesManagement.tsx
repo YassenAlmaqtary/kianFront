@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { openingBalancesApi, OpeningBalanceDto } from '../lib/api';
 import { OpeningBalanceForm } from './OpeningBalanceForm';
+import { toast } from './Toast';
 
 interface OpeningBalancesManagementProps {
     language?: 'ar' | 'en';
@@ -54,6 +55,7 @@ export const OpeningBalancesManagement: React.FC<OpeningBalancesManagementProps>
         if (window.confirm(isRTL ? 'هل أنت متأكد من حذف هذا الرصيد؟' : 'Are you sure you want to delete this balance?')) {
             try {
                 await openingBalancesApi.delete(id);
+                toast.deleteSuccess(isRTL ? 'الرصيد الافتتاحي' : 'Opening Balance');
                 fetchBalances();
             } catch (error) {
                 console.error('Error deleting opening balance:', error);

@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { paymentVouchersApi, PaymentVoucher } from '../lib/api';
 import { PaymentVoucherForm } from './PaymentVoucherForm';
+import { toast } from './Toast';
 
 interface PaymentVouchersManagementProps {
     language?: 'ar' | 'en';
@@ -55,6 +56,7 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
         if (window.confirm(isRTL ? 'هل أنت متأكد من حذف هذا السند؟' : 'Are you sure you want to delete this voucher?')) {
             try {
                 await paymentVouchersApi.delete(id);
+                toast.deleteSuccess(isRTL ? 'سند الصرف' : 'Payment Voucher');
                 fetchVouchers();
             } catch (error) {
                 console.error('Error deleting voucher:', error);
