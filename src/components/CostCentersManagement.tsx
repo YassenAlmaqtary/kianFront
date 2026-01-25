@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { Plus, Search, Edit, Trash2, GitCompare, Loader2, X } from 'lucide-react';
+import React, { useEffect, useState, useMemo } from 'react';
+import { Search, Trash2, GitCompare, Loader2, X, FileText, Save } from 'lucide-react';
 import { costCentersApi, CostCenter, CreateCostCenterData, branchesApi, Branch } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
 
@@ -7,6 +7,10 @@ interface CostCentersManagementProps {
   language: 'ar' | 'en';
   isDarkMode: boolean;
   onClose?: () => void;
+}
+
+interface CostCenterWithChildren extends CostCenter {
+  children?: CostCenterWithChildren[];
 }
 
 export function CostCentersManagement({ language, isDarkMode, onClose }: CostCentersManagementProps) {
@@ -17,8 +21,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [showForm, setShowForm] = useState(false);
-  const [editingCostCenter, setEditingCostCenter] = useState<CostCenter | null>(null);
+  const [selectedCostCenter, setSelectedCostCenter] = useState<CostCenter | null>(null);
   const [costCenterToDelete, setCostCenterToDelete] = useState<CostCenter | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [formData, setFormData] = useState<CreateCostCenterData>({
@@ -27,10 +30,15 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
     branchId: 0,
     isActive: true,
     notes: '',
-    parentId: 0,
+    parentId: null,
   });
 
   const isRTL = language === 'ar';
+
+  const getBranchName = (branchId: number): string => {
+    const branch = branches.find(b => b.branchId === branchId || b.id === branchId);
+    return branch ? branch.branchName : (isRTL ? 'غير محدد' : 'Not specified');
+  };
 
   // جلب الفروع
   useEffect(() => {
@@ -55,32 +63,35 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
     loadBranches();
   }, []);
 
-  // عند فتح النموذج، ثبت النافذة في المنتصف ومنع التمرير
-  useEffect(() => {
-    if (showForm) {
-      const scrollY = window.scrollY;
-      document.body.style.position = 'fixed';
-      document.body.style.top = `-${scrollY}px`;
-      document.body.style.width = '100%';
-      document.body.style.overflow = 'hidden';
-    } else {
-      const scrollY = document.body.style.top;
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.width = '';
-      document.body.style.overflow = '';
-      if (scrollY) {
-        window.scrollTo(0, parseInt(scrollY || '0') * -1);
-      }
-    }
-
-    return () => {
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.width = '';
-      document.body.style.overflow = '';
+  // بناء هيكل شجري من مراكز التكلفة
+  const treeStructure = useMemo(() => {
+    const buildTree = (items: CostCenter[], parentId: number | null = null): CostCenterWithChildren[] => {
+      return items
+        .filter(item => (item.parentId === null && parentId === null) || (item.parentId === parentId))
+        .map(item => ({
+          ...item,
+          children: buildTree(items, item.costCenterId)
+        }))
+        .sort((a, b) => {
+          // ترتيب حسب الكود
+          return a.costCenterCode.localeCompare(b.costCenterCode);
+        });
     };
-  }, [showForm]);
+
+    const filtered = searchTerm
+      ? costCenters.filter((cc) => {
+          const term = searchTerm.toLowerCase();
+          return (
+            cc.costCenterCode.toLowerCase().includes(term) ||
+            cc.costCenterName.toLowerCase().includes(term) ||
+            getBranchName(cc.branchId).toLowerCase().includes(term) ||
+            (cc.notes || '').toLowerCase().includes(term)
+          );
+        })
+      : costCenters;
+
+    return buildTree(filtered);
+  }, [costCenters, searchTerm, branches]);
 
   useEffect(() => {
     const load = async () => {
@@ -115,23 +126,82 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
     load();
   }, [isRTL]);
 
-  const getBranchName = (branchId: number): string => {
-    const branch = branches.find(b => b.branchId === branchId || b.id === branchId);
-    return branch ? branch.branchName : (isRTL ? 'غير محدد' : 'Not specified');
+  const getParentName = (parentId: number | null): string => {
+    if (!parentId) return isRTL ? 'بدون رئيسي (مستوى أول)' : 'No Parent (Level One)';
+    const parent = costCenters.find(cc => cc.costCenterId === parentId);
+    return parent ? `${parent.costCenterCode} - ${parent.costCenterName}` : (isRTL ? 'غير محدد' : 'Not specified');
   };
 
-  const filtered = costCenters.filter((cc) => {
-    const term = searchTerm.toLowerCase();
-    return (
-      cc.costCenterCode.toLowerCase().includes(term) ||
-      cc.costCenterName.toLowerCase().includes(term) ||
-      getBranchName(cc.branchId).toLowerCase().includes(term) ||
-      (cc.notes || '').toLowerCase().includes(term)
-    );
-  });
+  const getLevelText = (level: number): string => {
+    if (!isRTL) {
+      // English - convert number to ordinal text
+      const levelNames = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth'];
+      if (level >= 1 && level <= 10) {
+        return `Level ${levelNames[level]}`;
+      }
+      // For numbers > 10, use ordinal suffix
+      const lastDigit = level % 10;
+      const lastTwoDigits = level % 100;
+      let suffix = 'th';
+      if (lastTwoDigits < 10 || lastTwoDigits > 20) {
+        if (lastDigit === 1) suffix = 'st';
+        else if (lastDigit === 2) suffix = 'nd';
+        else if (lastDigit === 3) suffix = 'rd';
+      }
+      return `Level ${level}${suffix}`;
+    } else {
+      // Arabic - convert number to Arabic ordinal text
+      const levelNames = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر'];
+      if (level >= 1 && level <= 10) {
+        return `المستوى ${levelNames[level]}`;
+      }
+      // For numbers > 10, convert to Arabic text
+      return `المستوى ${convertNumberToArabicOrdinal(level)}`;
+    }
+  };
+
+  // دالة لتحويل الأرقام إلى ترتيبية عربية
+  const convertNumberToArabicOrdinal = (num: number): string => {
+    if (num <= 0) return 'صفر';
+    
+    const ones = ['', 'أول', 'ثاني', 'ثالث', 'رابع', 'خامس', 'سادس', 'سابع', 'ثامن', 'تاسع', 'عاشر'];
+    const tens = ['', '', 'عشرون', 'ثلاثون', 'أربعون', 'خمسون', 'ستون', 'سبعون', 'ثمانون', 'تسعون'];
+    const hundreds = ['', 'مئة', 'مئتان', 'ثلاثمئة', 'أربعمئة', 'خمسمئة', 'ستمئة', 'سبعمئة', 'ثمانمئة', 'تسعمئة'];
+    
+    if (num <= 10) {
+      return ones[num];
+    }
+    
+    if (num < 20) {
+      if (num === 11) return 'حادي عشر';
+      if (num === 12) return 'ثاني عشر';
+      return ones[num % 10] + ' عشر';
+    }
+    
+    if (num < 100) {
+      const onesDigit = num % 10;
+      const tensDigit = Math.floor(num / 10);
+      if (onesDigit === 0) {
+        return tens[tensDigit];
+      }
+      return ones[onesDigit] + ' و' + tens[tensDigit];
+    }
+    
+    if (num < 1000) {
+      const hundredsDigit = Math.floor(num / 100);
+      const remainder = num % 100;
+      if (remainder === 0) {
+        return hundreds[hundredsDigit];
+      }
+      return hundreds[hundredsDigit] + ' و' + convertNumberToArabicOrdinal(remainder);
+    }
+    
+    // للأرقام الكبيرة، نستخدم التنسيق البسيط
+    return `ال${num}`;
+  };
 
   const resetForm = () => {
-    setEditingCostCenter(null);
+    setSelectedCostCenter(null);
     setFormData({
       costCenterCode: '',
       costCenterName: '',
@@ -139,6 +209,18 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
       isActive: true,
       notes: '',
       parentId: null,
+    });
+  };
+
+  const handleSelectCostCenter = (costCenter: CostCenter) => {
+    setSelectedCostCenter(costCenter);
+    setFormData({
+      costCenterCode: costCenter.costCenterCode,
+      costCenterName: costCenter.costCenterName,
+      branchId: costCenter.branchId,
+      isActive: costCenter.isActive,
+      notes: costCenter.notes || '',
+      parentId: costCenter.parentId || null,
     });
   };
 
@@ -163,23 +245,37 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
 
       console.log('📝 Submitting cost center data:', cleanData);
 
-      if (editingCostCenter) {
-        if (editingCostCenter.costCenterId === undefined || editingCostCenter.costCenterId === null) {
+      if (selectedCostCenter) {
+        if (selectedCostCenter.costCenterId === undefined || selectedCostCenter.costCenterId === null) {
           throw new Error(isRTL ? 'معرف مركز التكلفة غير موجود' : 'Cost center ID not found');
         }
 
-        console.log(`📝 Updating cost center with ID: ${editingCostCenter.costCenterId}`);
-        const updated = await costCentersApi.update(editingCostCenter.costCenterId, cleanData);
-        setCostCenters((prev) => prev.map(cc => cc.costCenterId === editingCostCenter.costCenterId ? updated : cc));
-        setShowForm(false);
-        setEditingCostCenter(null);
-        resetForm();
+        console.log(`📝 Updating cost center with ID: ${selectedCostCenter.costCenterId}`);
+        const updated = await costCentersApi.update(selectedCostCenter.costCenterId, cleanData);
+        setCostCenters((prev) => prev.map(cc => cc.costCenterId === selectedCostCenter.costCenterId ? updated : cc));
+        setSelectedCostCenter(updated);
+        setFormData({
+          costCenterCode: updated.costCenterCode,
+          costCenterName: updated.costCenterName,
+          branchId: updated.branchId,
+          isActive: updated.isActive,
+          notes: updated.notes || '',
+          parentId: updated.parentId || null,
+        });
       } else {
         const created = await costCentersApi.create(cleanData);
         setCostCenters((prev) => [created, ...prev]);
-        setShowForm(false);
-        resetForm();
+        setSelectedCostCenter(created);
+        setFormData({
+          costCenterCode: created.costCenterCode,
+          costCenterName: created.costCenterName,
+          branchId: created.branchId,
+          isActive: created.isActive,
+          notes: created.notes || '',
+          parentId: created.parentId || null,
+        });
       }
+      setError(null);
     } catch (e: any) {
       console.error('❌ Error saving cost center:', e);
       let errorMsg = e?.message || (isRTL ? 'فشل في حفظ بيانات مركز التكلفة' : 'Failed to save cost center');
@@ -252,6 +348,82 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
     }
   };
 
+  // مكون لعرض عنصر الشجرة
+  const renderTreeItem = (item: CostCenterWithChildren, level: number = 0, index: number = 0) => {
+    const isSelected = selectedCostCenter?.costCenterId === item.costCenterId;
+    const indent = level * 20;
+
+    return (
+      <React.Fragment key={item.costCenterId}>
+        <tr
+          className={`hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}
+          onClick={() => handleSelectCostCenter(item)}
+        >
+          <td className="px-4 py-3 text-sm text-gray-500 dark:text-slate-400" style={{ paddingRight: `${indent + 16}px` }}>
+            {index + 1}
+          </td>
+          <td className="px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white">
+            {item.costCenterCode}
+          </td>
+          <td className="px-4 py-3 text-sm font-semibold text-gray-900 dark:text-white">
+            {item.costCenterName}
+          </td>
+          <td className="px-4 py-3 text-sm text-gray-700 dark:text-slate-200">
+            {getBranchName(item.branchId)}
+          </td>
+          <td className="px-4 py-3 text-sm text-gray-700 dark:text-slate-200">
+            {item.level || level + 1}
+          </td>
+          <td className="px-4 py-3 text-sm">
+            <input
+              type="checkbox"
+              checked={item.isActive}
+              readOnly
+              className="w-4 h-4 text-green-600 rounded focus:ring-green-500"
+            />
+          </td>
+          <td className="px-4 py-3 text-sm text-gray-600 dark:text-slate-400">
+            {item.parentId ? getParentName(item.parentId) : (isRTL ? 'بدون رئيسي' : 'No Parent')}
+          </td>
+          <td className="px-4 py-3">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                handleDeleteClick(item);
+              }}
+              className="p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded transition-colors"
+              title={isRTL ? 'حذف' : 'Delete'}
+              disabled={deleting === item.costCenterId}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </td>
+        </tr>
+        {item.children && item.children.map((child, childIndex) => renderTreeItem(child, level + 1, index + childIndex + 1))}
+      </React.Fragment>
+    );
+  };
+
+  // تسطيح الشجرة للعرض
+  const flattenTree = (items: CostCenterWithChildren[], level: number = 0): Array<{ item: CostCenterWithChildren; level: number; index: number }> => {
+    let result: Array<{ item: CostCenterWithChildren; level: number; index: number }> = [];
+    let globalIndex = 0;
+
+    const traverse = (nodes: CostCenterWithChildren[], currentLevel: number) => {
+      nodes.forEach((node) => {
+        result.push({ item: node, level: currentLevel, index: globalIndex++ });
+        if (node.children && node.children.length > 0) {
+          traverse(node.children, currentLevel + 1);
+        }
+      });
+    };
+
+    traverse(items, level);
+    return result;
+  };
+
+  const flattenedItems = flattenTree(treeStructure);
+
   return (
     <div
       className="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4"
@@ -262,250 +434,78 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
       }}
     >
       <div
-        className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-7xl w-full max-h-[90vh] overflow-hidden flex flex-col"
+        className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-[95vw] h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-6 text-white">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="p-3 bg-white bg-opacity-20 rounded-xl">
-                <GitCompare className="w-8 h-8" />
-              </div>
-              <div>
-                <h2 className="text-3xl font-bold">
-                  {isRTL ? 'إدارة مراكز التكلفة' : 'Cost Centers Management'}
-                </h2>
-                <p className="text-sm opacity-90 mt-1">
-                  {isRTL
-                    ? 'إضافة وتعديل مراكز التكلفة في نظام KAYAN ERP'
-                    : 'Add and manage cost centers in KAYAN ERP system'}
-                </p>
-              </div>
+        <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-4 text-white flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="p-2 bg-white bg-opacity-20 rounded-lg">
+              <GitCompare className="w-6 h-6" />
             </div>
-            {onClose && (
-              <button
-                onClick={onClose}
-                className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
-              >
-                <X className="w-6 h-6" />
-              </button>
-            )}
+            <div>
+              <h2 className="text-xl font-bold">
+                {isRTL ? 'مراكز التكلفة هيكل شجري' : 'Cost Centers - Tree Structure'}
+              </h2>
+            </div>
           </div>
+          {onClose && (
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-white hover:bg-opacity-20 rounded-lg transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          )}
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-8">
-          <div className="max-w-7xl mx-auto space-y-6">
-            <div className="flex items-center justify-between gap-4">
-              <div className="flex-1 max-w-md">
-                <div className="relative">
-                  <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-5 h-5" />
-                  <input
-                    type="text"
-                    placeholder={isRTL ? 'بحث بالكود، الاسم، الفرع...' : 'Search by code, name, branch...'}
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="w-full pr-12 pl-4 py-3 border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                  />
-                </div>
+        {/* Split View Content */}
+        <div className="flex-1 flex overflow-hidden">
+          {/* Left Panel - Form */}
+          <div className="w-1/2 border-r border-gray-200 dark:border-slate-700 flex flex-col bg-gray-50 dark:bg-slate-800">
+            <div className="p-4 border-b border-gray-200 dark:border-slate-700 bg-white dark:bg-slate-900">
+              <div className="text-sm font-semibold text-gray-700 dark:text-slate-300">
+                {isRTL ? 'بيانات مركز التكلفة' : 'Cost Center Data'}
               </div>
-
-              <button
-                onClick={() => {
-                  resetForm();
-                  setShowForm(true);
-                }}
-                className="flex items-center gap-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all"
-              >
-                <Plus className="w-5 h-5" />
-                <span className="font-medium">{isRTL ? 'إضافة جديد' : 'Add New'}</span>
-              </button>
             </div>
 
-            {error && (
-              <div className="rounded-xl border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-300 px-4 py-3 text-sm flex items-center justify-between gap-4">
-                <span>{error}</span>
-                {error.includes('401') || error.includes('Unauthorized') || error.includes('المصادقة') ? (
-                  <button
-                    onClick={() => {
-                      localStorage.removeItem('auth_token');
-                      localStorage.removeItem('user');
-                      window.location.reload();
-                    }}
-                    className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors whitespace-nowrap"
-                  >
-                    {isRTL ? 'تسجيل الدخول مرة أخرى' : 'Login Again'}
-                  </button>
-                ) : null}
-              </div>
-            )}
-
-            <div className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 shadow-sm overflow-hidden">
-              {loading ? (
-                <div className="flex items-center justify-center py-16 gap-3 text-gray-500">
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  <span className="text-sm">{isRTL ? 'جاري تحميل مراكز التكلفة...' : 'Loading cost centers...'}</span>
-                </div>
-              ) : filtered.length === 0 ? (
-                <div className="text-center py-16">
-                  <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gray-100 dark:bg-slate-800 mb-4">
-                    <GitCompare className="w-8 h-8 text-gray-400" />
-                  </div>
-                  <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-1">
-                    {isRTL ? 'لا توجد بيانات' : 'No data found'}
-                  </h3>
-                  <p className="text-sm text-gray-500 dark:text-slate-400">
-                    {isRTL ? 'ابدأ بإضافة البيانات باستخدام زر "إضافة جديد"' : 'Start by adding data using the "Add New" button'}
-                  </p>
-                </div>
-              ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full">
-                    <thead className="bg-gray-50 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700">
-                      <tr>
-                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">#</th>
-                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
-                          {isRTL ? 'الكود' : 'Code'}
-                        </th>
-                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
-                          {isRTL ? 'الاسم' : 'Name'}
-                        </th>
-                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
-                          {isRTL ? 'الفرع' : 'Branch'}
-                        </th>
-                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
-                          {isRTL ? 'الحالة' : 'Status'}
-                        </th>
-                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
-                          {isRTL ? 'ملاحظات' : 'Notes'}
-                        </th>
-                        <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
-                          {isRTL ? 'الإجراءات' : 'Actions'}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
-                      {filtered.map((cc, idx) => (
-                        <tr key={cc.costCenterId} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
-                          <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400">{idx + 1}</td>
-                          <td className="px-6 py-4 text-sm font-semibold text-gray-900 dark:text-white">
-                            {cc.costCenterCode}
-                          </td>
-                          <td className="px-6 py-4 text-sm">
-                            <div className="flex items-center gap-2">
-                              <div className="p-1.5 rounded-lg bg-green-100 text-green-600 dark:bg-green-500/10 dark:text-green-300">
-                                <GitCompare className="w-4 h-4" />
-                              </div>
-                              <div className="font-semibold text-gray-900 dark:text-white">
-                                {cc.costCenterName}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                            {getBranchName(cc.branchId)}
-                          </td>
-                          <td className="px-6 py-4 text-sm">
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium ${cc.isActive
-                                ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300'
-                                : 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-300'
-                              }`}>
-                              {cc.isActive ? (isRTL ? 'نشط' : 'Active') : (isRTL ? 'غير نشط' : 'Inactive')}
-                            </span>
-                          </td>
-                          <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-400">
-                            {cc.notes || '-'}
-                          </td>
-                          <td className="px-6 py-4">
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={() => {
-                                  setEditingCostCenter(cc);
-                                  setFormData({
-                                    costCenterCode: cc.costCenterCode,
-                                    costCenterName: cc.costCenterName,
-                                    branchId: cc.branchId,
-                                    isActive: cc.isActive,
-                                    notes: cc.notes || '',
-                                    parentId: cc.parentId || null,
-                                  });
-                                  setShowForm(true);
-                                }}
-                                className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
-                                title={isRTL ? 'تعديل' : 'Edit'}
-                              >
-                                <Edit className="w-4 h-4" />
-                              </button>
-                              <button
-                                onClick={() => handleDeleteClick(cc)}
-                                className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors"
-                                title={isRTL ? 'حذف' : 'Delete'}
-                                disabled={deleting === cc.costCenterId}
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+            <div className="flex-1 overflow-y-auto p-6">
+              {error && (
+                <div className="mb-4 rounded-lg border border-red-300 dark:border-red-700 bg-red-50 dark:bg-red-900/20 text-red-800 dark:text-red-300 px-4 py-3 text-sm">
+                  {error}
                 </div>
               )}
-            </div>
 
-            <div className="flex items-center justify-between text-sm text-gray-600 dark:text-slate-400">
-              <span>{isRTL ? 'إجمالي السجلات:' : 'Total Records:'} {filtered.length}</span>
-              <span>{isRTL ? 'آخر تحديث: الآن' : 'Last updated: Now'}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Add/Edit Form Modal */}
-        {showForm && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-            <div className="bg-white dark:bg-slate-900 rounded-xl shadow-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="bg-gradient-to-r from-green-500 to-emerald-600 p-6 text-white">
-                <h3 className="text-2xl font-bold">
-                  {editingCostCenter
-                    ? (isRTL ? 'تعديل' : 'Edit') + ' - ' + (isRTL ? 'إدارة مراكز التكلفة' : 'Cost Centers Management')
-                    : (isRTL ? 'إضافة جديد' : 'Add New') + ' - ' + (isRTL ? 'إدارة مراكز التكلفة' : 'Cost Centers Management')
-                  }
-                </h3>
-              </div>
-
-              <form onSubmit={handleSubmit} className="p-6 space-y-4">
-                {/* الكود - حقل مطلوب */}
+              <form onSubmit={handleSubmit} className="space-y-4">
+                {/* الكود */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-200 mb-2">
-                    {isRTL ? 'كود مركز التكلفة' : 'Cost Center Code'} <span className="text-red-500">*</span>
+                    {isRTL ? 'كود المركز' : 'Center Code'} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={formData.costCenterCode}
                     onChange={(e) => setFormData({ ...formData, costCenterCode: e.target.value })}
-                    placeholder={isRTL ? 'مثال: 01' : 'Example: 01'}
                     className="w-full px-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
                 </div>
 
-                {/* الاسم - حقل مطلوب */}
+                {/* الاسم */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-200 mb-2">
-                    {isRTL ? 'اسم مركز التكلفة' : 'Cost Center Name'} <span className="text-red-500">*</span>
+                    {isRTL ? 'اسم المركز' : 'Center Name'} <span className="text-red-500">*</span>
                   </label>
                   <input
                     type="text"
                     required
                     value={formData.costCenterName}
                     onChange={(e) => setFormData({ ...formData, costCenterName: e.target.value })}
-                    placeholder={isRTL ? 'مثال: تكلفة الرياض جاليري' : 'Example: Riyadh Gallery Cost'}
                     className="w-full px-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
                 </div>
 
-                {/* الفرع - حقل مطلوب */}
+                {/* الفرع */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-200 mb-2">
                     {isRTL ? 'الفرع' : 'Branch'} <span className="text-red-500">*</span>
@@ -520,17 +520,48 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
                     <option value={0}>{isRTL ? 'اختر الفرع' : 'Select Branch'}</option>
                     {branches.map((branch) => (
                       <option key={branch.branchId || branch.id} value={branch.branchId || branch.id}>
-                        {branch.branchCode}
+                        {branch.branchName || branch.branchCode}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                {/* الحالة */}
+                {/* المركز الرئيسي */}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 dark:text-slate-200 mb-2">
-                    {isRTL ? 'الحالة' : 'Status'}
+                    {isRTL ? 'المركز الرئيسي' : 'Main Center'}
                   </label>
+                  <select
+                    value={formData.parentId || ''}
+                    onChange={(e) => setFormData({ ...formData, parentId: e.target.value ? Number(e.target.value) : null })}
+                    className="w-full px-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                  >
+                    <option value="">{isRTL ? 'بدون رئيسي (مستوى أول)' : 'No Parent (Level One)'}</option>
+                    {costCenters
+                      .filter(cc => !selectedCostCenter || cc.costCenterId !== selectedCostCenter.costCenterId)
+                      .map((cc) => (
+                        <option key={cc.costCenterId} value={cc.costCenterId}>
+                          {cc.costCenterCode} - {cc.costCenterName}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+
+                {/* المستوى */}
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-slate-200 mb-2">
+                    {isRTL ? 'المستوى' : 'Level'}
+                  </label>
+                  <input
+                    type="text"
+                    value={getLevelText(selectedCostCenter?.level || (formData.parentId ? 2 : 1))}
+                    readOnly
+                    className="w-full px-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-gray-100 dark:bg-slate-700 text-gray-600 dark:text-slate-400 cursor-not-allowed"
+                  />
+                </div>
+
+                {/* حالة التفعيل */}
+                <div>
                   <label className="flex items-center gap-2 cursor-pointer">
                     <input
                       type="checkbox"
@@ -538,8 +569,8 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
                       onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
                       className="w-4 h-4 text-green-600 rounded focus:ring-green-500"
                     />
-                    <span className="text-sm text-gray-700 dark:text-slate-200">
-                      {isRTL ? 'نشط' : 'Active'}
+                    <span className="text-sm font-medium text-gray-700 dark:text-slate-200">
+                      {isRTL ? 'مفعل' : 'Active'}
                     </span>
                   </label>
                 </div>
@@ -552,37 +583,165 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
                   <textarea
                     value={formData.notes || ''}
                     onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-                    placeholder={isRTL ? 'أدخل ملاحظات إضافية...' : 'Enter additional notes...'}
-                    rows={3}
+                    rows={4}
                     className="w-full px-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
                   />
                 </div>
 
+                {/* Buttons */}
                 <div className="flex gap-3 pt-4">
+                  <button
+                    type="button"
+                    onClick={resetForm}
+                    className="flex items-center gap-2 px-4 py-2 bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-200 rounded-lg hover:bg-gray-300 dark:hover:bg-slate-600 transition-colors font-medium"
+                  >
+                    <FileText className="w-4 h-4" />
+                    <span>{isRTL ? 'جديد' : 'New'}</span>
+                  </button>
                   <button
                     type="submit"
                     disabled={saving}
-                    className="flex-1 bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-lg hover:shadow-lg transition-all font-medium flex items-center justify-center gap-2 disabled:opacity-60"
+                    className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:shadow-lg transition-all font-medium disabled:opacity-60"
                   >
-                    {saving && <Loader2 className="w-4 h-4 animate-spin" />}
-                    <span>{editingCostCenter ? (isRTL ? 'تحديث' : 'Update') : (isRTL ? 'حفظ' : 'Save')}</span>
+                    {saving ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Save className="w-4 h-4" />
+                    )}
+                    <span>{isRTL ? 'حفظ' : 'Save'}</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowForm(false);
-                      resetForm();
-                    }}
-                    className="flex-1 bg-gray-200 dark:bg-slate-700 text-gray-700 dark:text-slate-200 px-6 py-3 rounded-lg hover:bg-gray-300 dark:hover:bg-slate-600 transition-colors font-medium"
-                    disabled={saving}
-                  >
-                    {isRTL ? 'إلغاء' : 'Cancel'}
-                  </button>
+                  {onClose && (
+                    <button
+                      type="button"
+                      onClick={onClose}
+                      className="px-4 py-2 bg-red-500 hover:bg-red-600 text-white rounded-lg transition-colors font-medium"
+                    >
+                      {isRTL ? 'إغلاق' : 'Close'}
+                    </button>
+                  )}
                 </div>
               </form>
             </div>
           </div>
-        )}
+
+          {/* Right Panel - Tree List */}
+          <div className="w-1/2 border-l border-gray-200 dark:border-slate-700 flex flex-col">
+            <div className="p-4 border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-slate-800">
+              <div className="text-sm font-semibold text-gray-700 dark:text-slate-300 mb-3">
+                {isRTL ? 'قائمة مراكز التكلفة' : 'List of Cost Centers'}
+              </div>
+              <div className="relative">
+                <Search className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 dark:text-slate-500 w-4 h-4" />
+                <input
+                  type="text"
+                  placeholder={isRTL ? 'بحث...' : 'Search...'}
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full pr-10 pl-4 py-2 text-sm border border-gray-300 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-900 text-gray-900 dark:text-white focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto">
+              {loading ? (
+                <div className="flex items-center justify-center py-16 gap-3 text-gray-500">
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <span className="text-sm">{isRTL ? 'جاري التحميل...' : 'Loading...'}</span>
+                </div>
+              ) : flattenedItems.length === 0 ? (
+                <div className="text-center py-16">
+                  <GitCompare className="w-12 h-12 text-gray-400 mx-auto mb-3" />
+                  <p className="text-sm text-gray-500 dark:text-slate-400">
+                    {isRTL ? 'لا توجد بيانات' : 'No data found'}
+                  </p>
+                </div>
+              ) : (
+                <table className="w-full text-sm">
+                  <thead className="bg-gray-50 dark:bg-slate-800 border-b border-gray-200 dark:border-slate-700 sticky top-0">
+                    <tr>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">#</th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+                        {isRTL ? 'كود المركز' : 'Code'}
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+                        {isRTL ? 'اسم المركز' : 'Name'}
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+                        {isRTL ? 'الفرع' : 'Branch'}
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+                        {isRTL ? 'المستوى' : 'Level'}
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+                        {isRTL ? 'مفعل' : 'Active'}
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+                        {isRTL ? 'المركز الرئيسي' : 'Parent'}
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+                        {isRTL ? 'حذف' : 'Delete'}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
+                    {flattenedItems.map(({ item, level, index }) => {
+                      const isSelected = selectedCostCenter?.costCenterId === item.costCenterId;
+                      const indent = level * 20;
+
+                      return (
+                        <tr
+                          key={item.costCenterId}
+                          className={`hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors cursor-pointer ${isSelected ? 'bg-blue-50 dark:bg-blue-900/20' : ''}`}
+                          onClick={() => handleSelectCostCenter(item)}
+                        >
+                          <td className="px-4 py-3 text-gray-500 dark:text-slate-400" style={{ paddingRight: `${indent + 16}px` }}>
+                            {index + 1}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white">
+                            {item.costCenterCode}
+                          </td>
+                          <td className="px-4 py-3 font-semibold text-gray-900 dark:text-white">
+                            {item.costCenterName}
+                          </td>
+                          <td className="px-4 py-3 text-gray-700 dark:text-slate-200">
+                            {getBranchName(item.branchId)}
+                          </td>
+                          <td className="px-4 py-3 text-gray-700 dark:text-slate-200">
+                            {getLevelText(item.level || level + 1)}
+                          </td>
+                          <td className="px-4 py-3">
+                            <input
+                              type="checkbox"
+                              checked={item.isActive}
+                              readOnly
+                              className="w-4 h-4 text-green-600 rounded focus:ring-green-500"
+                            />
+                          </td>
+                          <td className="px-4 py-3 text-gray-600 dark:text-slate-400 text-xs">
+                            {item.parentId ? getParentName(item.parentId) : (isRTL ? 'بدون رئيسي' : 'No Parent')}
+                          </td>
+                          <td className="px-4 py-3">
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleDeleteClick(item);
+                              }}
+                              className="p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded transition-colors"
+                              title={isRTL ? 'حذف' : 'Delete'}
+                              disabled={deleting === item.costCenterId}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          </div>
+        </div>
 
         {/* Delete Confirmation Dialog */}
         {costCenterToDelete && (
