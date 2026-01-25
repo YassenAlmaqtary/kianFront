@@ -93,8 +93,41 @@ export const OpeningBalanceForm: React.FC<OpeningBalanceFormProps> = ({
 
     // Update periods when Fiscal Year Or AllPeriods change
     useEffect(() => {
+        // Debug logs to verify data flow
+        console.log('🔄 Effect triggered: Filtering Periods', {
+            selectedYearId: header.fiscalYearId,
+            type: typeof header.fiscalYearId,
+            totalPeriods: allPeriods.length
+        });
+
         if (allPeriods.length > 0 && header.fiscalYearId) {
-            const yearPeriods = allPeriods.filter(p => p.fiscalYear === header.fiscalYearId && !p.isClosed);
+            // Ensure strict number comparison
+            const selectedYearId = Number(header.fiscalYearId);
+
+            // Log a sample period to check property structure
+            if (allPeriods.length > 0) {
+                console.log('🔍 Sample Period JSON:', JSON.stringify(allPeriods[0]));
+                console.log('🔍 Sample Period Keys:', Object.keys(allPeriods[0]));
+            }
+
+            const yearPeriods = allPeriods.filter(p => {
+                // Handle various potential property names for the foreign key
+                const pAny = p as any;
+                const periodYearId = Number(
+                    pAny.fiscalYear ??
+                    pAny.FiscalYear ??
+                    pAny.fiscalYearId ??
+                    pAny.FiscalYearId ??
+                    0
+                );
+
+                // Debug individual line check if needed (verbose)
+                // if (periodYearId !== selectedYearId) console.log(`Skipping period ${p.periodId}: year ${periodYearId} !== ${selectedYearId}`);
+
+                return periodYearId === selectedYearId && !p.isClosed;
+            });
+
+            console.log('✅ Filtered Periods:', yearPeriods.length, yearPeriods);
             setPeriods(yearPeriods);
 
             // If current period selection is invalid for new year, reset it
@@ -102,6 +135,7 @@ export const OpeningBalanceForm: React.FC<OpeningBalanceFormProps> = ({
                 setHeader(prev => ({ ...prev, periodId: 0 }));
             }
         } else {
+            console.log('⚠️ No periods or no year selected. Periods cleared.');
             setPeriods([]);
         }
     }, [header.fiscalYearId, allPeriods]);

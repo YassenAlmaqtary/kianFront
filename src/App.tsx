@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './components/Login';
@@ -44,6 +44,11 @@ import { JournalEntriesManagement } from './components/JournalEntriesManagement'
 import { PaymentVouchersManagement } from './components/PaymentVouchersManagement';
 import { ReceiptVouchersManagement } from './components/ReceiptVouchersManagement';
 import { OpeningBalancesManagement } from './components/OpeningBalancesManagement';
+import GeneralLedgerReport from './components/GeneralLedgerReport';
+import TrialBalanceReport from './components/TrialBalanceReport';
+import BanksManagement from './components/BanksManagement';
+import CheckBooksManagement from './components/CheckBooksManagement';
+import IssuedChecksManagement from './components/IssuedChecksManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -133,7 +138,12 @@ function MainApp() {
   const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
   const [showPaymentVouchersManagement, setShowPaymentVouchersManagement] = useState(false);
   const [showReceiptVouchersManagement, setShowReceiptVouchersManagement] = useState(false);
+  const [showGeneralLedgerReport, setShowGeneralLedgerReport] = useState(false);
+  const [showTrialBalanceReport, setShowTrialBalanceReport] = useState(false);
   const [showOpeningBalancesManagement, setShowOpeningBalancesManagement] = useState(false);
+  const [showBanksManagement, setShowBanksManagement] = useState(false);
+  const [showCheckBooksManagement, setShowCheckBooksManagement] = useState(false);
+  const [showIssuedChecksManagement, setShowIssuedChecksManagement] = useState(false);
 
   const getSubMenuActions = (subItemId: string) => {
     const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
@@ -506,7 +516,7 @@ function MainApp() {
         { id: 'ast-current', icon: Package, nameAr: 'أصول متداولة', nameEn: 'Current Assets' },
         { id: 'ast-depreciation', icon: TrendingDown, nameAr: 'الإهلاك', nameEn: 'Depreciation' },
         { id: 'ast-disposal', icon: XCircle, nameAr: 'استبعاد', nameEn: 'Disposal' },
-        { id: 'ast-maintenance', icon: Wrench, nameAr: 'الصيانة', nameEn: 'Maintenance' },
+        // { id: 'ast-maintenance', icon: Wrench, nameEn: 'الصيانة', nameEn: 'Maintenance' },
         { id: 'ast-valuation', icon: DollarSign, nameAr: 'التقييم', nameEn: 'Valuation' },
         { id: 'ast-reports', icon: BarChart3, nameAr: 'تقارير الأصول', nameEn: 'Asset Reports' },
       ],
@@ -570,15 +580,17 @@ function MainApp() {
       subItems: [
         { id: 'accounts', icon: Calculator, nameAr: 'شجرة الحسابات', nameEn: 'Chart of Accounts' },
         { id: 'financial-chart', icon: FolderTree, nameAr: 'الدليل المالي', nameEn: 'Financial Chart' },
-                { id: 'fiscal-years', icon: CalendarDays, nameAr: 'السنوات المالية', nameEn: 'Fiscal Years' },
+        { id: 'fiscal-years', icon: CalendarDays, nameAr: 'السنوات المالية', nameEn: 'Fiscal Years' },
 
         { id: 'accounting-periods', icon: Calendar, nameAr: 'الفترات المحاسبية', nameEn: 'Accounting Periods' },
-                { id: 'opening-balances', icon: FileText, nameAr: 'الأرصدة الافتتاحية', nameEn: 'Opening Balances' },
+        { id: 'opening-balances', icon: FileText, nameAr: 'الأرصدة الافتتاحية', nameEn: 'Opening Balances' },
 
 
         { id: 'journals', icon: FileText, nameAr: 'القيود اليومية', nameEn: 'Journal Entries' },
         { id: 'payment-vouchers', icon: Wallet, nameAr: 'سندات الصرف', nameEn: 'Payment Vouchers' },
         { id: 'receipt-vouchers', icon: Receipt, nameAr: 'سندات القبض', nameEn: 'Receipt Vouchers' },
+        { id: 'general-ledger', icon: FileText, nameAr: 'دفتر الأستاذ العام', nameEn: 'General Ledger' },
+        { id: 'trial-balance', icon: FileBarChart, nameAr: 'ميزان المراجعة', nameEn: 'Trial Balance' },
         { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
         { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
         { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
@@ -1130,6 +1142,16 @@ function MainApp() {
                             setShowPaymentVouchersManagement(true);
                           } else if (subItem.id === 'receipt-vouchers') {
                             setShowReceiptVouchersManagement(true);
+                          } else if (subItem.id === 'general-ledger') {
+                            setShowGeneralLedgerReport(true);
+                          } else if (subItem.id === 'trial-balance') {
+                            setShowTrialBalanceReport(true);
+                          } else if (subItem.id === 'banks') {
+                            setShowBanksManagement(true);
+                          } else if (subItem.id === 'checkbooks') {
+                            setShowCheckBooksManagement(true);
+                          } else if (subItem.id === 'issued-checks') {
+                            setShowIssuedChecksManagement(true);
                           } else if (subItem.id === 'opening-balances') {
                             setShowOpeningBalancesManagement(true);
                           }
@@ -1864,6 +1886,52 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowOpeningBalancesManagement(false)}
+        />
+      )}
+
+      {showGeneralLedgerReport && (
+        <div className="fixed inset-0 z-50 overflow-auto bg-gray-50">
+          <div className="absolute top-4 right-4 z-50">
+            <button onClick={() => setShowGeneralLedgerReport(false)} className="p-2 bg-red-500 text-white rounded-full">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+          <GeneralLedgerReport language={language} />
+        </div>
+      )}
+
+      {showTrialBalanceReport && (
+        <div className="fixed inset-0 z-50 overflow-auto bg-gray-50">
+          <div className="absolute top-4 right-4 z-50">
+            <button onClick={() => setShowTrialBalanceReport(false)} className="p-2 bg-red-500 text-white rounded-full">
+              <X className="w-6 h-6" />
+            </button>
+          </div>
+          <TrialBalanceReport language={language} />
+        </div>
+      )}
+
+      {showBanksManagement && (
+        <BanksManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowBanksManagement(false)}
+        />
+      )}
+
+      {showCheckBooksManagement && (
+        <CheckBooksManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowCheckBooksManagement(false)}
+        />
+      )}
+
+      {showIssuedChecksManagement && (
+        <IssuedChecksManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowIssuedChecksManagement(false)}
         />
       )}
 
