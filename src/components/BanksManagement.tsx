@@ -4,6 +4,7 @@ import {
     Power, Eye, Download, Printer, Check, AlertCircle
 } from 'lucide-react';
 import { banksApi, Bank } from '../lib/api';
+import { toast } from './Toast';
 
 interface BanksManagementProps {
     language: 'ar' | 'en';
@@ -51,8 +52,10 @@ const BanksManagement: React.FC<BanksManagementProps> = ({ language, isDarkMode,
         try {
             if (editingBank) {
                 await banksApi.update(editingBank.bankID, formData);
+                toast.updateSuccess(language === 'ar' ? 'البنك' : 'Bank');
             } else {
                 await banksApi.create(formData);
+                toast.addSuccess(language === 'ar' ? 'البنك' : 'Bank');
             }
             await loadBanks();
             handleCloseForm();
@@ -88,7 +91,7 @@ const BanksManagement: React.FC<BanksManagementProps> = ({ language, isDarkMode,
         try {
             await banksApi.delete(bankID);
             await loadBanks();
-            alert(language === 'ar' ? 'تم الحذف بنجاح' : 'Deleted successfully');
+            toast.deleteSuccess(language === 'ar' ? 'البنك' : 'Bank');
         } catch (error: any) {
             console.error('Error deleting bank:', error);
             const message = error?.message || (language === 'ar' ? 'خطأ في الحذف' : 'Error deleting');

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, DollarSign, Loader2, CheckCircle, X, Globe } from 'lucide-react';
 import { currenciesApi, Currency, CreateCurrencyData } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface CurrenciesManagementProps {
   language: 'ar' | 'en';
@@ -152,12 +153,16 @@ export function CurrenciesManagement({ language, isDarkMode, onClose }: Currenci
         setShowForm(false);
         setEditingCurrency(null);
         resetForm();
+        toast.updateSuccess(isRTL ? 'العملة' : 'Currency');
+        toast.updateSuccess(isRTL ? 'العملة' : 'Currency');
       } else {
         // إنشاء عملة جديدة
         const created = await currenciesApi.create(cleanData);
         setCurrencies((prev) => [created, ...prev]);
         setShowForm(false);
         resetForm();
+        toast.addSuccess(isRTL ? 'العملة' : 'Currency');
+        toast.addSuccess(isRTL ? 'العملة' : 'Currency');
       }
     } catch (e: any) {
       console.error('❌ Error saving currency:', e);
@@ -209,6 +214,7 @@ export function CurrenciesManagement({ language, isDarkMode, onClose }: Currenci
       await currenciesApi.delete(currencyIdToDelete);
       // إزالة العملة من القائمة
       setCurrencies((prev) => prev.filter(c => c.id !== currencyIdToDelete));
+      toast.deleteSuccess(isRTL ? 'العملة' : 'Currency');
       // إغلاق الـ dialog بعد الحذف الناجح
       setCurrencyToDelete(null);
     } catch (e: any) {

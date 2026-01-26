@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { receiptVouchersApi, ReceiptVoucher } from '../lib/api';
 import { ReceiptVoucherForm } from './ReceiptVoucherForm';
+import { toast } from './Toast';
 
 interface ReceiptVouchersManagementProps {
     language?: 'ar' | 'en';
@@ -53,6 +54,7 @@ export const ReceiptVouchersManagement: React.FC<ReceiptVouchersManagementProps>
         if (window.confirm(isRTL ? 'هل أنت متأكد من حذف هذا السند؟' : 'Are you sure you want to delete this voucher?')) {
             try {
                 await receiptVouchersApi.delete(id);
+                toast.deleteSuccess(isRTL ? 'سند القبض' : 'Receipt Voucher');
                 fetchVouchers();
             } catch (error) {
                 console.error('Error deleting voucher:', error);

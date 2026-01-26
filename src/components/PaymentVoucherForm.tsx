@@ -7,6 +7,7 @@ import {
     CreatePaymentVoucherData,
     Currency, Account, CostCenter, Branch, TaxSetup, PaymentType
 } from '../lib/api';
+import { toast } from './Toast';
 
 
 interface Props {
@@ -353,8 +354,10 @@ export const PaymentVoucherForm: React.FC<Props> = ({
 
             if (voucherId) {
                 await paymentVouchersApi.update(voucherId, payload);
+                toast.updateSuccess(isRTL ? 'سند الصرف' : 'Payment Voucher');
             } else {
                 await paymentVouchersApi.create(payload);
+                toast.addSuccess(isRTL ? 'سند الصرف' : 'Payment Voucher');
             }
             setSuccess(true);
             setTimeout(() => {

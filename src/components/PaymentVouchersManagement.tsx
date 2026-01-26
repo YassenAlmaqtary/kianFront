@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { paymentVouchersApi, PaymentVoucher } from '../lib/api';
 import { PaymentVoucherForm } from './PaymentVoucherForm';
+import { toast } from './Toast';
 
 interface PaymentVouchersManagementProps {
     language?: 'ar' | 'en';
@@ -36,6 +37,12 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
         try {
             let data = await paymentVouchersApi.getAll();
 
+            // التأكد من أن البيانات مصفوفة
+            if (!Array.isArray(data)) {
+                console.warn('API returned non-array data:', data);
+                data = [];
+            }
+
             // Filter based on status
             if (filterType === 'posted') {
                 data = data.filter(v => v.isApproved === true);
@@ -46,6 +53,8 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
             setVouchers(data);
         } catch (error) {
             console.error('Error fetching vouchers:', error);
+            toast.loadError(isRTL ? 'فشل في جلب سندات الصرف' : 'Failed to load payment vouchers');
+            setVouchers([]); // تعيين مصفوفة فارغة في حالة الخطأ
         } finally {
             setLoading(false);
         }
@@ -55,6 +64,7 @@ export const PaymentVouchersManagement: React.FC<PaymentVouchersManagementProps>
         if (window.confirm(isRTL ? 'هل أنت متأكد من حذف هذا السند؟' : 'Are you sure you want to delete this voucher?')) {
             try {
                 await paymentVouchersApi.delete(id);
+                toast.deleteSuccess(isRTL ? 'سند الصرف' : 'Payment Voucher');
                 fetchVouchers();
             } catch (error) {
                 console.error('Error deleting voucher:', error);

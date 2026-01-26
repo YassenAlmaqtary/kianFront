@@ -5,6 +5,7 @@ import {
     Calendar, DollarSign, Filter
 } from 'lucide-react';
 import { issuedChecksApi, IssuedCheck } from '../lib/api';
+import { toast } from './Toast';
 
 interface IssuedChecksManagementProps {
     language: 'ar' | 'en';
@@ -45,7 +46,7 @@ const IssuedChecksManagement: React.FC<IssuedChecksManagementProps> = ({ languag
         try {
             await issuedChecksApi.delete(checkID);
             await loadChecks();
-            alert(language === 'ar' ? 'تم الحذف بنجاح' : 'Deleted successfully');
+            toast.deleteSuccess(language === 'ar' ? 'الشيك' : 'Check');
         } catch (error: any) {
             console.error('Error deleting check:', error);
             const message = error?.message || (language === 'ar' ? 'خطأ في الحذف' : 'Error deleting');

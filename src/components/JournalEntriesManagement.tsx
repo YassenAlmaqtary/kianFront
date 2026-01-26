@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { journalEntriesApi, JournalEntryHeader, usersApi, ApiUser } from '../lib/api';
 import { JournalEntryForm } from './JournalEntryForm';
+import { toast } from './Toast';
 
 interface JournalEntriesManagementProps {
     language?: 'ar' | 'en';
@@ -69,6 +70,7 @@ export const JournalEntriesManagement: React.FC<JournalEntriesManagementProps> =
         if (window.confirm(isRTL ? 'هل أنت متأكد من حذف هذا القيد؟' : 'Are you sure you want to delete this entry?')) {
             try {
                 await journalEntriesApi.delete(id);
+                toast.deleteSuccess(isRTL ? 'القيد' : 'Entry');
                 fetchEntries();
             } catch (error) {
                 console.error('Error deleting entry:', error);

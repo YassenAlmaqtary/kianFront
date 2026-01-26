@@ -3,6 +3,7 @@ import {
     Save, X, AlertCircle, Plus, Trash2, Check,
     Building2, Package, Users
 } from 'lucide-react';
+import { toast } from './Toast';
 import {
     openingBalancesApi,
     lookupsApi,
@@ -267,8 +268,10 @@ export const OpeningBalanceForm: React.FC<OpeningBalanceFormProps> = ({
         try {
             if (openingId) {
                 await openingBalancesApi.update(openingId, data);
+                toast.updateSuccess(isRTL ? 'الرصيد الافتتاحي' : 'Opening Balance');
             } else {
                 await openingBalancesApi.create(data);
+                toast.addSuccess(isRTL ? 'الرصيد الافتتاحي' : 'Opening Balance');
             }
             onSave();
         } catch (err: any) {

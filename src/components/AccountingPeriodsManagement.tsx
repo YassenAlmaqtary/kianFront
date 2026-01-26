@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Plus, Search, Edit, Trash2, Calendar, Loader2, X } from 'lucide-react';
 import { accountingPeriodsApi, AccountingPeriod, CreateAccountingPeriodData } from '../lib/api';
 import { ConfirmDialog } from './ConfirmDialog';
+import { toast } from './Toast';
 
 interface AccountingPeriodsManagementProps {
   language: 'ar' | 'en';
@@ -186,11 +187,13 @@ export function AccountingPeriodsManagement({ language, isDarkMode, onClose }: A
         setShowForm(false);
         setEditingPeriod(null);
         resetForm();
+        toast.updateSuccess(isRTL ? 'الفترة المحاسبية' : 'Accounting Period');
       } else {
         const created = await accountingPeriodsApi.create(cleanData);
         setPeriods((prev) => [created, ...prev]);
         setShowForm(false);
         resetForm();
+        toast.addSuccess(isRTL ? 'الفترة المحاسبية' : 'Accounting Period');
       }
     } catch (e: any) {
       console.error('❌ Error saving accounting period:', e);
@@ -249,6 +252,7 @@ export function AccountingPeriodsManagement({ language, isDarkMode, onClose }: A
       await accountingPeriodsApi.delete(periodIdToDelete);
       setPeriods((prev) => prev.filter(p => p.periodId !== periodIdToDelete));
       setPeriodToDelete(null);
+      toast.deleteSuccess(isRTL ? 'الفترة المحاسبية' : 'Accounting Period');
     } catch (e: any) {
       console.error('Error deleting accounting period:', e);
       let errorMsg = e?.message || (isRTL ? 'فشل في حذف الفترة المالية' : 'Failed to delete accounting period');

@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { ConfirmDialog } from './ConfirmDialog';
 import { accountsApi, ApiAccount, CreateAccountData, accountGroupsApi, AccountGroup, CreateAccountGroupData, taxSetupsApi, TaxSetup, currenciesApi, Currency } from '../lib/api';
+import { toast } from './Toast';
 
 interface Account {
   id: number;
@@ -533,10 +534,12 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
         // تحديث حساب موجود
         await accountsApi.update(selectedAccount.id, accountData);
         setSuccess(isRTL ? 'تم التحديث بنجاح' : 'Updated successfully');
+        toast.updateSuccess(isRTL ? 'الحساب' : 'Account');
       } else {
         // إنشاء حساب جديد
         await accountsApi.create(accountData);
         setSuccess(isRTL ? 'تم الحفظ بنجاح' : 'Saved successfully');
+        toast.addSuccess(isRTL ? 'الحساب' : 'Account');
       }
       
       setIsEditing(false);
@@ -638,6 +641,7 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
       const groups = await accountGroupsApi.getAll();
       setAccountGroups(groups);
       setGroupToDelete(null);
+      toast.deleteSuccess(isRTL ? 'مجموعة الحسابات' : 'Account Group');
       setSuccess(isRTL ? 'تم الحذف بنجاح' : 'Deleted successfully');
     } catch (err: any) {
       console.error('Error deleting group:', err);
@@ -653,6 +657,7 @@ export function FinancialChartOfAccounts({ language, isDarkMode, onClose }: Fina
 
     try {
       await accountsApi.delete(accountToDelete.id);
+      toast.deleteSuccess(isRTL ? 'الحساب' : 'Account');
 
       // إعادة تحميل البيانات من API
       const apiAccountsData = await accountsApi.getAll();
