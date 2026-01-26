@@ -35,6 +35,7 @@ import { CompaniesManagement } from './components/CompaniesManagement';
 import { UnitsManagement } from './components/UnitsManagement';
 import { UsersManagement } from './components/UsersManagement';
 import { StoresManagement } from './components/StoresManagement';
+import { ProductGroupsManagement } from './components/ProductGroupsManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
@@ -128,6 +129,7 @@ function MainApp() {
   const [showUnitsManagement, setShowUnitsManagement] = useState(false);
   const [showUsersManagement, setShowUsersManagement] = useState(false);
   const [showStoresManagement, setShowStoresManagement] = useState(false);
+  const [showProductGroupsManagement, setShowProductGroupsManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
   const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
   const [showFiscalYearsManagement, setShowFiscalYearsManagement] = useState(false);
@@ -286,13 +288,6 @@ function MainApp() {
         { id: 'prod-categories', icon: FolderTree, nameAr: 'التصنيفات', nameEn: 'Categories' },
         { id: 'prod-prices', icon: DollarSign, nameAr: 'الأسعار', nameEn: 'Prices' },
         { id: 'prod-reports', icon: BarChart3, nameAr: 'تقارير المنتجات', nameEn: 'Product Reports' },
-      ],
-      'categories': [
-        { id: 'cat-new', icon: Plus, nameAr: 'تصنيف جديد', nameEn: 'New Category' },
-        { id: 'cat-main', icon: Folder, nameAr: 'رئيسي', nameEn: 'Main' },
-        { id: 'cat-sub', icon: FolderTree, nameAr: 'فرعي', nameEn: 'Sub' },
-        { id: 'cat-manage', icon: Settings, nameAr: 'الإدارة', nameEn: 'Manage' },
-        { id: 'cat-reports', icon: BarChart3, nameAr: 'تقارير التصنيفات', nameEn: 'Category Reports' },
       ],
       'warehouses': [
         { id: 'wh-new', icon: Plus, nameAr: 'مستودع جديد', nameEn: 'New Warehouse' },
@@ -1120,6 +1115,12 @@ function MainApp() {
                           return;
                         }
 
+                        // فتح modal مباشرة لإدارة مجموعات المنتجات عند الضغط على التصنيفات
+                        if (subItem.id === 'categories') {
+                          setShowProductGroupsManagement(true);
+                          return;
+                        }
+
                         if (subMenuActions.length > 0) {
                           setActiveSubMenuItem(activeSubMenuItem === subItem.id ? '' : subItem.id);
                         } else {
@@ -1179,6 +1180,12 @@ function MainApp() {
                           } else if (subItem.id === 'stores' && currentSection === 'settings') {
                             // فتح واجهة إدارة المخازن كـ modal
                             setShowStoresManagement(true);
+                          } else if (subItem.id === 'cat-manage') {
+                            // فتح واجهة إدارة مجموعات المنتجات كـ modal
+                            setShowProductGroupsManagement(true);
+                          } else if (subItem.id === 'cat-new') {
+                            // فتح واجهة إضافة مجموعة منتجات جديدة
+                            setShowProductGroupsManagement(true);
                           } else if (dashboardSections.includes(subItem.id)) {
                             setCurrentSubSection(subItem.id);
                           } else if (reportSections.includes(subItem.id)) {
@@ -1577,6 +1584,14 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowStoresManagement(false)}
+        />
+      )}
+
+      {showProductGroupsManagement && (
+        <ProductGroupsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowProductGroupsManagement(false)}
         />
       )}
 

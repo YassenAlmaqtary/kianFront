@@ -3832,3 +3832,158 @@ export const issuedChecksApi = {
     });
   },
 };
+
+
+// ============================================
+// Product Groups API (مجموعات المنتجات)
+// ============================================
+
+export interface ProductGroup {
+  groupId: number;
+  groupName: string;
+  status: boolean;
+  arrayShow: number;
+}
+
+export interface CreateProductGroupData {
+  groupName: string;
+  status?: boolean;
+  arrayShow?: number;
+}
+
+interface ProductGroupListResponse {
+  success: boolean;
+  message: string;
+  data: ProductGroup[];
+}
+
+interface ProductGroupSingleResponse {
+  success: boolean;
+  message: string;
+  data: ProductGroup;
+  errors: string[];
+}
+
+export const productGroupsApi = {
+  /**
+   * جلب جميع مجموعات المنتجات
+   * GET https://localhost:7209/api/ProductsGroups
+   */
+  async getAll(): Promise<ProductGroup[]> {
+    console.log('📡 جلب مجموعات المنتجات من API: /ProductsGroups');
+    try {
+      const response = await apiRequest<ProductGroup[] | ProductGroupListResponse>('/ProductsGroups');
+      
+      if (Array.isArray(response)) {
+        console.log('✅ استجابة API لمجموعات المنتجات (مصفوفة):', response.length, 'عنصر');
+        return response;
+      }
+      
+      if (response && typeof response === 'object' && 'data' in response) {
+        const listResponse = response as ProductGroupListResponse;
+        console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
+        
+        if (!listResponse.success) {
+          const errorMsg = listResponse.message || 'فشل جلب مجموعات المنتجات';
+          console.error('❌ API returned success=false:', errorMsg);
+          throw new Error(errorMsg);
+        }
+        
+        if (!listResponse.data) {
+          console.warn('⚠️ API returned success=true but data is null/undefined');
+          return [];
+        }
+        
+        return listResponse.data;
+      }
+      
+      console.warn('⚠️ استجابة غير متوقعة من API:', response);
+      return [];
+    } catch (error) {
+      console.error('❌ خطأ في جلب مجموعات المنتجات:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * جلب مجموعة منتجات بالمعرف
+   * GET https://localhost:7209/api/ProductsGroups/{id}
+   */
+  async getById(id: number): Promise<ProductGroup> {
+    const response = await apiRequest<ProductGroup | ProductGroupSingleResponse>(`/ProductsGroups/${id}`);
+    
+    if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
+      const singleResponse = response as ProductGroupSingleResponse;
+      if (!singleResponse.success) {
+        throw new Error(singleResponse.message || 'فشل جلب مجموعة المنتجات');
+      }
+      return singleResponse.data;
+    }
+    
+    return response as ProductGroup;
+  },
+
+  /**
+   * إنشاء مجموعة منتجات جديدة
+   * POST https://localhost:7209/api/ProductsGroups
+   */
+  async create(data: CreateProductGroupData): Promise<ProductGroup> {
+    console.log('📝 إنشاء مجموعة منتجات جديدة:', data);
+    const response = await apiRequest<ProductGroup | ProductGroupSingleResponse>('/ProductsGroups', {
+      method: 'POST',
+      body: JSON.stringify({
+        groupName: data.groupName,
+        status: data.status !== undefined ? data.status : true,
+        arrayShow: data.arrayShow || 0,
+      }),
+    });
+    
+    if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
+      const singleResponse = response as ProductGroupSingleResponse;
+      if (!singleResponse.success) {
+        throw new Error(singleResponse.message || 'فشل إنشاء مجموعة المنتجات');
+      }
+      return singleResponse.data;
+    }
+    
+    return response as ProductGroup;
+  },
+
+  /**
+   * تحديث مجموعة منتجات
+   * PUT https://localhost:7209/api/ProductsGroups/{id}
+   */
+  async update(id: number, data: CreateProductGroupData): Promise<ProductGroup> {
+    console.log(`📝 تحديث مجموعة المنتجات ${id}:`, data);
+    const response = await apiRequest<ProductGroup | ProductGroupSingleResponse>(`/ProductsGroups/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({
+        groupId: id,
+        groupName: data.groupName,
+        status: data.status !== undefined ? data.status : true,
+        arrayShow: data.arrayShow || 0,
+      }),
+    });
+    
+    if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
+      const singleResponse = response as ProductGroupSingleResponse;
+      if (!singleResponse.success) {
+        throw new Error(singleResponse.message || 'فشل تحديث مجموعة المنتجات');
+      }
+      return singleResponse.data;
+    }
+    
+    return response as ProductGroup;
+  },
+
+  /**
+   * حذف مجموعة منتجات
+   * DELETE https://localhost:7209/api/ProductsGroups/{id}
+   */
+  async delete(id: number): Promise<void> {
+    console.log(`🗑️ حذف مجموعة المنتجات ${id}`);
+    return apiRequest<void>(`/ProductsGroups/${id}`, {
+      method: 'DELETE',
+    });
+  },
+};
