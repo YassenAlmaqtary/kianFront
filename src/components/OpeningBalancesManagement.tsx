@@ -101,7 +101,7 @@ export const OpeningBalancesManagement: React.FC<OpeningBalancesManagementProps>
 
     return (
         <div
-            className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-300"
+            className={`fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-in fade-in duration-300 ${isDarkMode ? 'dark' : ''}`}
             onClick={(e) => {
                 if (e.target === e.currentTarget && onClose) onClose();
             }}

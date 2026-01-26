@@ -41,7 +41,7 @@ export const OpeningBalanceForm: React.FC<OpeningBalanceFormProps> = ({
     onClose,
     onSave,
     language = 'ar',
-    // isDarkMode prop removed as unused
+    isDarkMode = true
 }) => {
     const isRTL = language === 'ar';
 
@@ -319,7 +319,7 @@ export const OpeningBalanceForm: React.FC<OpeningBalanceFormProps> = ({
     if (isLoading) return <div className="p-8 text-center">{isRTL ? 'جاري التحميل...' : 'Loading...'}</div>;
 
     return (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4">
+        <div className={`fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4 ${isDarkMode ? 'dark' : ''}`}>
             <div className={`bg-white dark:bg-slate-900 w-full max-w-6xl max-h-[95vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-200 dark:border-slate-800 ${isRTL ? 'text-right' : 'text-left'}`} dir={isRTL ? 'rtl' : 'ltr'}>
 
                 {/* Header Toolbar */}

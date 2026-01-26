@@ -83,6 +83,17 @@ async function apiRequest<T>(
   }
 }
 
+/**
+ * Common API Response Wrapper
+ */
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+  errors?: string[];
+}
+
+
 // ============================================
 // Authentication API
 // ============================================
@@ -533,33 +544,33 @@ export const currenciesApi = {
     console.log('📡 جلب العملات من API: /Currencies');
     try {
       const response = await apiRequest<Currency[] | CurrencyListResponse>('/Currencies');
-      
+
       // التحقق من نوع الاستجابة
       if (Array.isArray(response)) {
         console.log('✅ استجابة API للعملات (مصفوفة):', response.length, 'عنصر');
         return response;
       }
-      
+
       // إذا كانت الاستجابة كائن مع success و data
       if (response && typeof response === 'object' && 'data' in response) {
         const listResponse = response as CurrencyListResponse;
         console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
-        
+
         if (!listResponse.success) {
           const errorMsg = listResponse.message || 'فشل جلب العملات';
           console.error('❌ API returned success=false:', errorMsg);
           throw new Error(errorMsg);
         }
-        
+
         if (!listResponse.data) {
           console.warn('⚠️ API returned success=true but data is null/undefined');
           return [];
         }
-        
+
         console.log('✅ استجابة API للعملات (كائن):', listResponse.data.length, 'عنصر');
         return listResponse.data;
       }
-      
+
       console.warn('⚠️ استجابة API غير متوقعة:', response);
       return [];
     } catch (error: any) {
@@ -1282,6 +1293,29 @@ export const storesApi = {
     console.log('✅ Store deleted successfully');
   },
 };
+
+export interface Currency {
+  currencyId: number;
+  currencyName: string;
+  currencySymbol: string;
+  exchangeRate: number;
+  isActive: boolean;
+  isDefault: boolean;
+}
+
+interface CurrencyListResponse {
+  success: boolean;
+  message: string;
+  data: Currency[];
+}
+
+// export const currenciesApi = {
+//   async getAll(): Promise<Currency[]> {
+//     const response = await apiRequest<CurrencyListResponse>('/Currencies');
+//     if (response && response.success) return response.data;
+//     return Array.isArray(response) ? response : [];
+//   }
+// };
 
 // ============================================
 // Cost Centers API
@@ -2214,13 +2248,20 @@ export const accountsApi = {
     const payload = {
       accCode: data.accCode,
       accName: data.accName.trim(),
-      accName2: data.accName2.trim(),
+      accName2: (data.accName2 || '').trim(),
       accType: data.accType,
       accParent: data.accParent || 0,
       accDmType: data.accDmType,
       accNote: data.accNote || null,
       accStopped: data.accStopped || false,
+      accStoppedType: data.accStoppedType || 0,
+      reasonsStop: data.reasonsStop || null,
       accountCategory: data.accountCategory || 0,
+      isBranchRequired: data.isBranchRequired || false,
+      isCostCenterRequired: data.isCostCenterRequired || false,
+      costCenterId: data.costCenterId || null,
+      dtpFrom: data.dtpFrom || null,
+      dtpTo: data.dtpTo || null,
       isLinkWithGroup: data.isLinkWithGroup || false,
       groupId: data.groupId || null,
       currencyId: data.currencyId || 1,
@@ -2288,6 +2329,21 @@ export const accountsApi = {
     }
 
     return response as Account;
+  },
+
+  /**
+   * جلب الكود التالي للحساب بناءً على الأب والنوع
+   */
+  async getNextCode(parentCode: number | null, accType: number): Promise<number> {
+    const query = new URLSearchParams({
+      accType: accType.toString()
+    });
+    if (parentCode !== null && parentCode !== undefined) {
+      query.append('parentCode', parentCode.toString());
+    }
+
+    const response = await apiRequest<ApiResponse<number>>(`/Accounts/next-code?${query.toString()}`);
+    return response.data;
   },
 
   /**
@@ -2921,8 +2977,11 @@ export interface PaymentType {
 
 export const paymentTypesApi = {
   async getAll(): Promise<PaymentType[]> {
-    const response = await apiRequest<PaymentType[]>('/PaymentTypes');
-    return response;
+    const response = await apiRequest<ApiResponse<PaymentType[]>>('/PaymentTypes');
+    if (response && response.data) {
+      return response.data;
+    }
+    return [];
   }
 };
 
@@ -3006,41 +3065,48 @@ export const paymentVouchersApi = {
    * جلب جميع سندات الصرف
    */
   async getAll(): Promise<PaymentVoucher[]> {
-    return apiRequest<PaymentVoucher[]>('/PaymentVouchers');
+    const response = await apiRequest<ApiResponse<PaymentVoucher[]>>('/PaymentVouchers');
+    if (response && response.data) {
+      return response.data;
+    }
+    return [];
   },
 
   /**
    * جلب سند صرف بالمعرف
    */
   async getById(id: number): Promise<PaymentVoucher> {
-    return apiRequest<PaymentVoucher>(`/PaymentVouchers/${id}`);
+    const response = await apiRequest<ApiResponse<PaymentVoucher>>(`/PaymentVouchers/${id}`);
+    return response.data;
   },
 
   /**
    * إنشاء سند صرف جديد
    */
   async create(data: CreatePaymentVoucherData): Promise<PaymentVoucher> {
-    return apiRequest<PaymentVoucher>('/PaymentVouchers', {
+    const response = await apiRequest<ApiResponse<PaymentVoucher>>('/PaymentVouchers', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    return response.data;
   },
 
   /**
    * تحديث سند صرف
    */
   async update(id: number, data: CreatePaymentVoucherData): Promise<PaymentVoucher> {
-    return apiRequest<PaymentVoucher>(`/PaymentVouchers/${id}`, {
+    const response = await apiRequest<ApiResponse<PaymentVoucher>>(`/PaymentVouchers/${id}`, {
       method: 'PUT',
       body: JSON.stringify({ ...data, voucherId: id }),
     });
+    return response.data;
   },
 
   /**
    * حذف سند صرف
    */
   async delete(id: number): Promise<void> {
-    return apiRequest<void>(`/PaymentVouchers/${id}`, {
+    await apiRequest<ApiResponse<object>>(`/PaymentVouchers/${id}`, {
       method: 'DELETE',
     });
   },
@@ -3049,7 +3115,7 @@ export const paymentVouchersApi = {
    * ترحيل سند صرف (اعتماد)
    */
   async approve(id: number): Promise<void> {
-    return apiRequest<void>(`/PaymentVouchers/${id}/approve`, {
+    await apiRequest<ApiResponse<object>>(`/PaymentVouchers/${id}/approve`, {
       method: 'POST',
     });
   },
@@ -3058,8 +3124,8 @@ export const paymentVouchersApi = {
    * الحصول على رقم السند التالي
    */
   async getNextNumber(): Promise<string> {
-    const response = await apiRequest<{ nextNumber: string }>('/PaymentVouchers/next-number');
-    return response.nextNumber;
+    const response = await apiRequest<ApiResponse<string>>('/PaymentVouchers/next-number');
+    return response.data || `PV-${Date.now()}`;
   }
 };
 
@@ -3247,35 +3313,42 @@ export interface ReceiptVoucher {
 
 export const receiptVouchersApi = {
   async getAll(): Promise<ReceiptVoucher[]> {
-    return apiRequest<ReceiptVoucher[]>('/ReceiptVouchers');
+    const response = await apiRequest<ApiResponse<ReceiptVoucher[]>>('/ReceiptVouchers');
+    if (response && response.data) {
+      return response.data;
+    }
+    return [];
   },
   async getById(id: number): Promise<ReceiptVoucher> {
-    return apiRequest<ReceiptVoucher>(`/ReceiptVouchers/${id}`);
+    const response = await apiRequest<ApiResponse<ReceiptVoucher>>(`/ReceiptVouchers/${id}`);
+    return response.data;
   },
   async create(voucher: Omit<ReceiptVoucher, 'voucherId' | 'createdDate' | 'isApproved' | 'preparedBy'>): Promise<ReceiptVoucher> {
-    return apiRequest<ReceiptVoucher>('/ReceiptVouchers', {
+    const response = await apiRequest<ApiResponse<ReceiptVoucher>>('/ReceiptVouchers', {
       method: 'POST',
       body: JSON.stringify(voucher),
     });
+    return response.data;
   },
   async update(id: number, voucher: Partial<ReceiptVoucher>): Promise<void> {
-    return apiRequest<void>(`/ReceiptVouchers/${id}`, {
+    await apiRequest<ApiResponse<object>>(`/ReceiptVouchers/${id}`, {
       method: 'PUT',
       body: JSON.stringify(voucher),
     });
   },
   async delete(id: number): Promise<void> {
-    return apiRequest<void>(`/ReceiptVouchers/${id}`, {
+    await apiRequest<ApiResponse<object>>(`/ReceiptVouchers/${id}`, {
       method: 'DELETE',
     });
   },
   async approve(id: number): Promise<void> {
-    return apiRequest<void>(`/ReceiptVouchers/${id}/approve`, {
+    await apiRequest<ApiResponse<object>>(`/ReceiptVouchers/${id}/approve`, {
       method: 'POST',
     });
   },
   async getNextNumber(): Promise<{ nextNumber: string }> {
-    return apiRequest<{ nextNumber: string }>('/ReceiptVouchers/next-number');
+    const response = await apiRequest<ApiResponse<string>>('/ReceiptVouchers/next-number');
+    return { nextNumber: response.data || `RV-${Date.now()}` };
   },
 };
 
@@ -3569,41 +3642,50 @@ export interface BankAccount {
 
 export const banksApi = {
   async getAll(): Promise<Bank[]> {
-    return apiRequest<Bank[]>('/Banks');
+    const response = await apiRequest<ApiResponse<Bank[]>>('/Banks');
+    return response.data || [];
   },
 
   async getById(id: number): Promise<Bank> {
-    return apiRequest<Bank>(`/Banks/${id}`);
+    const response = await apiRequest<ApiResponse<Bank>>(`/Banks/${id}`);
+    return response.data;
   },
 
   async create(data: Partial<Bank>): Promise<Bank> {
-    return apiRequest<Bank>('/Banks', {
+    const response = await apiRequest<ApiResponse<Bank>>('/Banks', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    return response.data;
   },
 
   async update(id: number, data: Partial<Bank>): Promise<Bank> {
-    return apiRequest<Bank>(`/Banks/${id}`, {
+    const response = await apiRequest<ApiResponse<Bank>>(`/Banks/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
+    return response.data;
   },
 
   async delete(id: number): Promise<void> {
-    return apiRequest<void>(`/Banks/${id}`, {
+    const response = await apiRequest<ApiResponse<void>>(`/Banks/${id}`, {
       method: 'DELETE',
     });
+    if (!response.success) {
+      throw new Error(response.message || 'فشل الحذف');
+    }
   },
 
   async toggleStatus(id: number): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(`/Banks/${id}/toggle-status`, {
+    const response = await apiRequest<ApiResponse<null>>(`/Banks/${id}/toggle-status`, {
       method: 'POST',
     });
+    return { message: response.message };
   },
 
   async getAccountCount(id: number): Promise<number> {
-    return apiRequest<number>(`/Banks/${id}/account-count`);
+    const response = await apiRequest<ApiResponse<number>>(`/Banks/${id}/account-count`);
+    return response.data;
   },
 };
 
@@ -3640,45 +3722,55 @@ export interface CheckBook {
 
 export const checkBooksApi = {
   async getAll(): Promise<CheckBook[]> {
-    return apiRequest<CheckBook[]>('/CheckBooks');
+    const response = await apiRequest<ApiResponse<CheckBook[]>>('/CheckBooks');
+    return response.data || [];
   },
 
   async getById(id: number): Promise<CheckBook> {
-    return apiRequest<CheckBook>(`/CheckBooks/${id}`);
+    const response = await apiRequest<ApiResponse<CheckBook>>(`/CheckBooks/${id}`);
+    return response.data;
   },
 
   async getByBankAccount(bankAccountId: number): Promise<CheckBook[]> {
-    return apiRequest<CheckBook[]>(`/CheckBooks/by-account/${bankAccountId}`);
+    const response = await apiRequest<ApiResponse<CheckBook[]>>(`/CheckBooks/by-account/${bankAccountId}`);
+    return response.data || [];
   },
 
   async getLowStock(): Promise<CheckBook[]> {
-    return apiRequest<CheckBook[]>('/CheckBooks/low-stock');
+    const response = await apiRequest<ApiResponse<CheckBook[]>>('/CheckBooks/low-stock');
+    return response.data || [];
   },
 
   async create(data: Partial<CheckBook>): Promise<CheckBook> {
-    return apiRequest<CheckBook>('/CheckBooks', {
+    const response = await apiRequest<ApiResponse<CheckBook>>('/CheckBooks', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    return response.data;
   },
 
   async update(id: number, data: Partial<CheckBook>): Promise<CheckBook> {
-    return apiRequest<CheckBook>(`/CheckBooks/${id}`, {
+    const response = await apiRequest<ApiResponse<CheckBook>>(`/CheckBooks/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
+    return response.data;
   },
 
   async delete(id: number): Promise<void> {
-    return apiRequest<void>(`/CheckBooks/${id}`, {
+    const response = await apiRequest<ApiResponse<void>>(`/CheckBooks/${id}`, {
       method: 'DELETE',
     });
+    if (!response.success) {
+      throw new Error(response.message || 'فشل الحذف');
+    }
   },
 
   async toggleStatus(id: number): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(`/CheckBooks/${id}/toggle-status`, {
+    const response = await apiRequest<ApiResponse<null>>(`/CheckBooks/${id}/toggle-status`, {
       method: 'POST',
     });
+    return { message: response.message };
   },
 };
 
@@ -3751,78 +3843,93 @@ export interface CheckTransaction {
 
 export const issuedChecksApi = {
   async getAll(): Promise<IssuedCheck[]> {
-    return apiRequest<IssuedCheck[]>('/IssuedChecks');
+    const response = await apiRequest<ApiResponse<IssuedCheck[]>>('/IssuedChecks');
+    return response.data || [];
   },
 
   async getById(id: number): Promise<IssuedCheck> {
-    return apiRequest<IssuedCheck>(`/IssuedChecks/${id}`);
+    const response = await apiRequest<ApiResponse<IssuedCheck>>(`/IssuedChecks/${id}`);
+    return response.data;
   },
 
   async getByBankAccount(bankAccountId: number): Promise<IssuedCheck[]> {
-    return apiRequest<IssuedCheck[]>(`/IssuedChecks/by-bank-account/${bankAccountId}`);
+    const response = await apiRequest<ApiResponse<IssuedCheck[]>>(`/IssuedChecks/by-bank-account/${bankAccountId}`);
+    return response.data || [];
   },
 
   async getByStatus(status: number): Promise<IssuedCheck[]> {
-    return apiRequest<IssuedCheck[]>(`/IssuedChecks/by-status/${status}`);
+    const response = await apiRequest<ApiResponse<IssuedCheck[]>>(`/IssuedChecks/by-status/${status}`);
+    return response.data || [];
   },
 
   async getByDateRange(fromDate: string, toDate: string): Promise<IssuedCheck[]> {
-    return apiRequest<IssuedCheck[]>(`/IssuedChecks/by-date-range?fromDate=${fromDate}&toDate=${toDate}`);
+    const response = await apiRequest<ApiResponse<IssuedCheck[]>>(`/IssuedChecks/by-date-range?fromDate=${fromDate}&toDate=${toDate}`);
+    return response.data || [];
   },
 
   async create(data: Partial<IssuedCheck>): Promise<IssuedCheck> {
-    return apiRequest<IssuedCheck>('/IssuedChecks', {
+    const response = await apiRequest<ApiResponse<IssuedCheck>>('/IssuedChecks', {
       method: 'POST',
       body: JSON.stringify(data),
     });
+    return response.data;
   },
 
   async update(id: number, data: Partial<IssuedCheck>): Promise<IssuedCheck> {
-    return apiRequest<IssuedCheck>(`/IssuedChecks/${id}`, {
+    const response = await apiRequest<ApiResponse<IssuedCheck>>(`/IssuedChecks/${id}`, {
       method: 'PUT',
       body: JSON.stringify(data),
     });
+    return response.data;
   },
 
   async delete(id: number): Promise<void> {
-    return apiRequest<void>(`/IssuedChecks/${id}`, {
+    const response = await apiRequest<ApiResponse<void>>(`/IssuedChecks/${id}`, {
       method: 'DELETE',
     });
+    if (!response.success) {
+      throw new Error(response.message || 'فشل الحذف');
+    }
   },
 
   async post(id: number, userId: number): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/post`, {
+    const response = await apiRequest<ApiResponse<null>>(`/IssuedChecks/${id}/post`, {
       method: 'POST',
       body: JSON.stringify(userId),
     });
+    return { message: response.message };
   },
 
   async pay(id: number, paymentDate: string, clearingDate: string | null, userId: number): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/pay`, {
+    const response = await apiRequest<ApiResponse<null>>(`/IssuedChecks/${id}/pay`, {
       method: 'POST',
       body: JSON.stringify({ paymentDate, clearingDate, userId }),
     });
+    return { message: response.message };
   },
 
   async cancel(id: number, reason: string, userId: number): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/cancel`, {
+    const response = await apiRequest<ApiResponse<null>>(`/IssuedChecks/${id}/cancel`, {
       method: 'POST',
       body: JSON.stringify({ reason, userId }),
     });
+    return { message: response.message };
   },
 
   async bounce(id: number, reason: string, userId: number): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/bounce`, {
+    const response = await apiRequest<ApiResponse<null>>(`/IssuedChecks/${id}/bounce`, {
       method: 'POST',
       body: JSON.stringify({ reason, userId }),
     });
+    return { message: response.message };
   },
 
   async approve(id: number, userId: number): Promise<{ message: string }> {
-    return apiRequest<{ message: string }>(`/IssuedChecks/${id}/approve`, {
+    const response = await apiRequest<ApiResponse<null>>(`/IssuedChecks/${id}/approve`, {
       method: 'POST',
       body: JSON.stringify(userId),
     });
+    return { message: response.message };
   },
 
   async reject(id: number, reason: string, userId: number): Promise<{ message: string }> {
