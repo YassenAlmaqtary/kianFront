@@ -3006,7 +3006,37 @@ export const paymentVouchersApi = {
    * جلب جميع سندات الصرف
    */
   async getAll(): Promise<PaymentVoucher[]> {
-    return apiRequest<PaymentVoucher[]>('/PaymentVouchers');
+    try {
+      const response = await apiRequest<PaymentVoucher[] | { success: boolean; data: PaymentVoucher[]; message?: string }>('/PaymentVouchers');
+
+      // التحقق من نوع الاستجابة
+      if (Array.isArray(response)) {
+        return response;
+      }
+
+      // إذا كانت الاستجابة كائن مع success و data
+      if (response && typeof response === 'object' && 'data' in response) {
+        const listResponse = response as { success: boolean; data: PaymentVoucher[]; message?: string };
+        
+        if (!listResponse.success) {
+          const errorMsg = listResponse.message || 'فشل جلب سندات الصرف';
+          throw new Error(errorMsg);
+        }
+
+        if (!listResponse.data) {
+          return [];
+        }
+
+        return Array.isArray(listResponse.data) ? listResponse.data : [];
+      }
+
+      // إذا كانت الاستجابة كائن غير متوقع
+      console.warn('⚠️ استجابة API غير متوقعة:', response);
+      return [];
+    } catch (error: any) {
+      console.error('❌ Error fetching payment vouchers:', error);
+      throw error;
+    }
   },
 
   /**
