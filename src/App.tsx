@@ -886,7 +886,6 @@ function MainApp() {
                 </div>
               </div>
             )}
-
             <div className={`h-10 w-px ${isDarkMode ? 'bg-slate-700' : 'bg-slate-300'}`}></div>
 
             <button
