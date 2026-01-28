@@ -116,6 +116,7 @@ export const ReceiptVoucherForm: React.FC<Props> = ({
 
     const loadLookups = async () => {
         try {
+            setLoading(true);
             const [currenciesData, branchesData, accountsData, costCentersData, taxSetupsData, paymentTypesData] = await Promise.all([
                 currenciesApi.getAll(),
                 branchesApi.getAll(),
@@ -129,10 +130,28 @@ export const ReceiptVoucherForm: React.FC<Props> = ({
             setAccounts(accountsData);
             setCostCenters(costCentersData);
             setTaxSetups(taxSetupsData);
-            setPaymentTypes(paymentTypesData);
-        } catch (err) {
+            
+            // التأكد من أن payment types مصفوفة
+            if (Array.isArray(paymentTypesData)) {
+                console.log('✅ ReceiptVoucherForm - Payment Types loaded successfully:', paymentTypesData.length, 'items');
+                console.log('📋 Payment Types data:', paymentTypesData);
+                setPaymentTypes(paymentTypesData);
+                if (paymentTypesData.length === 0) {
+                    console.warn('⚠️ ReceiptVoucherForm - Payment Types array is empty! Make sure you have added payment methods from Payment Methods Management.');
+                    toast.loadError(isRTL ? 'لا توجد طرق دفع - يرجى إضافة طرق دفع من إدارة طرق الدفع' : 'No payment types - Please add payment methods from Payment Methods Management');
+                }
+            } else {
+                console.error('❌ ReceiptVoucherForm - Payment Types API returned non-array data:', paymentTypesData);
+                console.error('Type:', typeof paymentTypesData);
+                setPaymentTypes([]);
+            }
+        } catch (err: any) {
             console.error('Error loading lookups:', err);
-            setError(isRTL ? 'فشل تحميل البيانات المرجعية' : 'Failed to load reference data');
+            const errorMsg = err?.message || (isRTL ? 'فشل تحميل البيانات المرجعية' : 'Failed to load reference data');
+            setError(errorMsg);
+            toast.loadError(isRTL ? 'فشل تحميل البيانات المرجعية' : 'Failed to load reference data');
+        } finally {
+            setLoading(false);
         }
     };
 
@@ -463,13 +482,27 @@ export const ReceiptVoucherForm: React.FC<Props> = ({
                             <select
                                 value={formData.paymentTypeId}
                                 onChange={e => handleHeaderChange('paymentTypeId', parseInt(e.target.value))}
-                                disabled={isViewMode}
+                                disabled={isViewMode || loading}
                                 className="w-full bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-2xl px-5 py-3.5 text-slate-900 dark:text-white font-bold focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10 transition-all outline-none disabled:opacity-60 shadow-sm"
                             >
-                                <option value="0">{isRTL ? 'اختر النوع...' : 'Select type...'}</option>
-                                {paymentTypes.map(t => (
-                                    <option key={t.paymentTypeId} value={t.paymentTypeId}>{t.paymentTypeName}</option>
-                                ))}
+                                <option value="0">{loading ? (isRTL ? 'جاري التحميل...' : 'Loading...') : (isRTL ? 'اختر النوع...' : 'Select type...')}</option>
+                                {!loading && paymentTypes.length === 0 ? (
+                                    <option value="0" disabled style={{ color: 'red' }}>
+                                        {isRTL ? '⚠️ لا توجد طرق دفع متاحة - يرجى إضافة طرق دفع من إدارة طرق الدفع' : '⚠️ No payment types available - Please add payment methods from Payment Methods Management'}
+                                    </option>
+                                ) : (
+                                    paymentTypes.map(t => {
+                                        if (!t || !t.paymentTypeId) {
+                                            console.warn('Invalid payment type:', t);
+                                            return null;
+                                        }
+                                        return (
+                                            <option key={t.paymentTypeId} value={t.paymentTypeId}>
+                                                {t.paymentTypeName || `Payment Type ${t.paymentTypeId}`}
+                                            </option>
+                                        );
+                                    }).filter(Boolean)
+                                )}
                             </select>
                         </div>
 

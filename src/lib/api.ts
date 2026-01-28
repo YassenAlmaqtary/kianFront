@@ -3470,14 +3470,98 @@ export interface PaymentType {
   defaultAccountId?: number;
 }
 
+export interface CreatePaymentTypeData {
+  paymentTypeName: string;
+  defaultAccountId?: number;
+}
+
+export interface UpdatePaymentTypeData extends CreatePaymentTypeData {
+  paymentTypeId: number;
+}
+
+export interface PaymentTypeListResponse {
+  success: boolean;
+  message: string;
+  data: PaymentType[];
+  errors: string[];
+}
+
+export interface PaymentTypeCreateResponse {
+  success: boolean;
+  message: string;
+  data: PaymentType;
+  errors: string[];
+}
+
+export interface PaymentTypeUpdateResponse {
+  success: boolean;
+  message: string;
+  data: PaymentType;
+  errors: string[];
+}
+
 export const paymentTypesApi = {
   async getAll(): Promise<PaymentType[]> {
-    const response = await apiRequest<ApiResponse<PaymentType[]>>('/PaymentTypes');
+    try {
+      const response = await apiRequest<ApiResponse<PaymentType[]> | PaymentTypeListResponse>('/PaymentTypes');
+      console.log('PaymentTypes API Response:', response);
+      
+      // Handle different response formats
+      if (response && 'data' in response) {
+        if (Array.isArray(response.data)) {
+          return response.data;
+        }
+      }
+      
+      // Fallback: if response is directly an array
+      if (Array.isArray(response)) {
+        return response;
+      }
+      
+      return [];
+    } catch (error) {
+      console.error('Error fetching payment types:', error);
+      throw error;
+    }
+  },
+
+  async getById(id: number): Promise<PaymentType> {
+    const response = await apiRequest<ApiResponse<PaymentType>>(`/PaymentTypes/${id}`);
     if (response && response.data) {
       return response.data;
     }
-    return [];
-  }
+    throw new Error('Payment type not found');
+  },
+
+  async create(data: CreatePaymentTypeData): Promise<PaymentType> {
+    const response = await apiRequest<ApiResponse<PaymentType> | PaymentTypeCreateResponse>('/PaymentTypes', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    
+    if (response && 'data' in response) {
+      return response.data;
+    }
+    throw new Error('Failed to create payment type');
+  },
+
+  async update(id: number, data: CreatePaymentTypeData): Promise<PaymentType> {
+    const response = await apiRequest<ApiResponse<PaymentType> | PaymentTypeUpdateResponse>(`/PaymentTypes/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    
+    if (response && 'data' in response) {
+      return response.data;
+    }
+    throw new Error('Failed to update payment type');
+  },
+
+  async delete(id: number): Promise<void> {
+    await apiRequest<ApiResponse<object>>(`/PaymentTypes/${id}`, {
+      method: 'DELETE',
+    });
+  },
 };
 
 // ============================================
