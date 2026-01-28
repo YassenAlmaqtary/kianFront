@@ -11,6 +11,7 @@ interface CurrenciesManagementProps {
 }
 
 export function CurrenciesManagement({ language, isDarkMode, onClose }: CurrenciesManagementProps) {
+  // --- State ---
   const [currencies, setCurrencies] = useState<Currency[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -33,6 +34,7 @@ export function CurrenciesManagement({ language, isDarkMode, onClose }: Currenci
 
   const isRTL = language === 'ar';
 
+  // --- Effects ---
   // عند فتح النموذج، ثبت النافذة في المنتصف ومنع التمرير
   useEffect(() => {
     if (showForm) {
@@ -61,6 +63,7 @@ export function CurrenciesManagement({ language, isDarkMode, onClose }: Currenci
   }, [showForm]);
 
   useEffect(() => {
+    // --- Loading Functions ---
     const load = async () => {
       const token = localStorage.getItem('auth_token');
       if (!token) {
@@ -93,6 +96,7 @@ export function CurrenciesManagement({ language, isDarkMode, onClose }: Currenci
     load();
   }, [isRTL]);
 
+  // --- Helpers ---
   const filtered = currencies.filter((c) => {
     const term = searchTerm.toLowerCase();
     return (
@@ -116,6 +120,7 @@ export function CurrenciesManagement({ language, isDarkMode, onClose }: Currenci
     });
   };
 
+  // --- Handlers ---
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!formData.currencyName?.trim() || !formData.currencyShorcut?.trim()) {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { Login } from './components/Login';
@@ -31,11 +31,13 @@ import { CurrencyManagement } from './components/CurrencyManagement';
 import { PaymentMethodsManagement } from './components/PaymentMethodsManagement';
 import { BranchesManagement } from './components/BranchesManagement';
 import { CurrenciesManagement } from './components/CurrenciesManagement';
+import { BrandsManagement } from './components/BrandsManagement';
 import { CompaniesManagement } from './components/CompaniesManagement';
 import { UnitsManagement } from './components/UnitsManagement';
 import { UsersManagement } from './components/UsersManagement';
 import { StoresManagement } from './components/StoresManagement';
 import { ProductGroupsManagement } from './components/ProductGroupsManagement';
+import { ProductsManagement } from './components/ProductsManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
@@ -123,6 +125,7 @@ function MainApp() {
   const [showChartOfAccounts, setShowChartOfAccounts] = useState(false);
   const [showCurrencyManagement, setShowCurrencyManagement] = useState(false);
   const [showCurrenciesManagement, setShowCurrenciesManagement] = useState(false);
+  const [showBrandsManagement, setShowBrandsManagement] = useState(false);
   const [showPaymentMethods, setShowPaymentMethods] = useState(false);
   const [showBranchesManagement, setShowBranchesManagement] = useState(false);
   const [showCompaniesManagement, setShowCompaniesManagement] = useState(false);
@@ -130,6 +133,7 @@ function MainApp() {
   const [showUsersManagement, setShowUsersManagement] = useState(false);
   const [showStoresManagement, setShowStoresManagement] = useState(false);
   const [showProductGroupsManagement, setShowProductGroupsManagement] = useState(false);
+  const [showProductsManagement, setShowProductsManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
   const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
   const [showFiscalYearsManagement, setShowFiscalYearsManagement] = useState(false);
@@ -279,16 +283,6 @@ function MainApp() {
       ],
 
       // ===== إدارة المخزون =====
-      'products': [
-        { id: 'prod-new', icon: Plus, nameAr: 'منتج جديد', nameEn: 'New Product' },
-        { id: 'prod-simple', icon: Package, nameAr: 'منتج بسيط', nameEn: 'Simple Product' },
-        { id: 'prod-variable', icon: Grid, nameAr: 'متغيرات', nameEn: 'Variable' },
-        { id: 'prod-bundle', icon: Layers, nameAr: 'حزمة', nameEn: 'Bundle' },
-        { id: 'prod-service', icon: Wrench, nameAr: 'خدمة', nameEn: 'Service' },
-        { id: 'prod-categories', icon: FolderTree, nameAr: 'التصنيفات', nameEn: 'Categories' },
-        { id: 'prod-prices', icon: DollarSign, nameAr: 'الأسعار', nameEn: 'Prices' },
-        { id: 'prod-reports', icon: BarChart3, nameAr: 'تقارير المنتجات', nameEn: 'Product Reports' },
-      ],
       'warehouses': [
         { id: 'wh-new', icon: Plus, nameAr: 'مستودع جديد', nameEn: 'New Warehouse' },
         { id: 'wh-main', icon: Building2, nameAr: 'رئيسي', nameEn: 'Main' },
@@ -553,6 +547,7 @@ function MainApp() {
         { id: 'company', icon: Building2, nameAr: 'بيانات الشركة', nameEn: 'Company Info' },
         { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
         { id: 'currencies', icon: DollarSign, nameAr: 'العملات', nameEn: 'Currencies' },
+        { id: 'brands', icon: Tag, nameAr: 'البراندات', nameEn: 'Brands' },
         { id: 'units', icon: Package, nameAr: 'الوحدات', nameEn: 'Units' },
         { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
         { id: 'stores', icon: Warehouse, nameAr: 'المخازن', nameEn: 'Stores' },
@@ -608,8 +603,8 @@ function MainApp() {
       nameEn: 'Inventory Management',
       color: 'from-rose-500 to-pink-600',
       subItems: [
-        { id: 'products', icon: Package, nameAr: 'إدارة المنتجات', nameEn: 'Product Management' },
         { id: 'categories', icon: ClipboardList, nameAr: 'التصنيفات', nameEn: 'Categories' },
+        { id: 'products', icon: Package, nameAr: 'إدارة المنتجات', nameEn: 'Product Management' },
         { id: 'warehouses', icon: Warehouse, nameAr: 'المستودعات', nameEn: 'Warehouses' },
         { id: 'stock-transfer', icon: TrendingUp, nameAr: 'نقل المخزون', nameEn: 'Stock Transfer' },
         { id: 'stock-count', icon: ClipboardList, nameAr: 'جرد المخزون', nameEn: 'Stock Count' },
@@ -1135,6 +1130,12 @@ function MainApp() {
                           return;
                         }
 
+                        // فتح modal مباشرة لإدارة المنتجات عند الضغط على المنتجات
+                        if (subItem.id === 'products') {
+                          setShowProductsManagement(true);
+                          return;
+                        }
+
                         if (subMenuActions.length > 0) {
                           setActiveSubMenuItem(activeSubMenuItem === subItem.id ? '' : subItem.id);
                         } else {
@@ -1172,6 +1173,10 @@ function MainApp() {
                           }
                           else if (subItem.id === 'currencies') {
                             setShowCurrenciesManagement(true);
+                          }
+                          else if (subItem.id === 'brands' && currentSection === 'settings') {
+                            // فتح واجهة إدارة البراندات كـ modal
+                            setShowBrandsManagement(true);
                           }
                           // else if (subItem.id === 'currencies' && currentSection === 'settings') {
                           //   // فتح واجهة إدارة العملات الجديدة بدلاً من النافذة المنبثقة
@@ -1569,6 +1574,14 @@ function MainApp() {
         />
       )}
 
+      {showBrandsManagement && (
+        <BrandsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowBrandsManagement(false)}
+        />
+      )}
+
       {showCompaniesManagement && (
         <CompaniesManagement
           language={language}
@@ -1606,6 +1619,14 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowProductGroupsManagement(false)}
+        />
+      )}
+
+      {showProductsManagement && (
+        <ProductsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowProductsManagement(false)}
         />
       )}
 

@@ -94,52 +94,60 @@ export const OpeningBalanceForm: React.FC<OpeningBalanceFormProps> = ({
 
     // Update periods when Fiscal Year Or AllPeriods change
     useEffect(() => {
-        // Debug logs to verify data flow
-        console.log('🔄 Effect triggered: Filtering Periods', {
-            selectedYearId: header.fiscalYearId,
-            type: typeof header.fiscalYearId,
-            totalPeriods: allPeriods.length
+        console.log('🔄 useEffect triggered:', {
+            allPeriodsLength: allPeriods.length,
+            fiscalYearId: header.fiscalYearId,
+            currentPeriodsLength: periods.length
         });
 
         if (allPeriods.length > 0 && header.fiscalYearId) {
             // Ensure strict number comparison
             const selectedYearId = Number(header.fiscalYearId);
+            console.log('🔍 Filtering periods for fiscal year:', selectedYearId);
 
-            // Log a sample period to check property structure
-            if (allPeriods.length > 0) {
-                console.log('🔍 Sample Period JSON:', JSON.stringify(allPeriods[0]));
-                console.log('🔍 Sample Period Keys:', Object.keys(allPeriods[0]));
-            }
-
+            // Filter periods by fiscal year (using fiscalYear property from AccountingPeriod interface)
+            // الحصول على السنة المالية المختارة للتحقق من year أيضاً
+            const selectedFiscalYear = fiscalYears.find(fy => fy.fiscalYearId === selectedYearId);
+            
             const yearPeriods = allPeriods.filter(p => {
-                // Handle various potential property names for the foreign key
-                const pAny = p as any;
-                const periodYearId = Number(
-                    pAny.fiscalYear ??
-                    pAny.FiscalYear ??
-                    pAny.fiscalYearId ??
-                    pAny.FiscalYearId ??
-                    0
-                );
-
-                // Debug individual line check if needed (verbose)
-                // if (periodYearId !== selectedYearId) console.log(`Skipping period ${p.periodId}: year ${periodYearId} !== ${selectedYearId}`);
-
-                return periodYearId === selectedYearId && !p.isClosed;
+                const periodYearId = Number(p.fiscalYear || 0);
+                // محاولة المطابقة مع fiscalYearId أولاً
+                let matches = periodYearId === selectedYearId && !p.isClosed;
+                
+                // إذا لم تنجح المطابقة وكانت السنة المالية موجودة، جرب المطابقة مع year
+                if (!matches && selectedFiscalYear && periodYearId === selectedFiscalYear.year) {
+                    matches = !p.isClosed;
+                }
+                
+                if (matches) {
+                    console.log('✅ Period matches:', {
+                        periodId: p.periodId,
+                        periodName: p.periodName || p.periodNameAr,
+                        fiscalYear: p.fiscalYear,
+                        selectedYearId,
+                        selectedYear: selectedFiscalYear?.year
+                    });
+                }
+                return matches;
             });
 
-            console.log('✅ Filtered Periods:', yearPeriods.length, yearPeriods);
+            console.log('📋 Filtered periods:', yearPeriods.length, yearPeriods);
             setPeriods(yearPeriods);
 
-            // If current period selection is invalid for new year, reset it
+            // Always reset period selection when fiscal year changes
+            // This ensures the period dropdown is cleared and user must select a new period
             if (header.periodId && !yearPeriods.find(p => p.periodId === header.periodId)) {
                 setHeader(prev => ({ ...prev, periodId: 0 }));
             }
         } else {
-            console.log('⚠️ No periods or no year selected. Periods cleared.');
+            console.log('⚠️ Clearing periods - conditions not met');
             setPeriods([]);
+            // Clear period selection if no year is selected
+            if (header.periodId) {
+                setHeader(prev => ({ ...prev, periodId: 0 }));
+            }
         }
-    }, [header.fiscalYearId, allPeriods]);
+    }, [header.fiscalYearId, allPeriods, fiscalYears]);
 
     // --- Loading Functions ---
     const loadLookups = async () => {
@@ -172,7 +180,56 @@ export const OpeningBalanceForm: React.FC<OpeningBalanceFormProps> = ({
             if (!openingId) {
                 const activeYear = fy.find(y => !y.isClosed);
                 if (activeYear) {
-                    setHeader(prev => ({ ...prev, fiscalYearId: activeYear.fiscalYearId }));
+                    const fiscalYearId = activeYear.fiscalYearId;
+                    console.log('📅 Setting default fiscal year:', {
+                        fiscalYearId,
+                        year: activeYear.year,
+                        totalPeriods: periodsAll.length,
+                        samplePeriod: periodsAll[0] ? {
+                            periodId: periodsAll[0].periodId,
+                            fiscalYear: periodsAll[0].fiscalYear,
+                            periodName: periodsAll[0].periodName,
+                            isClosed: periodsAll[0].isClosed
+                        } : null
+                    });
+                    
+                    // فلترة الفترات المالية تلقائياً بناءً على السنة المالية الافتراضية
+                    // محاولة مطابقة مع fiscalYearId أولاً، ثم مع year إذا لم ينجح
+                    const yearPeriods = periodsAll.filter(p => {
+                        const periodYearId = Number(p.fiscalYear || 0);
+                        // محاولة المطابقة مع fiscalYearId أولاً
+                        let matches = periodYearId === fiscalYearId && !p.isClosed;
+                        
+                        // إذا لم تنجح المطابقة، جرب المطابقة مع year
+                        if (!matches && periodYearId === activeYear.year) {
+                            matches = !p.isClosed;
+                        }
+                        
+                        if (matches) {
+                            console.log('✅ Found matching period:', {
+                                periodId: p.periodId,
+                                periodName: p.periodName || p.periodNameAr,
+                                fiscalYear: p.fiscalYear,
+                                isClosed: p.isClosed
+                            });
+                        }
+                        return matches;
+                    });
+                    
+                    console.log('📋 Filtered periods:', {
+                        count: yearPeriods.length,
+                        periods: yearPeriods.map(p => ({
+                            id: p.periodId,
+                            name: p.periodName || p.periodNameAr,
+                            fiscalYear: p.fiscalYear
+                        }))
+                    });
+                    
+                    // تحديث الـ header والفترات في نفس الوقت
+                    setHeader(prev => ({ ...prev, fiscalYearId }));
+                    setPeriods(yearPeriods);
+                } else {
+                    console.warn('⚠️ No active fiscal year found');
                 }
 
                 const baseCurrency = curr.find(c => c.isBaseCurrency);
@@ -365,7 +422,9 @@ export const OpeningBalanceForm: React.FC<OpeningBalanceFormProps> = ({
                         <div className="space-y-2">
                             <label className="text-xs font-bold text-slate-500 uppercase">{isRTL ? 'السنة المالية' : 'Fiscal Year'}</label>
                             {renderInput(header.fiscalYearId, v => {
-                                setHeader({ ...header, fiscalYearId: Number(v) });
+                                const newFiscalYearId = Number(v);
+                                // عند تغيير السنة المالية، إعادة تعيين الفترة المالية
+                                setHeader({ ...header, fiscalYearId: newFiscalYearId, periodId: 0 });
                             }, 'select', fiscalYears.map(f => ({ value: f.fiscalYearId, label: f.year.toString() })))}
                         </div>
                         <div className="space-y-2">

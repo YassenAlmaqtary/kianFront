@@ -249,7 +249,282 @@ export const invoicesApi = {
 };
 
 // ============================================
-// Products API
+// Products API (Inventory Module)
+// ============================================
+
+export interface InventoryProduct {
+  productId: number;
+  productName: string;
+  qty?: number;
+  barcode: string;
+  minQty: number;
+  maxDiscount: number;
+  isTax: string;
+  groupId: number;
+  groupName?: string;
+  mainUnitName?: string;
+  mainUnitId: number;
+  saleUnitName?: string;
+  saleUnitId: number;
+  buyUnitName?: string;
+  buyUnitId: number;
+  hasExpiry: boolean;
+  warningExpiry: number;
+  shelfsName?: string;
+  productNameScientific?: string;
+  brandId: number;
+  brandName?: string;
+  status: boolean;
+  typeId: number;
+  createdUserId: number;
+  productImage?: string | null;
+}
+
+export interface CreateInventoryProductData {
+  productName: string;
+  barcode: string;
+  minQty: number;
+  maxDiscount: number;
+  isTax: string;
+  groupId: number;
+  mainUnitId: number;
+  saleUnitId: number;
+  buyUnitId: number;
+  hasExpiry: boolean;
+  warningExpiry: number;
+  shelfsName?: string;
+  productNameScientific?: string;
+  brandId: number;
+  status: boolean;
+  typeId: number;
+  createdUserId: number;
+  productImage?: string;
+}
+
+interface ProductListResponse {
+  success?: boolean;
+  message?: string;
+  data: InventoryProduct[];
+}
+
+interface ProductSingleResponse {
+  success?: boolean;
+  message?: string;
+  data: InventoryProduct;
+}
+
+export const inventoryProductsApi = {
+  /**
+   * جلب جميع المنتجات من API
+   * GET https://localhost:7209/api/Products
+   */
+  async getAll(): Promise<InventoryProduct[]> {
+    console.log('📡 جلب المنتجات من API: /Products');
+    try {
+      const response = await apiRequest<InventoryProduct[] | ProductListResponse>('/Products');
+
+      // التحقق من نوع الاستجابة
+      if (Array.isArray(response)) {
+        console.log('✅ استجابة API للمنتجات (مصفوفة):', response.length, 'عنصر');
+        return response;
+      }
+
+      // إذا كانت الاستجابة كائن مع success و data
+      if (response && typeof response === 'object' && 'data' in response) {
+        const listResponse = response as ProductListResponse;
+        console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
+
+        if (listResponse.success === false) {
+          const errorMsg = listResponse.message || 'فشل جلب المنتجات';
+          console.error('❌ API returned success=false:', errorMsg);
+          throw new Error(errorMsg);
+        }
+
+        if (!listResponse.data) {
+          console.warn('⚠️ API returned success=true but data is null/undefined');
+          return [];
+        }
+
+        console.log('✅ استجابة API للمنتجات (كائن):', listResponse.data.length, 'عنصر');
+        return listResponse.data;
+      }
+
+      console.warn('⚠️ استجابة API غير متوقعة:', response);
+      return [];
+    } catch (error: any) {
+      console.error('❌ خطأ في جلب المنتجات:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * جلب منتج محدد بالمعرف
+   * GET https://localhost:7209/api/Products/{id}
+   */
+  async getById(id: number): Promise<InventoryProduct> {
+    console.log(`📡 جلب المنتج من API: /Products/${id}`);
+    try {
+      const response = await apiRequest<InventoryProduct | ProductSingleResponse>(`/Products/${id}`);
+
+      if (response && typeof response === 'object' && 'data' in response) {
+        const singleResponse = response as ProductSingleResponse;
+        if (!singleResponse.success || !singleResponse.data) {
+          throw new Error(singleResponse.message || 'فشل جلب المنتج');
+        }
+        return singleResponse.data;
+      }
+
+      return response as InventoryProduct;
+    } catch (error: any) {
+      console.error('❌ خطأ في جلب المنتج:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * إنشاء منتج جديد عبر API
+   * POST https://localhost:7209/api/Products
+   */
+  async create(data: CreateInventoryProductData): Promise<InventoryProduct> {
+    const payload: any = {
+      productName: (data.productName?.trim() || '').toString(),
+      barcode: (data.barcode?.trim() || '').toString(),
+      minQty: data.minQty !== undefined ? Number(data.minQty) : 0,
+      maxDiscount: data.maxDiscount !== undefined ? Number(data.maxDiscount) : 0,
+      isTax: (data.isTax || 'غير خاضع للضريبة').toString(),
+      groupId: data.groupId !== undefined ? Number(data.groupId) : 0,
+      mainUnitId: data.mainUnitId !== undefined ? Number(data.mainUnitId) : 0,
+      saleUnitId: data.saleUnitId !== undefined ? Number(data.saleUnitId) : 0,
+      buyUnitId: data.buyUnitId !== undefined ? Number(data.buyUnitId) : 0,
+      hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
+      warningExpiry: data.warningExpiry !== undefined ? Number(data.warningExpiry) : 0,
+      shelfsName: (data.shelfsName?.trim() || '').toString(),
+      productNameScientific: (data.productNameScientific?.trim() || '').toString(),
+      brandId: data.brandId !== undefined ? Number(data.brandId) : 0,
+      status: data.status !== undefined ? Boolean(data.status) : true,
+      typeId: data.typeId !== undefined ? Number(data.typeId) : 0,
+      createdUserId: data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
+      productImage: data.productImage || null,
+    };
+
+    // التحقق من الحقول المطلوبة
+    if (!payload.productName || payload.productName.trim() === '') {
+      throw new Error('اسم المنتج مطلوب');
+    }
+
+    console.log('📤 Sending product create payload:', JSON.stringify(payload, null, 2));
+
+    try {
+      const response = await apiRequest<ProductSingleResponse>('/Products', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      if (response.success === false || !response.data) {
+        const errorMsg = response.message || 'فشل إنشاء المنتج';
+        console.error('❌ Product create failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Product created successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Product create error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * تحديث منتج موجود عبر API
+   * PUT https://localhost:7209/api/Products/{id}
+   */
+  async update(id: number, data: CreateInventoryProductData): Promise<InventoryProduct> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف المنتج مطلوب للتحديث');
+    }
+
+    const payload: any = {
+      productName: (data.productName?.trim() || '').toString(),
+      barcode: (data.barcode?.trim() || '').toString(),
+      minQty: data.minQty !== undefined ? Number(data.minQty) : 0,
+      maxDiscount: data.maxDiscount !== undefined ? Number(data.maxDiscount) : 0,
+      isTax: (data.isTax || 'غير خاضع للضريبة').toString(),
+      groupId: data.groupId !== undefined ? Number(data.groupId) : 0,
+      mainUnitId: data.mainUnitId !== undefined ? Number(data.mainUnitId) : 0,
+      saleUnitId: data.saleUnitId !== undefined ? Number(data.saleUnitId) : 0,
+      buyUnitId: data.buyUnitId !== undefined ? Number(data.buyUnitId) : 0,
+      hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
+      warningExpiry: data.warningExpiry !== undefined ? Number(data.warningExpiry) : 0,
+      shelfsName: (data.shelfsName?.trim() || '').toString(),
+      productNameScientific: (data.productNameScientific?.trim() || '').toString(),
+      brandId: data.brandId !== undefined ? Number(data.brandId) : 0,
+      status: data.status !== undefined ? Boolean(data.status) : true,
+      typeId: data.typeId !== undefined ? Number(data.typeId) : 0,
+      createdUserId: data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
+      productImage: data.productImage || null,
+    };
+
+    if (!payload.productName || payload.productName.trim() === '') {
+      throw new Error('اسم المنتج مطلوب');
+    }
+
+    console.log(`📝 Updating product with ID ${id}:`, JSON.stringify(payload, null, 2));
+
+    try {
+      const response = await apiRequest<ProductSingleResponse>(`/Products/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      if (response.success === false || !response.data) {
+        const errorMsg = response.message || 'فشل تحديث المنتج';
+        console.error('❌ Product update failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Product updated successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Product update error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * حذف منتج عبر API
+   * DELETE https://localhost:7209/api/Products/{id}
+   */
+  async delete(id: number): Promise<void> {
+    if (id === undefined || id === null) {
+      throw new Error('معرف المنتج مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting product with ID:', id);
+
+    const response = await apiRequest<{ success: boolean; message: string }>(`/Products/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (response.success === false) {
+      const errorMsg = response.message || 'فشل حذف المنتج';
+      console.error('❌ Product delete failed:', errorMsg, response);
+      throw new Error(errorMsg);
+    }
+
+    console.log('✅ Product deleted successfully');
+  },
+};
+
+// ============================================
+// Legacy Products API (for backward compatibility)
 // ============================================
 
 export interface Product {
@@ -740,6 +1015,226 @@ export const currenciesApi = {
     }
 
     console.log('✅ Currency deleted successfully');
+  },
+};
+
+// ============================================
+// Brands API
+// ============================================
+
+export interface Brand {
+  brandId: number;
+  brandArName: string;
+  brandEnName: string;
+  details: string;
+  companyId: number;
+  status: boolean;
+  userId: number;
+  factoryInsertId: number;
+  createdAt: string;
+}
+
+export interface CreateBrandData {
+  brandArName: string;
+  brandEnName: string;
+  details?: string;
+  companyId: number;
+  status: boolean;
+  userId: number;
+  factoryInsertId?: number;
+}
+
+interface BrandListResponse {
+  success: boolean;
+  message: string;
+  data: Brand[];
+}
+
+interface BrandCreateResponse {
+  success: boolean;
+  message: string;
+  data: Brand;
+}
+
+interface BrandUpdateResponse {
+  success: boolean;
+  message: string;
+  data: Brand;
+}
+
+export const brandsApi = {
+  /**
+   * جلب جميع البراندات من API
+   * GET https://localhost:7209/api/Brands
+   */
+  async getAll(): Promise<Brand[]> {
+    console.log('📡 جلب البراندات من API: /Brands');
+    try {
+      const response = await apiRequest<Brand[] | BrandListResponse>('/Brands');
+
+      // التحقق من نوع الاستجابة
+      if (Array.isArray(response)) {
+        console.log('✅ استجابة API للبراندات (مصفوفة):', response.length, 'عنصر');
+        return response;
+      }
+
+      // إذا كانت الاستجابة كائن مع success و data
+      if (response && typeof response === 'object' && 'data' in response) {
+        const listResponse = response as BrandListResponse;
+        console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
+
+        if (!listResponse.success) {
+          const errorMsg = listResponse.message || 'فشل جلب البراندات';
+          console.error('❌ API returned success=false:', errorMsg);
+          throw new Error(errorMsg);
+        }
+
+        if (!listResponse.data) {
+          console.warn('⚠️ API returned success=true but data is null/undefined');
+          return [];
+        }
+
+        console.log('✅ استجابة API للبراندات (كائن):', listResponse.data.length, 'عنصر');
+        return listResponse.data;
+      }
+
+      console.warn('⚠️ استجابة API غير متوقعة:', response);
+      return [];
+    } catch (error: any) {
+      console.error('❌ خطأ في جلب البراندات:', error);
+      throw error;
+    }
+  },
+
+  /**
+   * إنشاء براند جديد عبر API
+   * POST https://localhost:7209/api/Brands
+   */
+  async create(data: CreateBrandData): Promise<Brand> {
+    const payload: any = {
+      brandArName: (data.brandArName?.trim() || '').toString(),
+      brandEnName: (data.brandEnName?.trim() || '').toString(),
+      details: (data.details?.trim() || '').toString(),
+      companyId: data.companyId !== undefined && data.companyId !== null ? Number(data.companyId) : 0,
+      status: data.status !== undefined ? Boolean(data.status) : true,
+      userId: data.userId !== undefined && data.userId !== null ? Number(data.userId) : 0,
+      factoryInsertId: data.factoryInsertId !== undefined && data.factoryInsertId !== null ? Number(data.factoryInsertId) : 0,
+    };
+
+    // التحقق من الحقول المطلوبة
+    if (!payload.brandArName || payload.brandArName.trim() === '') {
+      throw new Error('اسم البراند بالعربية مطلوب');
+    }
+    if (!payload.brandEnName || payload.brandEnName.trim() === '') {
+      throw new Error('اسم البراند بالإنجليزية مطلوب');
+    }
+
+    console.log('📤 Sending brand create payload:', JSON.stringify(payload, null, 2));
+
+    try {
+      const response = await apiRequest<BrandCreateResponse>('/Brands', {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.success || !response.data) {
+        const errorMsg = response.message || 'فشل إنشاء البراند';
+        console.error('❌ Brand create failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Brand created successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Brand create error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * تحديث براند موجود عبر API
+   * PUT https://localhost:7209/api/Brands/{id}
+   */
+  async update(id: number, data: CreateBrandData): Promise<Brand> {
+    // التحقق من أن ID موجود
+    if (id === undefined || id === null) {
+      throw new Error('معرف البراند مطلوب للتحديث');
+    }
+
+    const payload: any = {
+      brandArName: (data.brandArName?.trim() || '').toString(),
+      brandEnName: (data.brandEnName?.trim() || '').toString(),
+      details: (data.details?.trim() || '').toString(),
+      companyId: data.companyId !== undefined && data.companyId !== null ? Number(data.companyId) : 0,
+      status: data.status !== undefined ? Boolean(data.status) : true,
+      userId: data.userId !== undefined && data.userId !== null ? Number(data.userId) : 0,
+      factoryInsertId: data.factoryInsertId !== undefined && data.factoryInsertId !== null ? Number(data.factoryInsertId) : 0,
+    };
+
+    // التحقق من الحقول المطلوبة
+    if (!payload.brandArName || payload.brandArName.trim() === '') {
+      throw new Error('اسم البراند بالعربية مطلوب');
+    }
+    if (!payload.brandEnName || payload.brandEnName.trim() === '') {
+      throw new Error('اسم البراند بالإنجليزية مطلوب');
+    }
+
+    // لا نرسل id في الـ body لأنه موجود في URL
+    delete payload.brandId;
+
+    console.log(`📝 Updating brand with ID ${id}:`, JSON.stringify(payload, null, 2));
+
+    try {
+      const response = await apiRequest<BrandUpdateResponse>(`/Brands/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.success || !response.data) {
+        const errorMsg = response.message || 'فشل تحديث البراند';
+        console.error('❌ Brand update failed:', errorMsg, response);
+        throw new Error(errorMsg);
+      }
+
+      console.log('✅ Brand updated successfully:', response.data);
+      return response.data;
+    } catch (error: any) {
+      console.error('❌ Brand update error details:', {
+        error,
+        payload,
+        message: error?.message,
+      });
+      throw error;
+    }
+  },
+
+  /**
+   * حذف براند عبر API
+   * DELETE https://localhost:7209/api/Brands/{id}
+   */
+  async delete(id: number): Promise<void> {
+    // التحقق من أن ID موجود
+    if (id === undefined || id === null) {
+      throw new Error('معرف البراند مطلوب للحذف');
+    }
+
+    console.log('🗑️ Deleting brand with ID:', id);
+
+    const response = await apiRequest<{ success: boolean; message: string }>(`/Brands/${id}`, {
+      method: 'DELETE',
+    });
+
+    if (!response.success) {
+      const errorMsg = response.message || 'فشل حذف البراند';
+      console.error('❌ Brand delete failed:', errorMsg, response);
+      throw new Error(errorMsg);
+    }
+
+    console.log('✅ Brand deleted successfully');
   },
 };
 
