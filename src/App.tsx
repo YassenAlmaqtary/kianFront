@@ -582,18 +582,20 @@ function MainApp() {
         { id: 'receipt-vouchers', icon: Receipt, nameAr: 'سندات القبض', nameEn: 'Receipt Vouchers' },
         { id: 'general-ledger', icon: FileText, nameAr: 'دفتر الأستاذ العام', nameEn: 'General Ledger' },
         { id: 'trial-balance', icon: FileBarChart, nameAr: 'ميزان المراجعة', nameEn: 'Trial Balance' },
-        { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
-        { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
-        { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
+        // { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
+        // { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
         { id: 'banks', icon: Building2, nameAr: 'إدارة البنوك', nameEn: 'Bank Management' },
-        { id: 'cash', icon: Wallet, nameAr: 'الخزينة', nameEn: 'Cash Management' },
-        { id: 'budget', icon: Target, nameAr: 'الميزانية', nameEn: 'Budget' },
-        { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
+      
         { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
         { id: 'tax-setups', icon: Receipt, nameAr: 'الضرائب', nameEn: 'Tax Setups' },
         { id: 'currencies', icon: Globe, nameAr: 'العملات', nameEn: 'Currencies' },
         { id: 'checkbooks', icon: BookOpen, nameAr: 'دفاتر الشيكات', nameEn: 'Checkbooks' },
         { id: 'issued-checks', icon: CheckSquare, nameAr: 'الشيكات الصادرة', nameEn: 'Issued Checks' },
+        { id: 'cash', icon: Wallet, nameAr: 'الخزينة', nameEn: 'Cash Management' },
+        { id: 'budget', icon: Target, nameAr: 'الميزانية', nameEn: 'Budget' },
+        { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
+        { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
+
       ]
     },
     {

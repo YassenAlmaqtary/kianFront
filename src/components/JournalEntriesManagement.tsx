@@ -79,10 +79,10 @@ export const JournalEntriesManagement: React.FC<JournalEntriesManagementProps> =
     };
 
     const handlePost = async (id: number) => {
-        if (window.confirm(isRTL ? 'هل أنت متأكد من ترحيل هذا القيد؟ لا يمكن تعديله بعد الترحيل.' : 'Are you sure you want to post this entry? It cannot be edited after posting.')) {
+        if (window.confirm(isRTL ? 'لا يمكنك الترحيل من هذه الشاشة' : 'You cannot migrate from this screen.')) {
             try {
-                await journalEntriesApi.post(id, 'Current User');
-                fetchEntries();
+                // await journalEntriesApi.post(id, 'Current User');
+                // fetchEntries();
             } catch (error) {
                 console.error('Error posting entry:', error);
             }
