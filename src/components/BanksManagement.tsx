@@ -50,19 +50,59 @@ const BanksManagement: React.FC<BanksManagementProps> = ({ language, isDarkMode,
         e.preventDefault();
         setLoading(true);
         try {
+            // تحقق من البيانات المطلوبة
+            if (!formData.bankName || formData.bankName.trim() === '') {
+                alert(language === 'ar' ? 'اسم البنك مطلوب' : 'Bank name is required');
+                setLoading(false);
+                return;
+            }
+
+            // الحصول على معرف المستخدم الحالي من localStorage
+            const userDataStr = localStorage.getItem('user_data');
+            let userId = 1; // قيمة افتراضية
+            if (userDataStr) {
+                try {
+                    const userData = JSON.parse(userDataStr);
+                    userId = userData.userId || userData.id || 1;
+                } catch {
+                    console.warn('Could not parse user data from localStorage');
+                }
+            }
+
+            // تجهيز البيانات للإرسال
+            const dataToSend = {
+                ...formData,
+                // تنظيف حقل الموقع - إرسال undefined إذا كان فارغاً أو غير صالح
+                website: formData.website && formData.website.trim() !== ''
+                    ? (formData.website.startsWith('http') ? formData.website : `https://${formData.website}`)
+                    : undefined,
+                // إضافة الحقول المطلوبة من الـ Backend
+                createdBy: userId,
+            };
+
+            console.log('📤 Sending bank data:', dataToSend);
+
             if (editingBank) {
-                await banksApi.update(editingBank.bankID, formData);
+                // إضافة الحقول المطلوبة للتعديل
+                const updateData = {
+                    ...dataToSend,
+                    bankID: editingBank.bankID,
+                    modifiedBy: userId,
+                };
+                await banksApi.update(editingBank.bankID, updateData);
                 toast.updateSuccess(language === 'ar' ? 'البنك' : 'Bank');
             } else {
-                await banksApi.create(formData);
+                await banksApi.create(dataToSend);
                 toast.addSuccess(language === 'ar' ? 'البنك' : 'Bank');
             }
             await loadBanks();
             handleCloseForm();
             alert(language === 'ar' ? 'تم الحفظ بنجاح' : 'Saved successfully');
-        } catch (error) {
+        } catch (error: any) {
             console.error('Error saving bank:', error);
-            alert(language === 'ar' ? 'خطأ في الحفظ' : 'Error saving');
+            // عرض رسالة الخطأ التفصيلية
+            const errorMessage = error?.message || (language === 'ar' ? 'خطأ في الحفظ' : 'Error saving');
+            alert(`${language === 'ar' ? 'خطأ في الحفظ' : 'Error saving'}: ${errorMessage}`);
         } finally {
             setLoading(false);
         }
@@ -367,9 +407,10 @@ const BanksManagement: React.FC<BanksManagementProps> = ({ language, isDarkMode,
                                             {language === 'ar' ? 'الموقع الإلكتروني' : 'Website'}
                                         </label>
                                         <input
-                                            type="url"
+                                            type="text"
                                             value={formData.website}
                                             onChange={(e) => setFormData({ ...formData, website: e.target.value })}
+                                            placeholder={language === 'ar' ? 'مثال: www.bank.com' : 'e.g. www.bank.com'}
                                             className="w-full border rounded p-2"
                                         />
                                     </div>
