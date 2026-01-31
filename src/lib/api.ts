@@ -3421,6 +3421,43 @@ export const journalEntriesApi = {
       headers: { 'Content-Type': 'application/json' }
     });
   },
+
+  /**
+   * Unpost a journal entry (return to draft)
+   */
+  async unpost(id: number): Promise<JournalEntryHeader> {
+    return apiRequest<JournalEntryHeader>(`/JournalEntries/${id}/unpost`, {
+      method: 'POST',
+    });
+  },
+
+  /**
+   * Bulk post multiple journal entries
+   */
+  async bulkPost(entryIds: number[]): Promise<{
+    totalRequested: number;
+    successCount: number;
+    failedCount: number;
+    results: { entryId: number; success: boolean; message?: string }[];
+  }> {
+    return apiRequest(`/JournalEntries/post-bulk`, {
+      method: 'POST',
+      body: JSON.stringify({ entryIds }),
+    });
+  },
+
+  /**
+   * Get unposted entries with filters
+   */
+  async getUnpostedWithFilter(fromDate?: string, toDate?: string, branchId?: number): Promise<JournalEntryHeader[]> {
+    let url = '/JournalEntries/unposted?';
+    const params: string[] = [];
+    if (fromDate) params.push(`fromDate=${fromDate}`);
+    if (toDate) params.push(`toDate=${toDate}`);
+    if (branchId) params.push(`branchId=${branchId}`);
+    return apiRequest<JournalEntryHeader[]>(url + params.join('&'));
+  },
+
   async getNextNumber(): Promise<number> {
     return apiRequest<number>('/JournalEntries/next-number');
   },
@@ -3505,19 +3542,19 @@ export const paymentTypesApi = {
     try {
       const response = await apiRequest<ApiResponse<PaymentType[]> | PaymentTypeListResponse>('/PaymentTypes');
       console.log('PaymentTypes API Response:', response);
-      
+
       // Handle different response formats
       if (response && 'data' in response) {
         if (Array.isArray(response.data)) {
           return response.data;
         }
       }
-      
+
       // Fallback: if response is directly an array
       if (Array.isArray(response)) {
         return response;
       }
-      
+
       return [];
     } catch (error) {
       console.error('Error fetching payment types:', error);
@@ -3538,7 +3575,7 @@ export const paymentTypesApi = {
       method: 'POST',
       body: JSON.stringify(data),
     });
-    
+
     if (response && 'data' in response) {
       return response.data;
     }
@@ -3550,7 +3587,7 @@ export const paymentTypesApi = {
       method: 'PUT',
       body: JSON.stringify(data),
     });
-    
+
     if (response && 'data' in response) {
       return response.data;
     }
@@ -3655,7 +3692,7 @@ export const paymentVouchersApi = {
       // إذا كانت الاستجابة كائن مع success و data
       if (response && typeof response === 'object' && 'data' in response) {
         const listResponse = response as { success: boolean; data: PaymentVoucher[]; message?: string };
-        
+
         if (!listResponse.success) {
           const errorMsg = listResponse.message || 'فشل جلب سندات الصرف';
           throw new Error(errorMsg);
@@ -4227,23 +4264,140 @@ export interface Bank {
 export interface BankAccount {
   bankAccountID: number;
   bankID: number;
+  bankName?: string;
   branchID: number;
-  currencyID: number;
-  gl_AccountID: number;  // Maps to decimal in backend but JS uses number
   accountName: string;
   accountNumber: string;
   iban?: string;
   accountType: number;
   accountStatus: number;
+  gl_AccountID: number;
+  currencyID: number;
+  currencyName?: string;
+  allowMultiCurrency: boolean;
+  exchangeRatePolicy?: number;
+  defaultCostCenter?: number;
+  exchangeDiffAccountID?: number;
   openingBalance: number;
+  openingBalanceDate: string; // ISO Date
+  openingBalanceVoucher?: string;
+  supportsChecks: boolean;
+  supportsTransfers: boolean;
+  supportsReconciliation: boolean;
+  isHidden: boolean;
+  notes?: string;
+  lastReconciliationDate?: string;
   currentBalance: number;
   availableBalance: number;
   hasTransactions: boolean;
+  createdBy: number;
   createdDate: string;
-  createdBy?: number;
-  modifiedDate?: string;
   modifiedBy?: number;
+  modifiedDate?: string;
+  swiftCode?: string;
+  requireCheckApproval: boolean;
 }
+
+export interface CreateBankAccountData {
+  bankID: number;
+  branchID: number;
+  accountName: string;
+  accountNumber: string;
+  iban?: string;
+  accountType: number;
+  accountStatus: number;
+  gl_AccountID: number;
+  currencyID: number;
+  allowMultiCurrency?: boolean;
+  exchangeRatePolicy?: number;
+  defaultCostCenter?: number;
+  exchangeDiffAccountID?: number;
+  openingBalance?: number;
+  openingBalanceDate: string;
+  openingBalanceVoucher?: string;
+  supportsChecks?: boolean;
+  supportsTransfers?: boolean;
+  supportsReconciliation?: boolean;
+  isHidden?: boolean;
+  notes?: string;
+  createdBy: number;
+  swiftCode?: string;
+  requireCheckApproval?: boolean;
+}
+
+export interface UpdateBankAccountData {
+  bankAccountID: number;
+  bankID: number;
+  branchID: number;
+  accountName: string;
+  accountNumber: string;
+  iban?: string;
+  accountType: number;
+  accountStatus: number;
+  gl_AccountID: number;
+  currencyID: number;
+  allowMultiCurrency?: boolean;
+  exchangeRatePolicy?: number;
+  defaultCostCenter?: number;
+  exchangeDiffAccountID?: number;
+  openingBalance?: number;
+  openingBalanceDate: string;
+  openingBalanceVoucher?: string;
+  supportsChecks?: boolean;
+  supportsTransfers?: boolean;
+  supportsReconciliation?: boolean;
+  isHidden?: boolean;
+  notes?: string;
+  modifiedBy: number;
+  swiftCode?: string;
+  requireCheckApproval?: boolean;
+}
+
+export const bankAccountsApi = {
+  async getAll(bankId?: number): Promise<BankAccount[]> {
+    const query = bankId ? `?bankId=${bankId}` : '';
+    const response = await apiRequest<ApiResponse<BankAccount[]>>(`/BankAccounts${query}`);
+    return response.data || [];
+  },
+
+  async getById(id: number): Promise<BankAccount> {
+    const response = await apiRequest<ApiResponse<BankAccount>>(`/BankAccounts/${id}`);
+    return response.data;
+  },
+
+  async create(data: CreateBankAccountData): Promise<BankAccount> {
+    const response = await apiRequest<ApiResponse<BankAccount>>('/BankAccounts', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+    return response.data;
+  },
+
+  async update(id: number, data: UpdateBankAccountData): Promise<BankAccount> {
+    const response = await apiRequest<ApiResponse<BankAccount>>(`/BankAccounts/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+    return response.data;
+  },
+
+  async delete(id: number): Promise<void> {
+    const response = await apiRequest<ApiResponse<void>>(`/BankAccounts/${id}`, {
+      method: 'DELETE',
+    });
+    if (!response.success) {
+      throw new Error(response.message || 'فشل الحذف');
+    }
+  },
+
+  async toggleStatus(id: number): Promise<{ message: string }> {
+    const response = await apiRequest<ApiResponse<null>>(`/BankAccounts/${id}/toggle-status`, {
+      method: 'POST',
+    });
+    return { message: response.message };
+  },
+};
+
 
 export const banksApi = {
   async getAll(): Promise<Bank[]> {
@@ -4337,7 +4491,7 @@ export const checkBooksApi = {
   },
 
   async getByBankAccount(bankAccountId: number): Promise<CheckBook[]> {
-    const response = await apiRequest<ApiResponse<CheckBook[]>>(`/CheckBooks/by-account/${bankAccountId}`);
+    const response = await apiRequest<ApiResponse<CheckBook[]>>(`/CheckBooks/bank-account/${bankAccountId}`);
     return response.data || [];
   },
 
@@ -4585,30 +4739,30 @@ export const productGroupsApi = {
     console.log('📡 جلب مجموعات المنتجات من API: /ProductsGroups');
     try {
       const response = await apiRequest<ProductGroup[] | ProductGroupListResponse>('/ProductsGroups');
-      
+
       if (Array.isArray(response)) {
         console.log('✅ استجابة API لمجموعات المنتجات (مصفوفة):', response.length, 'عنصر');
         return response;
       }
-      
+
       if (response && typeof response === 'object' && 'data' in response) {
         const listResponse = response as ProductGroupListResponse;
         console.log('📦 استجابة API (كائن):', { success: listResponse.success, message: listResponse.message, dataLength: listResponse.data?.length });
-        
+
         if (!listResponse.success) {
           const errorMsg = listResponse.message || 'فشل جلب مجموعات المنتجات';
           console.error('❌ API returned success=false:', errorMsg);
           throw new Error(errorMsg);
         }
-        
+
         if (!listResponse.data) {
           console.warn('⚠️ API returned success=true but data is null/undefined');
           return [];
         }
-        
+
         return listResponse.data;
       }
-      
+
       console.warn('⚠️ استجابة غير متوقعة من API:', response);
       return [];
     } catch (error) {
@@ -4623,7 +4777,7 @@ export const productGroupsApi = {
    */
   async getById(id: number): Promise<ProductGroup> {
     const response = await apiRequest<ProductGroup | ProductGroupSingleResponse>(`/ProductsGroups/${id}`);
-    
+
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       const singleResponse = response as ProductGroupSingleResponse;
       if (!singleResponse.success) {
@@ -4631,7 +4785,7 @@ export const productGroupsApi = {
       }
       return singleResponse.data;
     }
-    
+
     return response as ProductGroup;
   },
 
@@ -4649,7 +4803,7 @@ export const productGroupsApi = {
         arrayShow: data.arrayShow || 0,
       }),
     });
-    
+
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       const singleResponse = response as ProductGroupSingleResponse;
       if (!singleResponse.success) {
@@ -4657,7 +4811,7 @@ export const productGroupsApi = {
       }
       return singleResponse.data;
     }
-    
+
     return response as ProductGroup;
   },
 
@@ -4676,7 +4830,7 @@ export const productGroupsApi = {
         arrayShow: data.arrayShow || 0,
       }),
     });
-    
+
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       const singleResponse = response as ProductGroupSingleResponse;
       if (!singleResponse.success) {
@@ -4684,7 +4838,7 @@ export const productGroupsApi = {
       }
       return singleResponse.data;
     }
-    
+
     return response as ProductGroup;
   },
 

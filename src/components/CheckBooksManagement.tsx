@@ -3,7 +3,7 @@ import {
     BookOpen, Plus, Edit2, Trash2, RefreshCw, X, Search,
     Power, Check, AlertCircle, Calendar, AlertTriangle
 } from 'lucide-react';
-import { checkBooksApi, CheckBook, BankAccount, banksApi } from '../lib/api';
+import { checkBooksApi, CheckBook, BankAccount, bankAccountsApi } from '../lib/api';
 import { toast } from './Toast';
 
 interface CheckBooksManagementProps {
@@ -37,9 +37,9 @@ const CheckBooksManagement: React.FC<CheckBooksManagementProps> = ({ language, i
     const loadData = async () => {
         setLoading(true);
         try {
-            const [checkBooksData, banksData] = await Promise.all([
+            const [checkBooksData, accountsData] = await Promise.all([
                 checkBooksApi.getAll(),
-                banksApi.getAll()
+                bankAccountsApi.getAll()
             ]);
 
             // Calculate remaining checks
@@ -50,9 +50,8 @@ const CheckBooksManagement: React.FC<CheckBooksManagementProps> = ({ language, i
 
             setCheckBooks(processedCheckBooks);
 
-            // TODO: Filter bank accounts with SupportsChecks = true when that's available
-            // For now, using all banks
-            setBankAccounts([]);
+            // Filter bank accounts that support checks
+            setBankAccounts(accountsData.filter(acc => acc.supportsChecks));
         } catch (error) {
             console.error('Error loading data:', error);
             alert(language === 'ar' ? 'خطأ في تحميل البيانات' : 'Error loading data');

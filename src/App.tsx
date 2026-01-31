@@ -50,8 +50,12 @@ import { OpeningBalancesManagement } from './components/OpeningBalancesManagemen
 import GeneralLedgerReport from './components/GeneralLedgerReport';
 import TrialBalanceReport from './components/TrialBalanceReport';
 import BanksManagement from './components/BanksManagement';
+import BankAccountsManagement from './components/BankAccountsManagement';
 import CheckBooksManagement from './components/CheckBooksManagement';
 import IssuedChecksManagement from './components/IssuedChecksManagement';
+import { PostJournalsManagement } from './components/PostJournalsManagement';
+import { UnpostJournalsManagement } from './components/UnpostJournalsManagement';
+import { ReverseEntryManagement } from './components/ReverseEntryManagement';
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -148,8 +152,12 @@ function MainApp() {
   const [showTrialBalanceReport, setShowTrialBalanceReport] = useState(false);
   const [showOpeningBalancesManagement, setShowOpeningBalancesManagement] = useState(false);
   const [showBanksManagement, setShowBanksManagement] = useState(false);
+  const [showBankAccountsManagement, setShowBankAccountsManagement] = useState(false);
   const [showCheckBooksManagement, setShowCheckBooksManagement] = useState(false);
   const [showIssuedChecksManagement, setShowIssuedChecksManagement] = useState(false);
+  const [showPostJournalsManagement, setShowPostJournalsManagement] = useState(false);
+  const [showUnpostJournalsManagement, setShowUnpostJournalsManagement] = useState(false);
+  const [showReverseEntryManagement, setShowReverseEntryManagement] = useState(false);
 
   const getSubMenuActions = (subItemId: string) => {
     const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
@@ -470,7 +478,15 @@ function MainApp() {
         { id: 'exp-other', icon: MoreHorizontal, nameAr: 'أخرى', nameEn: 'Other' },
         { id: 'exp-reports', icon: BarChart3, nameAr: 'تقارير المصروفات', nameEn: 'Expense Reports' },
       ],
+      'journals': [
+        { id: 'jr-manage', icon: Calculator, nameAr: 'إدارة القيود', nameEn: 'Manage Journals' },
+        { id: 'jr-post', icon: CheckCircle, nameAr: 'ترحيل القيود', nameEn: 'Post Journals' },
+        { id: 'jr-unpost', icon: RotateCcw, nameAr: 'إلغاء الترحيل', nameEn: 'Unpost Journals' },
+        { id: 'jr-reverse', icon: ArrowRightLeft, nameAr: 'عكس قيد', nameEn: 'Reverse Entry' },
+        { id: 'jr-reports', icon: BarChart3, nameAr: 'تقارير القيود', nameEn: 'Journal Reports' },
+      ],
       'banks': [
+        { id: 'bank-definitions', icon: Building2, nameAr: 'تعريف البنوك', nameEn: 'Banks Definitions' },
         { id: 'bank-new', icon: Plus, nameAr: 'حساب بنكي جديد', nameEn: 'New Bank Account' },
         { id: 'bank-accounts', icon: Building2, nameAr: 'الحسابات البنكية', nameEn: 'Bank Accounts' },
         { id: 'bank-deposits', icon: ArrowUp, nameAr: 'الإيداعات', nameEn: 'Deposits' },
@@ -585,7 +601,7 @@ function MainApp() {
         // { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
         // { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
         { id: 'banks', icon: Building2, nameAr: 'إدارة البنوك', nameEn: 'Bank Management' },
-      
+
         { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
         { id: 'tax-setups', icon: Receipt, nameAr: 'الضرائب', nameEn: 'Tax Setups' },
         { id: 'currencies', icon: Globe, nameAr: 'العملات', nameEn: 'Currencies' },
@@ -1096,10 +1112,10 @@ function MainApp() {
                         }
 
                         // فتح modal مباشرة لإدارة البنوك
-                        if (subItem.id === 'banks') {
-                          setShowBanksManagement(true);
-                          return;
-                        }
+                        // if (subItem.id === 'banks') {
+                        //   setShowBanksManagement(true);
+                        //   return;
+                        // }
 
                         // فتح modal مباشرة للفترات المالية
                         if (subItem.id === 'accounting-periods') {
@@ -1164,7 +1180,8 @@ function MainApp() {
                           } else if (subItem.id === 'trial-balance') {
                             setShowTrialBalanceReport(true);
                           } else if (subItem.id === 'banks') {
-                            setShowBanksManagement(true);
+                            // تم تعطيل هذا لتفعيل القائمة الفرعية
+                            // setShowBanksManagement(true);
                           } else if (subItem.id === 'checkbooks') {
                             setShowCheckBooksManagement(true);
                           } else if (subItem.id === 'issued-checks') {
@@ -1270,6 +1287,28 @@ function MainApp() {
                             // فتح modal إدارة مراكز التكلفة عند الضغط على "مراكز التكلفة" أو أي زر من أزرار cost-centers
                             if (activeSubMenuItem === 'cost-centers' || action.id === 'cc-new') {
                               setShowCostCentersManagement(true);
+                            }
+
+                            // فتح واجهات إدارة البنوك
+                            if (action.id === 'bank-definitions') {
+                              setShowBanksManagement(true);
+                            }
+                            if (action.id === 'bank-accounts' || action.id === 'bank-new') {
+                              setShowBankAccountsManagement(true);
+                            }
+
+                            // تفعيل قائمة القيود اليومية
+                            if (action.id === 'jr-manage') {
+                              setShowJournalEntriesManagement(true);
+                            }
+                            if (action.id === 'jr-post') {
+                              setShowPostJournalsManagement(true);
+                            }
+                            if (action.id === 'jr-unpost') {
+                              setShowUnpostJournalsManagement(true);
+                            }
+                            if (action.id === 'jr-reverse') {
+                              setShowReverseEntryManagement(true);
                             }
                           }}
                           className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${isDarkMode
@@ -1678,6 +1717,30 @@ function MainApp() {
         />
       )}
 
+      {showPostJournalsManagement && (
+        <PostJournalsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowPostJournalsManagement(false)}
+        />
+      )}
+
+      {showUnpostJournalsManagement && (
+        <UnpostJournalsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowUnpostJournalsManagement(false)}
+        />
+      )}
+
+      {showReverseEntryManagement && (
+        <ReverseEntryManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowReverseEntryManagement(false)}
+        />
+      )}
+
       {showPaymentMethods && (
         <div
           className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
@@ -1967,6 +2030,14 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowBanksManagement(false)}
+        />
+      )}
+
+      {showBankAccountsManagement && (
+        <BankAccountsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowBankAccountsManagement(false)}
         />
       )}
 
