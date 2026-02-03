@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Login } from './components/Login';
 import { AdvancedDashboard } from './components/AdvancedDashboard';
 import { InvoiceForm } from './components/InvoiceForm';
@@ -26,7 +27,6 @@ import { SmartNotifications } from './components/SmartNotifications';
 import { LoyaltyProgram } from './components/LoyaltyProgram';
 import { ToastContainer } from './components/Toast';
 import { CommandPalette } from './components/CommandPalette';
-import SuperAdminDashboard from './components/SuperAdminDashboard';
 import { CurrencyManagement } from './components/CurrencyManagement';
 import { PaymentMethodsManagement } from './components/PaymentMethodsManagement';
 import { BranchesManagement } from './components/BranchesManagement';
@@ -47,11 +47,22 @@ import { JournalEntriesManagement } from './components/JournalEntriesManagement'
 import { PaymentVouchersManagement } from './components/PaymentVouchersManagement';
 import { ReceiptVouchersManagement } from './components/ReceiptVouchersManagement';
 import { OpeningBalancesManagement } from './components/OpeningBalancesManagement';
-import GeneralLedgerReport from './components/GeneralLedgerReport';
-import TrialBalanceReport from './components/TrialBalanceReport';
 import BanksManagement from './components/BanksManagement';
 import CheckBooksManagement from './components/CheckBooksManagement';
 import IssuedChecksManagement from './components/IssuedChecksManagement';
+import { MainLayout } from './layout/MainLayout';
+import type { SubMenuItem } from './layout/types';
+import { useAppModals } from './hooks/useAppModals';
+
+const SuperAdminDashboard = lazy(() => import('./components/SuperAdminDashboard'));
+const GeneralLedgerReport = lazy(() => import('./components/GeneralLedgerReport'));
+const TrialBalanceReport = lazy(() => import('./components/TrialBalanceReport'));
+
+const LazyFallback = () => (
+  <div className="min-h-[200px] flex items-center justify-center">
+    <div className="animate-spin rounded-full h-10 w-10 border-2 border-blue-500 border-t-transparent" />
+  </div>
+);
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -75,8 +86,11 @@ function MainApp() {
 
   useEffect(() => {
     const checkSuperAdmin = async () => {
-      if (user) {
-        console.log('Checking super admin for user:', user.id, user.email);
+      if (!user?.id) {
+        setIsSuperAdmin(false);
+        return;
+      }
+      try {
         const { data, error } = await supabase
           .from('super_admins')
           .select('*')
@@ -84,15 +98,12 @@ function MainApp() {
           .eq('is_active', true)
           .maybeSingle();
 
-        console.log('Super admin check result:', { data, error });
-
-        if (data && !error) {
-          console.log('✅ User is Super Admin!');
-          setIsSuperAdmin(true);
-        } else {
-          console.log('❌ User is NOT Super Admin');
-          setIsSuperAdmin(false);
+        setIsSuperAdmin(Boolean(data && !error));
+        if (import.meta.env?.DEV && data && !error) {
+          console.debug('Super admin check: user is Super Admin');
         }
+      } catch {
+        setIsSuperAdmin(false);
       }
     };
     checkSuperAdmin();
@@ -102,54 +113,57 @@ function MainApp() {
   const [activeSubMenuItem, setActiveSubMenuItem] = useState<string>('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [showInvoiceForm, setShowInvoiceForm] = useState(false);
+  const modals = useAppModals();
+  const {
+    showInvoiceForm, setShowInvoiceForm,
+    showInvoiceSuccess, setShowInvoiceSuccess,
+    showInvoiceViewer, setShowInvoiceViewer,
+    showManagementHub, setShowManagementHub,
+    showUniversalManagement, setShowUniversalManagement,
+    showReport, setShowReport,
+    showSearch, setShowSearch,
+    showFullScreenPOS, setShowFullScreenPOS,
+    showNotifications, setShowNotifications,
+    showAuditLogs, setShowAuditLogs,
+    showChat, setShowChat,
+    showChartOfAccounts, setShowChartOfAccounts,
+    showCurrencyManagement, setShowCurrencyManagement,
+    showCurrenciesManagement, setShowCurrenciesManagement,
+    showBrandsManagement, setShowBrandsManagement,
+    showPaymentMethods, setShowPaymentMethods,
+    showBranchesManagement, setShowBranchesManagement,
+    showCompaniesManagement, setShowCompaniesManagement,
+    showUnitsManagement, setShowUnitsManagement,
+    showUsersManagement, setShowUsersManagement,
+    showStoresManagement, setShowStoresManagement,
+    showProductGroupsManagement, setShowProductGroupsManagement,
+    showProductsManagement, setShowProductsManagement,
+    showCostCentersManagement, setShowCostCentersManagement,
+    showAccountingPeriodsManagement, setShowAccountingPeriodsManagement,
+    showFiscalYearsManagement, setShowFiscalYearsManagement,
+    showTaxSetupsManagement, setShowTaxSetupsManagement,
+    showFinancialChartOfAccounts, setShowFinancialChartOfAccounts,
+    showJournalEntriesManagement, setShowJournalEntriesManagement,
+    showLogoutConfirm, setShowLogoutConfirm,
+    showPOSTypeSelector, setShowPOSTypeSelector,
+    showPaymentVouchersManagement, setShowPaymentVouchersManagement,
+    showReceiptVouchersManagement, setShowReceiptVouchersManagement,
+    showGeneralLedgerReport, setShowGeneralLedgerReport,
+    showTrialBalanceReport, setShowTrialBalanceReport,
+    showOpeningBalancesManagement, setShowOpeningBalancesManagement,
+    showBanksManagement, setShowBanksManagement,
+    showCheckBooksManagement, setShowCheckBooksManagement,
+    showIssuedChecksManagement, setShowIssuedChecksManagement,
+  } = modals;
   const [invoiceType, setInvoiceType] = useState<'sale' | 'purchase'>('sale');
-  const [showInvoiceSuccess, setShowInvoiceSuccess] = useState(false);
   const [savedInvoiceId, setSavedInvoiceId] = useState<string>('');
   const [savedInvoiceNumber, setSavedInvoiceNumber] = useState<string>('');
-  const [showInvoiceViewer, setShowInvoiceViewer] = useState(false);
   const [viewInvoiceId, setViewInvoiceId] = useState<string>('');
-  const [showManagementHub, setShowManagementHub] = useState(false);
   const [managementModule, setManagementModule] = useState<'sales' | 'purchases' | 'inventory'>('sales');
-  const [showUniversalManagement, setShowUniversalManagement] = useState(false);
   const [universalModule, setUniversalModule] = useState('');
   const [universalSubModule, setUniversalSubModule] = useState('');
-  const [showReport, setShowReport] = useState(false);
   const [reportType, setReportType] = useState('');
-  const [showSearch, setShowSearch] = useState(false);
   const [searchType, setSearchType] = useState('');
-  const [showFullScreenPOS, setShowFullScreenPOS] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showAuditLogs, setShowAuditLogs] = useState(false);
-  const [showChat, setShowChat] = useState(false);
-  const [showChartOfAccounts, setShowChartOfAccounts] = useState(false);
-  const [showCurrencyManagement, setShowCurrencyManagement] = useState(false);
-  const [showCurrenciesManagement, setShowCurrenciesManagement] = useState(false);
-  const [showBrandsManagement, setShowBrandsManagement] = useState(false);
-  const [showPaymentMethods, setShowPaymentMethods] = useState(false);
-  const [showBranchesManagement, setShowBranchesManagement] = useState(false);
-  const [showCompaniesManagement, setShowCompaniesManagement] = useState(false);
-  const [showUnitsManagement, setShowUnitsManagement] = useState(false);
-  const [showUsersManagement, setShowUsersManagement] = useState(false);
-  const [showStoresManagement, setShowStoresManagement] = useState(false);
-  const [showProductGroupsManagement, setShowProductGroupsManagement] = useState(false);
-  const [showProductsManagement, setShowProductsManagement] = useState(false);
-  const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
-  const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
-  const [showFiscalYearsManagement, setShowFiscalYearsManagement] = useState(false);
-  const [showTaxSetupsManagement, setShowTaxSetupsManagement] = useState(false);
-  const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
-  const [showJournalEntriesManagement, setShowJournalEntriesManagement] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
-  const [showPaymentVouchersManagement, setShowPaymentVouchersManagement] = useState(false);
-  const [showReceiptVouchersManagement, setShowReceiptVouchersManagement] = useState(false);
-  const [showGeneralLedgerReport, setShowGeneralLedgerReport] = useState(false);
-  const [showTrialBalanceReport, setShowTrialBalanceReport] = useState(false);
-  const [showOpeningBalancesManagement, setShowOpeningBalancesManagement] = useState(false);
-  const [showBanksManagement, setShowBanksManagement] = useState(false);
-  const [showCheckBooksManagement, setShowCheckBooksManagement] = useState(false);
-  const [showIssuedChecksManagement, setShowIssuedChecksManagement] = useState(false);
 
   const getSubMenuActions = (subItemId: string) => {
     const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
@@ -542,7 +556,7 @@ function MainApp() {
       icon: Settings,
       nameAr: 'الإعدادات المتقدمة',
       nameEn: 'Advanced Settings',
-      color: 'from-gray-500 to-gray-700',
+      color: 'from-gray-800 to-gray-900',
       subItems: [
         { id: 'company', icon: Building2, nameAr: 'بيانات الشركة', nameEn: 'Company Info' },
         { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
@@ -601,7 +615,7 @@ function MainApp() {
       icon: Package,
       nameAr: 'إدارة المخزون',
       nameEn: 'Inventory Management',
-      color: 'from-rose-500 to-pink-600',
+      color: 'from-red-500 to-rose-600',
       subItems: [
         { id: 'categories', icon: ClipboardList, nameAr: 'التصنيفات', nameEn: 'Categories' },
         { id: 'products', icon: Package, nameAr: 'إدارة المنتجات', nameEn: 'Product Management' },
@@ -806,6 +820,119 @@ function MainApp() {
 
   const currentMenuSection = mainMenu.find(m => m.id === currentSection);
 
+  const handleSubItemClick = (subItem: SubMenuItem, currentSectionId: string) => {
+    const subMenuActions = getSubMenuActions(subItem.id);
+    if (subItem.id === 'cost-centers') {
+      setShowCostCentersManagement(true);
+      return;
+    }
+    if (subItem.id === 'accounts') {
+      setShowChartOfAccounts(true);
+      return;
+    }
+    if (subItem.id === 'banks') {
+      setShowBanksManagement(true);
+      return;
+    }
+    if (subItem.id === 'accounting-periods') {
+      setShowAccountingPeriodsManagement(true);
+      return;
+    }
+    if (subItem.id === 'fiscal-years') {
+      setShowFiscalYearsManagement(true);
+      return;
+    }
+    if (subItem.id === 'payment-vouchers') {
+      setShowPaymentVouchersManagement(true);
+      return;
+    }
+    if (subItem.id === 'tax-setups') {
+      setShowTaxSetupsManagement(true);
+      return;
+    }
+    if (subItem.id === 'categories') {
+      setShowProductGroupsManagement(true);
+      return;
+    }
+    if (subItem.id === 'products') {
+      setShowProductsManagement(true);
+      return;
+    }
+    if (subMenuActions.length > 0) {
+      setActiveSubMenuItem(activeSubMenuItem === subItem.id ? '' : subItem.id);
+    } else {
+      setActiveSubMenuItem('');
+      const reportSections = ['sales-reports', 'purchase-reports', 'inventory-reports', 'financial-reports', 'profit-loss', 'tax-reports', 'customer-analysis', 'product-performance'];
+      const searchSections = ['quick-search', 'customer-inquiry', 'product-inquiry', 'invoice-inquiry', 'stock-inquiry', 'transaction-history'];
+      const dashboardSections = ['analytics', 'kpi', 'realtime', 'branches-analytics'];
+      if (subItem.id === 'pos') {
+        setShowPOSTypeSelector(true);
+      } else if (subItem.id === 'audit-logs') {
+        setShowAuditLogs(true);
+      } else if (subItem.id === 'accounts') {
+        setShowChartOfAccounts(true);
+      } else if (subItem.id === 'financial-chart') {
+        setShowFinancialChartOfAccounts(true);
+      } else if (subItem.id === 'journals') {
+        setShowJournalEntriesManagement(true);
+      } else if (subItem.id === 'payment-vouchers') {
+        setShowPaymentVouchersManagement(true);
+      } else if (subItem.id === 'receipt-vouchers') {
+        setShowReceiptVouchersManagement(true);
+      } else if (subItem.id === 'general-ledger') {
+        setShowGeneralLedgerReport(true);
+      } else if (subItem.id === 'trial-balance') {
+        setShowTrialBalanceReport(true);
+      } else if (subItem.id === 'banks') {
+        setShowBanksManagement(true);
+      } else if (subItem.id === 'checkbooks') {
+        setShowCheckBooksManagement(true);
+      } else if (subItem.id === 'issued-checks') {
+        setShowIssuedChecksManagement(true);
+      } else if (subItem.id === 'opening-balances') {
+        setShowOpeningBalancesManagement(true);
+      } else if (subItem.id === 'currencies') {
+        setShowCurrenciesManagement(true);
+      } else if (subItem.id === 'brands' && currentSectionId === 'settings') {
+        setShowBrandsManagement(true);
+      } else if (subItem.id === 'payment-methods') {
+        setShowPaymentMethods(true);
+      } else if (subItem.id === 'branches' && currentSectionId === 'settings') {
+        setShowBranchesManagement(true);
+      } else if (subItem.id === 'company' && currentSectionId === 'settings') {
+        setShowCompaniesManagement(true);
+      } else if (subItem.id === 'units' && currentSectionId === 'settings') {
+        setShowUnitsManagement(true);
+      } else if (subItem.id === 'users' && currentSectionId === 'settings') {
+        setShowUsersManagement(true);
+      } else if (subItem.id === 'stores' && currentSectionId === 'settings') {
+        setShowStoresManagement(true);
+      } else if (subItem.id === 'cat-manage' || subItem.id === 'cat-new') {
+        setShowProductGroupsManagement(true);
+      } else if (dashboardSections.includes(subItem.id)) {
+        setCurrentSubSection(subItem.id);
+      } else if (reportSections.includes(subItem.id)) {
+        setReportType(subItem.id);
+        setShowReport(true);
+      } else if (searchSections.includes(subItem.id)) {
+        setSearchType(subItem.id);
+        setShowSearch(true);
+      } else if (subItem.id === 'invoices' || subItem.id === 'purchase-invoices') {
+        setCurrentSubSection(subItem.id);
+      } else {
+        setUniversalModule(currentSectionId);
+        setUniversalSubModule(subItem.id);
+        setShowUniversalManagement(true);
+      }
+    }
+  };
+
+  const handleSubMenuActionClick = (actionId: string, activeSubMenuItemId: string) => {
+    if (activeSubMenuItemId === 'cost-centers' || actionId === 'cc-new') {
+      setShowCostCentersManagement(true);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
@@ -819,476 +946,36 @@ function MainApp() {
   }
 
   return (
-    <div className={`min-h-screen ${isDarkMode ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' : 'bg-gradient-to-br from-slate-50 via-white to-slate-50'}`} dir={language === 'ar' ? 'rtl' : 'ltr'}>
-      <header className={`${isDarkMode ? 'bg-slate-900/95 border-slate-700' : 'bg-white/95 border-slate-200'} backdrop-blur-xl shadow-lg border-b px-4 py-2.5 relative overflow-hidden`}>
-        <div className="absolute inset-0 bg-gradient-to-r from-transparent via-sky-500/5 to-transparent"></div>
-
-        <div className="flex items-center justify-between relative z-10">
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-              className={`hidden md:block p-2 ${isDarkMode ? 'glass-effect hover:bg-white/10' : 'glass-effect-light hover:bg-white'} rounded-xl transition-all duration-300`}
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setIsMobileSidebarOpen(!isMobileSidebarOpen)}
-              className={`md:hidden p-2 ${isDarkMode ? 'glass-effect hover:bg-white/10' : 'glass-effect-light hover:bg-white'} rounded-xl transition-all duration-300`}
-            >
-              <Menu className="w-4 h-4" />
-            </button>
-            <div className="flex items-center gap-2 group">
-              <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-400 via-cyan-400 to-amber-400 rounded-xl blur-lg opacity-30 group-hover:opacity-50 transition-opacity"></div>
-                <img
-                  src="/شعار طيف بدون الاسم .png"
-                  alt="KAYAN Logo"
-                  className="relative w-9 h-9 object-contain drop-shadow-xl transform group-hover:scale-105 transition-all duration-300"
-                />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <h1 className={`text-xl font-black tracking-tight ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                    KAYAN ERP
-                  </h1>
-                  <div className="flex items-center gap-0.5">
-                    <div className="w-1.5 h-1.5 bg-blue-500 rounded-full animate-pulse"></div>
-                    <div className="w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse delay-75"></div>
-                    <div className="w-1.5 h-1.5 bg-cyan-500 rounded-full animate-pulse delay-150"></div>
-                  </div>
-                </div>
-                <p className={`text-[10px] font-bold ${isDarkMode ? 'text-slate-400' : 'text-slate-600'} leading-tight`}>
-                  {language === 'ar' ? 'نظام تخطيط موارد المؤسسات' : 'Enterprise Resource Planning'}
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {profile && (
-              <div className={`hidden md:block text-right ${isDarkMode
-                ? 'bg-gradient-to-br from-slate-800/90 to-slate-900/90 border border-slate-700/50'
-                : 'bg-gradient-to-br from-white to-slate-50 border border-slate-200/80 shadow-sm'
-                } backdrop-blur-xl px-4 py-2 rounded-2xl transition-all duration-300 hover:scale-[1.02]`}>
-                <div className={`text-sm font-bold ${isDarkMode ? 'text-white' : 'text-slate-900'} leading-tight`}>
-                  {profile.full_name}
-                </div>
-                <div className={`text-xs ${isDarkMode ? 'text-slate-400' : 'text-slate-600'} leading-tight mt-0.5`}>
-                  {profile.role === 'admin' ? (language === 'ar' ? 'مدير' : 'Admin') :
-                    profile.role === 'accountant' ? (language === 'ar' ? 'محاسب' : 'Accountant') :
-                      profile.role === 'cashier' ? (language === 'ar' ? 'أمين صندوق' : 'Cashier') :
-                        (language === 'ar' ? 'مشرف' : 'Admin')}
-                </div>
-              </div>
-            )}
-            <div className={`h-10 w-px ${isDarkMode ? 'bg-slate-700' : 'bg-slate-300'}`}></div>
-
-            <button
-              onClick={() => setShowPOSTypeSelector(true)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-3 ${isDarkMode
-                ? 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-600 hover:via-green-600 hover:to-teal-700'
-                : 'bg-gradient-to-br from-emerald-400 via-green-400 to-teal-500 hover:from-emerald-500 hover:via-green-500 hover:to-teal-600'
-                } shadow-lg hover:shadow-2xl hover:shadow-emerald-500/50`}
-              title={language === 'ar' ? 'نقطة البيع' : 'Point of Sale'}
-            >
-              <ShoppingCart className="w-5 h-5 text-white" />
-              <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </button>
-
-            <button
-              onClick={() => setShowChat(true)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 ${isDarkMode
-                ? 'bg-gradient-to-br from-blue-500 via-cyan-500 to-blue-600 hover:from-blue-600 hover:via-cyan-600 hover:to-blue-700'
-                : 'bg-gradient-to-br from-blue-400 via-cyan-400 to-blue-500 hover:from-blue-500 hover:via-cyan-500 hover:to-blue-600'
-                } shadow-lg hover:shadow-2xl hover:shadow-blue-500/50`}
-              title={language === 'ar' ? 'المراسلات الداخلية' : 'Internal Messages'}
-            >
-              <MessageSquare className="w-5 h-5 text-white" />
-              <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-br from-pink-500 to-rose-600 rounded-full flex items-center justify-center shadow-lg animate-bounce">
-                <span className="text-[10px] font-black text-white">5</span>
-              </div>
-              <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </button>
-
-            <button
-              onClick={() => setShowNotifications(true)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-12 ${isDarkMode
-                ? 'bg-gradient-to-br from-orange-500 via-amber-500 to-yellow-600 hover:from-orange-600 hover:via-amber-600 hover:to-yellow-700'
-                : 'bg-gradient-to-br from-orange-400 via-amber-400 to-yellow-500 hover:from-orange-500 hover:via-amber-500 hover:to-yellow-600'
-                } shadow-lg hover:shadow-2xl hover:shadow-orange-500/50`}
-              title={language === 'ar' ? 'الإشعارات' : 'Notifications'}
-            >
-              <Bell className="w-5 h-5 text-white animate-pulse" />
-              <div className="absolute -top-1 -right-1 w-5 h-5 bg-gradient-to-br from-red-500 to-rose-600 rounded-full flex items-center justify-center shadow-lg animate-pulse">
-                <span className="text-[10px] font-black text-white">3</span>
-              </div>
-              <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </button>
-
-            <button
-              onClick={() => setIsDarkMode(!isDarkMode)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-500 transform hover:scale-110 hover:rotate-180 ${isDarkMode
-                ? 'bg-gradient-to-br from-yellow-400 via-amber-400 to-orange-500 hover:from-yellow-500 hover:via-amber-500 hover:to-orange-600'
-                : 'bg-gradient-to-br from-indigo-500 via-blue-600 to-slate-700 hover:from-indigo-600 hover:via-blue-700 hover:to-slate-800'
-                } shadow-lg hover:shadow-2xl ${isDarkMode ? 'hover:shadow-yellow-500/50' : 'hover:shadow-indigo-500/50'}`}
-              title={language === 'ar' ? (isDarkMode ? 'الوضع النهاري' : 'الوضع الليلي') : (isDarkMode ? 'Light Mode' : 'Dark Mode')}
-            >
-              {isDarkMode ? <Sun className="w-5 h-5 text-white" /> : <Moon className="w-5 h-5 text-white" />}
-              <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </button>
-
-            <div className={`flex items-center gap-2 px-4 py-2 rounded-2xl shadow-lg transition-all duration-300 ${isDarkMode
-              ? 'bg-gradient-to-r from-emerald-600 via-teal-600 to-cyan-600'
-              : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500'
-              }`}>
-              <div className="relative">
-                <div className="w-2 h-2 bg-white rounded-full"></div>
-                <div className="absolute inset-0 w-2 h-2 bg-white rounded-full animate-ping"></div>
-              </div>
-              <span className="text-xs font-black text-white tracking-wide">
-                {language === 'ar' ? 'متصل' : 'Online'}
-              </span>
-            </div>
-
-            {isSuperAdmin && (
-              <button
-                onClick={() => {
-                  console.log('Super Admin button clicked!');
-                  setShowSuperAdmin(true);
-                }}
-                className={`group relative px-4 py-2 rounded-2xl text-sm font-black transition-all duration-300 shadow-lg transform hover:scale-105 flex items-center gap-2 ${isDarkMode
-                  ? 'bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 hover:from-amber-600 hover:via-orange-600 hover:to-rose-700'
-                  : 'bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 hover:from-amber-500 hover:via-orange-500 hover:to-rose-600'
-                  } text-white hover:shadow-2xl hover:shadow-amber-500/50`}
-                title={language === 'ar' ? 'سوبر أدمن' : 'Super Admin'}
-              >
-                <Crown className="w-5 h-5 animate-pulse" />
-                <span>{language === 'ar' ? 'سوبر أدمن' : 'Super Admin'}</span>
-                <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-              </button>
-            )}
-
-            <button
-              onClick={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-              className={`group relative px-4 py-2 rounded-2xl text-sm font-black transition-all duration-300 shadow-lg transform hover:scale-105 ${isDarkMode
-                ? 'bg-gradient-to-r from-violet-500 via-fuchsia-500 to-pink-600 hover:from-violet-600 hover:via-fuchsia-600 hover:to-pink-700'
-                : 'bg-gradient-to-r from-violet-400 via-fuchsia-400 to-pink-500 hover:from-violet-500 hover:via-fuchsia-500 hover:to-pink-600'
-                } text-white hover:shadow-2xl hover:shadow-violet-500/50`}
-              title={language === 'ar' ? 'English' : 'العربية'}
-            >
-              <span className="text-base">{language === 'ar' ? 'EN' : 'ع'}</span>
-              <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </button>
-
-            <div className={`h-10 w-px ${isDarkMode ? 'bg-slate-700' : 'bg-slate-300'}`}></div>
-
-            <button
-              onClick={() => setShowLogoutConfirm(true)}
-              className={`group relative p-2.5 rounded-2xl transition-all duration-300 transform hover:scale-110 hover:rotate-12 ${isDarkMode
-                ? 'bg-gradient-to-br from-red-500 via-rose-500 to-pink-600 hover:from-red-600 hover:via-rose-600 hover:to-pink-700'
-                : 'bg-gradient-to-br from-red-400 via-rose-400 to-pink-500 hover:from-red-500 hover:via-rose-500 hover:to-pink-600'
-                } shadow-lg hover:shadow-2xl hover:shadow-red-500/50`}
-              title={language === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}
-            >
-              <LogOut className="w-5 h-5 text-white" />
-              <div className="absolute inset-0 rounded-2xl bg-white/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-            </button>
-          </div>
-        </div>
-      </header>
-
-      <div className="flex h-[calc(100vh-64px)] relative">
-        {isMobileSidebarOpen && (
-          <div
-            className="md:hidden fixed inset-0 bg-black/50 z-40"
-            onClick={() => setIsMobileSidebarOpen(false)}
-          />
-        )}
-        <aside className={`
-          ${isSidebarOpen ? 'w-64' : 'w-16'}
-          ${isDarkMode ? 'bg-slate-900/95' : 'bg-white/95'}
-          backdrop-blur-xl border-l
-          ${isDarkMode ? 'border-slate-800' : 'border-slate-200'}
-          p-2.5 overflow-y-auto transition-all duration-300 shadow-xl
-          fixed md:relative z-50 h-[calc(100vh-120px)]
-          ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-        `}>
-          <nav className="space-y-1">
-            {mainMenu.map((item) => {
-              const Icon = item.icon;
-              const isActive = currentSection === item.id;
-
-              return (
-                <div key={item.id} className="relative group">
-                  <button
-                    onClick={() => {
-                      setCurrentSection(item.id);
-                      setCurrentSubSection('');
-                      setActiveSubMenuItem('');
-                      setIsMobileSidebarOpen(false);
-                    }}
-                    className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-lg transition-all duration-300 ${isActive
-                      ? `bg-gradient-to-r ${item.color} text-white shadow-md ring-1 ring-white/20`
-                      : isDarkMode
-                        ? 'bg-slate-800/30 text-slate-200 hover:bg-slate-800/60 hover:shadow'
-                        : 'bg-slate-100/60 text-slate-900 hover:bg-slate-200 hover:shadow'
-                      }`}
-                  >
-                    <Icon className="w-4.5 h-4.5 flex-shrink-0" />
-                    {isSidebarOpen && (
-                      <span className="font-semibold text-xs whitespace-nowrap flex-1 text-right">
-                        {language === 'ar' ? item.nameAr : item.nameEn}
-                      </span>
-                    )}
-                  </button>
-
-                  {!isSidebarOpen && (
-                    <div className={`
-                      absolute ${language === 'ar' ? 'right-full mr-2' : 'left-full ml-2'} top-0
-                      ${isDarkMode ? 'bg-slate-800' : 'bg-white'}
-                      border ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}
-                      rounded-lg px-2.5 py-1.5 shadow-xl opacity-0 invisible group-hover:opacity-100
-                      group-hover:visible transition-all duration-300 whitespace-nowrap z-50
-                    `}>
-                      <span className={`text-xs font-semibold ${isDarkMode ? 'text-white' : 'text-blue-900'}`}>
-                        {language === 'ar' ? item.nameAr : item.nameEn}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
-          </nav>
-        </aside>
-
-        <main className={`flex-1 p-4 md:p-6 overflow-y-auto transition-all duration-300`}>
-          {currentMenuSection && currentMenuSection.subItems.length > 0 && (
-            <div className="mb-6">
-              <div className="flex items-center gap-4 mb-6">
-                <div className={`h-1.5 w-16 rounded-full bg-gradient-to-r ${currentMenuSection.color} shadow-lg`}></div>
-                <h2 className={`text-2xl md:text-3xl font-black text-shadow ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                  {language === 'ar' ? currentMenuSection.nameAr : currentMenuSection.nameEn}
-                </h2>
-                <div className={`h-1 flex-1 rounded-full bg-gradient-to-r ${currentMenuSection.color} opacity-20`}></div>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
-                {currentMenuSection.subItems.map((subItem) => {
-                  const SubIcon = subItem.icon;
-                  const isActive = currentSubSection === subItem.id;
-                  return (
-                    <button
-                      key={subItem.id}
-                      onClick={() => {
-                        const subMenuActions = getSubMenuActions(subItem.id);
-
-                        // فتح modal مباشرة لمراكز التكلفة
-                        if (subItem.id === 'cost-centers') {
-                          setShowCostCentersManagement(true);
-                          return;
-                        }
-
-                        // فتح modal مباشرة لشجرة الحسابات
-                        if (subItem.id === 'accounts') {
-                          setShowChartOfAccounts(true);
-                          return;
-                        }
-
-                        // فتح modal مباشرة لإدارة البنوك
-                        if (subItem.id === 'banks') {
-                          setShowBanksManagement(true);
-                          return;
-                        }
-
-                        // فتح modal مباشرة للفترات المالية
-                        if (subItem.id === 'accounting-periods') {
-                          setShowAccountingPeriodsManagement(true);
-                          return;
-                        }
-
-                        // فتح modal مباشرة للسنوات المالية
-                        if (subItem.id === 'fiscal-years') {
-                          setShowFiscalYearsManagement(true);
-                          return;
-                        }
-
-                        // فتح modal مباشرة لسندات الصرف
-                        if (subItem.id === 'payment-vouchers') {
-                          setShowPaymentVouchersManagement(true);
-                          return;
-                        }
-
-                        // فتح modal مباشرة للضرائب
-                        if (subItem.id === 'tax-setups') {
-                          setShowTaxSetupsManagement(true);
-                          return;
-                        }
-
-                        // فتح modal مباشرة لإدارة مجموعات المنتجات عند الضغط على التصنيفات
-                        if (subItem.id === 'categories') {
-                          setShowProductGroupsManagement(true);
-                          return;
-                        }
-
-                        // فتح modal مباشرة لإدارة المنتجات عند الضغط على المنتجات
-                        if (subItem.id === 'products') {
-                          setShowProductsManagement(true);
-                          return;
-                        }
-
-                        if (subMenuActions.length > 0) {
-                          setActiveSubMenuItem(activeSubMenuItem === subItem.id ? '' : subItem.id);
-                        } else {
-                          setActiveSubMenuItem('');
-                          const reportSections = ['sales-reports', 'purchase-reports', 'inventory-reports', 'financial-reports', 'profit-loss', 'tax-reports', 'customer-analysis', 'product-performance'];
-                          const searchSections = ['quick-search', 'customer-inquiry', 'product-inquiry', 'invoice-inquiry', 'stock-inquiry', 'transaction-history'];
-                          const dashboardSections = ['analytics', 'kpi', 'realtime', 'branches-analytics'];
-
-                          if (subItem.id === 'pos') {
-                            setShowPOSTypeSelector(true);
-                          } else if (subItem.id === 'audit-logs') {
-                            setShowAuditLogs(true);
-                          } else if (subItem.id === 'accounts') {
-                            setShowChartOfAccounts(true);
-                          } else if (subItem.id === 'financial-chart') {
-                            setShowFinancialChartOfAccounts(true);
-                          } else if (subItem.id === 'journals') {
-                            setShowJournalEntriesManagement(true);
-                          } else if (subItem.id === 'payment-vouchers') {
-                            setShowPaymentVouchersManagement(true);
-                          } else if (subItem.id === 'receipt-vouchers') {
-                            setShowReceiptVouchersManagement(true);
-                          } else if (subItem.id === 'general-ledger') {
-                            setShowGeneralLedgerReport(true);
-                          } else if (subItem.id === 'trial-balance') {
-                            setShowTrialBalanceReport(true);
-                          } else if (subItem.id === 'banks') {
-                            setShowBanksManagement(true);
-                          } else if (subItem.id === 'checkbooks') {
-                            setShowCheckBooksManagement(true);
-                          } else if (subItem.id === 'issued-checks') {
-                            setShowIssuedChecksManagement(true);
-                          } else if (subItem.id === 'opening-balances') {
-                            setShowOpeningBalancesManagement(true);
-                          }
-                          else if (subItem.id === 'currencies') {
-                            setShowCurrenciesManagement(true);
-                          }
-                          else if (subItem.id === 'brands' && currentSection === 'settings') {
-                            // فتح واجهة إدارة البراندات كـ modal
-                            setShowBrandsManagement(true);
-                          }
-                          // else if (subItem.id === 'currencies' && currentSection === 'settings') {
-                          //   // فتح واجهة إدارة العملات الجديدة بدلاً من النافذة المنبثقة
-                          //   setCurrentSubSection('currencies');
-                          // } 
-                          else if (subItem.id === 'payment-methods') {
-                            setShowPaymentMethods(true);
-                          } else if (subItem.id === 'branches' && currentSection === 'settings') {
-                            // فتح واجهة إدارة الفروع كـ modal
-                            setShowBranchesManagement(true);
-                          } else if (subItem.id === 'company' && currentSection === 'settings') {
-                            // فتح واجهة إدارة بيانات الشركة كـ modal
-                            setShowCompaniesManagement(true);
-                          } else if (subItem.id === 'units' && currentSection === 'settings') {
-                            // فتح واجهة إدارة الوحدات كـ modal
-                            setShowUnitsManagement(true);
-                          } else if (subItem.id === 'users' && currentSection === 'settings') {
-                            // فتح واجهة إدارة المستخدمين كـ modal
-                            setShowUsersManagement(true);
-                          } else if (subItem.id === 'stores' && currentSection === 'settings') {
-                            // فتح واجهة إدارة المخازن كـ modal
-                            setShowStoresManagement(true);
-                          } else if (subItem.id === 'cat-manage') {
-                            // فتح واجهة إدارة مجموعات المنتجات كـ modal
-                            setShowProductGroupsManagement(true);
-                          } else if (subItem.id === 'cat-new') {
-                            // فتح واجهة إضافة مجموعة منتجات جديدة
-                            setShowProductGroupsManagement(true);
-                          } else if (dashboardSections.includes(subItem.id)) {
-                            setCurrentSubSection(subItem.id);
-                          } else if (reportSections.includes(subItem.id)) {
-                            setReportType(subItem.id);
-                            setShowReport(true);
-                          } else if (searchSections.includes(subItem.id)) {
-                            setSearchType(subItem.id);
-                            setShowSearch(true);
-                          } else if (subItem.id === 'invoices' || subItem.id === 'purchase-invoices') {
-                            setCurrentSubSection(subItem.id);
-                          } else {
-                            setUniversalModule(currentSection);
-                            setUniversalSubModule(subItem.id);
-                            setShowUniversalManagement(true);
-                          }
-                        }
-                      }}
-                      className={`group relative overflow-hidden ${isDarkMode ? 'bg-slate-800/80 border-slate-700/60' : 'bg-white border-slate-200'
-                        } backdrop-blur-sm border-2 rounded-2xl px-4 py-4 transition-all duration-300 hover:scale-[1.05] hover:shadow-xl ${isActive
-                          ? `ring-2 ring-offset-2 ${isDarkMode ? 'ring-cyan-400 ring-offset-slate-900' : 'ring-blue-500 ring-offset-white'} shadow-xl shadow-blue-500/30`
-                          : 'hover:shadow-lg hover:border-blue-400/60'
-                        }`}
-                    >
-                      <div className={`absolute inset-0 bg-gradient-to-br ${currentMenuSection.color} opacity-0 group-hover:opacity-10 transition-opacity duration-300`}></div>
-                      <div className="relative flex flex-col items-center gap-3">
-                        <div className={`flex-shrink-0 p-3 rounded-xl ${isActive
-                          ? `bg-gradient-to-br ${currentMenuSection.color} shadow-lg`
-                          : isDarkMode ? 'bg-slate-700/60' : 'bg-slate-100'
-                          } transition-all duration-300 group-hover:scale-110 group-hover:rotate-3`}>
-                          <SubIcon className={`w-5 h-5 ${isActive ? 'text-white' : isDarkMode ? 'text-cyan-400' : 'text-blue-600'
-                            }`} />
-                        </div>
-                        <p className={`text-xs md:text-sm font-bold leading-tight text-center ${isActive
-                          ? isDarkMode ? 'text-cyan-300' : 'text-blue-700'
-                          : isDarkMode ? 'text-slate-200' : 'text-slate-900'
-                          }`}>
-                          {language === 'ar' ? subItem.nameAr : subItem.nameEn}
-                        </p>
-                        {getSubMenuActions(subItem.id).length > 0 && (
-                          <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${activeSubMenuItem === subItem.id ? 'rotate-180' : ''
-                            } ${isDarkMode ? 'text-slate-400' : 'text-slate-500'}`} />
-                        )}
-                      </div>
-                      {isActive && (
-                        <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${currentMenuSection.color} shadow-lg`}></div>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {activeSubMenuItem && (
-                <div className="mt-3 animate-in fade-in duration-200">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    {getSubMenuActions(activeSubMenuItem).map((action) => {
-                      const ActionIcon = action.icon;
-                      return (
-                        <button
-                          key={action.id}
-                          onClick={() => {
-                            console.log('Sub-action clicked:', action.id);
-                            // فتح modal إدارة مراكز التكلفة عند الضغط على "مراكز التكلفة" أو أي زر من أزرار cost-centers
-                            if (activeSubMenuItem === 'cost-centers' || action.id === 'cc-new') {
-                              setShowCostCentersManagement(true);
-                            }
-                          }}
-                          className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${isDarkMode
-                            ? 'bg-slate-800/80 hover:bg-slate-700 border border-slate-700/50 text-slate-200 hover:text-white'
-                            : 'bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 hover:text-slate-900'
-                            } hover:scale-[1.02] shadow-sm hover:shadow-md`}
-                        >
-                          <ActionIcon className="w-4 h-4" />
-                          <span className="text-xs font-bold whitespace-nowrap">
-                            {language === 'ar' ? action.nameAr : action.nameEn}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          <div className={`${isDarkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-slate-200'} backdrop-blur-sm border rounded-2xl p-4 md:p-8 shadow-lg`}>
+    <>
+      <MainLayout
+        language={language}
+        isDarkMode={isDarkMode}
+        profile={profile}
+        isSuperAdmin={isSuperAdmin}
+        isSidebarOpen={isSidebarOpen}
+        setIsSidebarOpen={setIsSidebarOpen}
+        isMobileSidebarOpen={isMobileSidebarOpen}
+        setIsMobileSidebarOpen={setIsMobileSidebarOpen}
+        currentSection={currentSection}
+        setCurrentSection={setCurrentSection}
+        currentSubSection={currentSubSection}
+        setCurrentSubSection={setCurrentSubSection}
+        activeSubMenuItem={activeSubMenuItem}
+        setActiveSubMenuItem={setActiveSubMenuItem}
+        mainMenu={mainMenu}
+        currentMenuSection={currentMenuSection}
+        getSubMenuActions={getSubMenuActions}
+        onSubItemClick={handleSubItemClick}
+        onSubMenuActionClick={handleSubMenuActionClick}
+        onShowPOS={() => setShowPOSTypeSelector(true)}
+        onShowChat={() => setShowChat(true)}
+        onShowNotifications={() => setShowNotifications(true)}
+        onThemeToggle={() => setIsDarkMode(!isDarkMode)}
+        onShowSuperAdmin={() => setShowSuperAdmin(true)}
+        onLanguageToggle={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
+        onLogout={() => setShowLogoutConfirm(true)}
+      >
+            
             {currentSection === 'dashboard' && currentSubSection === '' && (
               <AdvancedDashboard language={language} isDarkMode={isDarkMode} />
             )}
@@ -1298,9 +985,9 @@ function MainApp() {
             )}
 
 
-            {/* {currentSection === 'settings' && currentSubSection === 'currencies' && (
+            {currentSection === 'settings' && currentSubSection === 'currencies' && (
               <CurrenciesManagement language={language} isDarkMode={isDarkMode} />
-            )} */}
+            )}
 
             {currentSection === 'dashboard' && currentSubSection === 'financial' && (
               <FinancialDashboard language={language} isDarkMode={isDarkMode} />
@@ -1370,9 +1057,7 @@ function MainApp() {
                 </p>
               </div>
             )}
-          </div>
-        </main>
-      </div>
+      </MainLayout>
 
       {showInvoiceForm && (
         <InvoiceForm
@@ -1677,46 +1362,23 @@ function MainApp() {
       )}
 
       {showPaymentMethods && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setShowPaymentMethods(false)}
-        >
-          <div
-            className="w-full max-w-7xl h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between p-6 border-b-2 border-gray-200 dark:border-slate-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-700">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-xl">
-                  <CreditCard className="w-6 h-6 text-white" />
-                </div>
-                <h2 className="text-2xl font-black text-gray-900 dark:text-white">
-                  {language === 'ar' ? 'إدارة طرق الدفع' : 'Payment Methods Management'}
-                </h2>
-              </div>
-              <button
-                onClick={() => setShowPaymentMethods(false)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition-all duration-300 shadow-lg hover:shadow-xl"
-              >
-                <span className="text-lg">{language === 'ar' ? 'إغلاق' : 'Close'}</span>
-                <span className="text-2xl leading-none">×</span>
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto" style={{ height: 'calc(90vh - 96px)' }}>
-              <PaymentMethodsManagement language={language} isDarkMode={isDarkMode} />
-            </div>
-          </div>
-        </div>
+        <PaymentMethodsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowPaymentMethods(false)}
+        />
       )}
 
       {!showFullScreenPOS && <AIAssistant />}
 
       {showSuperAdmin && (
-        <SuperAdminDashboard
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowSuperAdmin(false)}
-        />
+        <Suspense fallback={<LazyFallback />}>
+          <SuperAdminDashboard
+            language={language}
+            isDarkMode={isDarkMode}
+            onClose={() => setShowSuperAdmin(false)}
+          />
+        </Suspense>
       )}
 
       {showPOSTypeSelector && (
@@ -1945,7 +1607,9 @@ function MainApp() {
               <X className="w-6 h-6" />
             </button>
           </div>
-          <GeneralLedgerReport language={language} />
+          <Suspense fallback={<LazyFallback />}>
+            <GeneralLedgerReport language={language} />
+          </Suspense>
         </div>
       )}
 
@@ -1956,7 +1620,9 @@ function MainApp() {
               <X className="w-6 h-6" />
             </button>
           </div>
-          <TrialBalanceReport language={language} />
+          <Suspense fallback={<LazyFallback />}>
+            <TrialBalanceReport language={language} />
+          </Suspense>
         </div>
       )}
 
@@ -1996,14 +1662,16 @@ function MainApp() {
         language={language}
         isDarkMode={isDarkMode}
       />
-    </div>
+    </>
   );
 }
 
 function App() {
   return (
     <AuthProvider>
-      <MainApp />
+      <ErrorBoundary>
+        <MainApp />
+      </ErrorBoundary>
     </AuthProvider>
   );
 }

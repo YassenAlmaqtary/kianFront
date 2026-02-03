@@ -3,10 +3,19 @@ import {
     Save, X, Plus, Trash2, AlertTriangle, DollarSign, CheckCircle
 } from 'lucide-react';
 import {
-    paymentVouchersApi, paymentTypesApi, currenciesApi, branchesApi, accountsApi, costCentersApi, taxSetupsApi,
-    CreatePaymentVoucherData,
-    Currency, Account, CostCenter, Branch, TaxSetup, PaymentType
+    paymentVouchersApi,
+    paymentTypesApi,
+    PaymentType,
+    currenciesApi,
+    branchesApi,
+    accountsApi,
+    costCentersApi,
+    taxSetupsApi,
 } from '../lib/api';
+import type { Currency, ApiAccount as Account, TaxSetup } from '../types/chartOfAccounts';
+import type { Branch } from '../types/branches';
+import type { CostCenter } from '../types/costCenters';
+import type { CreatePaymentVoucherData } from '../types/paymentVouchers';
 import { toast } from './Toast';
 
 
