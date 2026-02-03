@@ -38,8 +38,12 @@ export function useAppModals() {
   const [showTrialBalanceReport, setShowTrialBalanceReport] = useState(false);
   const [showOpeningBalancesManagement, setShowOpeningBalancesManagement] = useState(false);
   const [showBanksManagement, setShowBanksManagement] = useState(false);
+  const [showBankAccountsManagement, setShowBankAccountsManagement] = useState(false);
   const [showCheckBooksManagement, setShowCheckBooksManagement] = useState(false);
   const [showIssuedChecksManagement, setShowIssuedChecksManagement] = useState(false);
+  const [showPostJournalsManagement, setShowPostJournalsManagement] = useState(false);
+  const [showUnpostJournalsManagement, setShowUnpostJournalsManagement] = useState(false);
+  const [showReverseEntryManagement, setShowReverseEntryManagement] = useState(false);
 
   return {
     showInvoiceForm,
@@ -116,9 +120,17 @@ export function useAppModals() {
     setShowOpeningBalancesManagement,
     showBanksManagement,
     setShowBanksManagement,
+    showBankAccountsManagement,
+    setShowBankAccountsManagement,
     showCheckBooksManagement,
     setShowCheckBooksManagement,
     showIssuedChecksManagement,
     setShowIssuedChecksManagement,
+    showPostJournalsManagement,
+    setShowPostJournalsManagement,
+    showUnpostJournalsManagement,
+    setShowUnpostJournalsManagement,
+    showReverseEntryManagement,
+    setShowReverseEntryManagement,
   };
 }

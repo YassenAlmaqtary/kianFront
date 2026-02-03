@@ -130,7 +130,7 @@ export const ReceiptVoucherForm: React.FC<Props> = ({
             setAccounts(accountsData);
             setCostCenters(costCentersData);
             setTaxSetups(taxSetupsData);
-            
+
             // التأكد من أن payment types مصفوفة
             if (Array.isArray(paymentTypesData)) {
                 console.log('✅ ReceiptVoucherForm - Payment Types loaded successfully:', paymentTypesData.length, 'items');
@@ -328,6 +328,10 @@ export const ReceiptVoucherForm: React.FC<Props> = ({
         }
         if (!formData.debitAccountId || formData.debitAccountId === 0) {
             setError(isRTL ? 'الحساب المدين مطلوب' : 'Debit account is required');
+            return;
+        }
+        if (!formData.paymentTypeId || formData.paymentTypeId === 0) {
+            setError(isRTL ? 'نوع القبض مطلوب - يرجى اختيار طريقة الدفع' : 'Payment type is required - Please select a payment method');
             return;
         }
 

@@ -48,8 +48,12 @@ import { PaymentVouchersManagement } from './components/PaymentVouchersManagemen
 import { ReceiptVouchersManagement } from './components/ReceiptVouchersManagement';
 import { OpeningBalancesManagement } from './components/OpeningBalancesManagement';
 import BanksManagement from './components/BanksManagement';
+import BankAccountsManagement from './components/BankAccountsManagement';
 import CheckBooksManagement from './components/CheckBooksManagement';
 import IssuedChecksManagement from './components/IssuedChecksManagement';
+import { PostJournalsManagement } from './components/PostJournalsManagement';
+import { UnpostJournalsManagement } from './components/UnpostJournalsManagement';
+import { ReverseEntryManagement } from './components/ReverseEntryManagement';
 import { MainLayout } from './layout/MainLayout';
 import type { SubMenuItem } from './layout/types';
 import { useAppModals } from './hooks/useAppModals';
@@ -152,8 +156,12 @@ function MainApp() {
     showTrialBalanceReport, setShowTrialBalanceReport,
     showOpeningBalancesManagement, setShowOpeningBalancesManagement,
     showBanksManagement, setShowBanksManagement,
+    showBankAccountsManagement, setShowBankAccountsManagement,
     showCheckBooksManagement, setShowCheckBooksManagement,
     showIssuedChecksManagement, setShowIssuedChecksManagement,
+    showPostJournalsManagement, setShowPostJournalsManagement,
+    showUnpostJournalsManagement, setShowUnpostJournalsManagement,
+    showReverseEntryManagement, setShowReverseEntryManagement,
   } = modals;
   const [invoiceType, setInvoiceType] = useState<'sale' | 'purchase'>('sale');
   const [savedInvoiceId, setSavedInvoiceId] = useState<string>('');
@@ -484,7 +492,15 @@ function MainApp() {
         { id: 'exp-other', icon: MoreHorizontal, nameAr: 'أخرى', nameEn: 'Other' },
         { id: 'exp-reports', icon: BarChart3, nameAr: 'تقارير المصروفات', nameEn: 'Expense Reports' },
       ],
+      'journals': [
+        { id: 'jr-manage', icon: Calculator, nameAr: 'إدارة القيود', nameEn: 'Manage Journals' },
+        { id: 'jr-post', icon: CheckCircle, nameAr: 'ترحيل القيود', nameEn: 'Post Journals' },
+        { id: 'jr-unpost', icon: RotateCcw, nameAr: 'إلغاء الترحيل', nameEn: 'Unpost Journals' },
+        { id: 'jr-reverse', icon: ArrowRightLeft, nameAr: 'عكس قيد', nameEn: 'Reverse Entry' },
+        { id: 'jr-reports', icon: BarChart3, nameAr: 'تقارير القيود', nameEn: 'Journal Reports' },
+      ],
       'banks': [
+        { id: 'bank-definitions', icon: Building2, nameAr: 'تعريف البنوك', nameEn: 'Banks Definitions' },
         { id: 'bank-new', icon: Plus, nameAr: 'حساب بنكي جديد', nameEn: 'New Bank Account' },
         { id: 'bank-accounts', icon: Building2, nameAr: 'الحسابات البنكية', nameEn: 'Bank Accounts' },
         { id: 'bank-deposits', icon: ArrowUp, nameAr: 'الإيداعات', nameEn: 'Deposits' },
@@ -596,18 +612,20 @@ function MainApp() {
         { id: 'receipt-vouchers', icon: Receipt, nameAr: 'سندات القبض', nameEn: 'Receipt Vouchers' },
         { id: 'general-ledger', icon: FileText, nameAr: 'دفتر الأستاذ العام', nameEn: 'General Ledger' },
         { id: 'trial-balance', icon: FileBarChart, nameAr: 'ميزان المراجعة', nameEn: 'Trial Balance' },
-        { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
-        { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
-        { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
+        // { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
+        // { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
         { id: 'banks', icon: Building2, nameAr: 'إدارة البنوك', nameEn: 'Bank Management' },
-        { id: 'cash', icon: Wallet, nameAr: 'الخزينة', nameEn: 'Cash Management' },
-        { id: 'budget', icon: Target, nameAr: 'الميزانية', nameEn: 'Budget' },
-        { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
+
         { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
         { id: 'tax-setups', icon: Receipt, nameAr: 'الضرائب', nameEn: 'Tax Setups' },
         { id: 'currencies', icon: Globe, nameAr: 'العملات', nameEn: 'Currencies' },
         { id: 'checkbooks', icon: BookOpen, nameAr: 'دفاتر الشيكات', nameEn: 'Checkbooks' },
         { id: 'issued-checks', icon: CheckSquare, nameAr: 'الشيكات الصادرة', nameEn: 'Issued Checks' },
+        { id: 'cash', icon: Wallet, nameAr: 'الخزينة', nameEn: 'Cash Management' },
+        { id: 'budget', icon: Target, nameAr: 'الميزانية', nameEn: 'Budget' },
+        { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
+        { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
+
       ]
     },
     {
@@ -1361,6 +1379,30 @@ function MainApp() {
         />
       )}
 
+      {showPostJournalsManagement && (
+        <PostJournalsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowPostJournalsManagement(false)}
+        />
+      )}
+
+      {showUnpostJournalsManagement && (
+        <UnpostJournalsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowUnpostJournalsManagement(false)}
+        />
+      )}
+
+      {showReverseEntryManagement && (
+        <ReverseEntryManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowReverseEntryManagement(false)}
+        />
+      )}
+
       {showPaymentMethods && (
         <PaymentMethodsManagement
           language={language}
@@ -1631,6 +1673,14 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowBanksManagement(false)}
+        />
+      )}
+
+      {showBankAccountsManagement && (
+        <BankAccountsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowBankAccountsManagement(false)}
         />
       )}
 
