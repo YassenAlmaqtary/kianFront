@@ -576,7 +576,6 @@ function MainApp() {
       subItems: [
         { id: 'company', icon: Building2, nameAr: 'بيانات الشركة', nameEn: 'Company Info' },
         { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
-        { id: 'currencies', icon: DollarSign, nameAr: 'العملات', nameEn: 'Currencies' },
         { id: 'brands', icon: Tag, nameAr: 'البراندات', nameEn: 'Brands' },
         { id: 'units', icon: Package, nameAr: 'الوحدات', nameEn: 'Units' },
         { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
@@ -1002,10 +1001,6 @@ function MainApp() {
               <BranchAnalytics language={language} isDarkMode={isDarkMode} />
             )}
 
-
-            {currentSection === 'settings' && currentSubSection === 'currencies' && (
-              <CurrenciesManagement language={language} isDarkMode={isDarkMode} />
-            )}
 
             {currentSection === 'dashboard' && currentSubSection === 'financial' && (
               <FinancialDashboard language={language} isDarkMode={isDarkMode} />
