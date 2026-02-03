@@ -11,29 +11,29 @@ interface TrialBalanceReportTableProps {
 export function TrialBalanceReportTable({ language, data, totals }: TrialBalanceReportTableProps) {
   const isRTL = language === 'ar';
   return (
-    <div className="bg-white rounded-[2rem] shadow-xl border border-slate-100 overflow-hidden">
+    <div className="bg-white dark:bg-slate-800 rounded-[2rem] shadow-xl border border-slate-100 dark:border-slate-700 overflow-hidden">
       <div className="overflow-x-auto">
-        <table className="min-w-full divide-y divide-slate-100">
+        <table className="min-w-full divide-y divide-slate-100 dark:divide-slate-600">
           <thead>
-            <tr className="bg-slate-50/80">
-              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 uppercase tracking-widest leading-relaxed">{isRTL ? 'رقم الحساب' : 'Account Code'}</th>
-              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 uppercase tracking-widest leading-relaxed w-1/4">{isRTL ? 'اسم الحساب' : 'Account Name'}</th>
-              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 uppercase tracking-widest leading-relaxed">{isRTL ? 'رصيد افتتاحي' : 'Opening Bal'}</th>
-              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 uppercase tracking-widest leading-relaxed">{isRTL ? 'حركة مدين' : 'Period Debit'}</th>
-              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 uppercase tracking-widest leading-relaxed">{isRTL ? 'حركة دائن' : 'Period Credit'}</th>
-              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 uppercase tracking-widest leading-relaxed">{isRTL ? 'الرصيد الختامي' : 'Ending Bal'}</th>
+            <tr className="bg-slate-50/80 dark:bg-slate-700/50">
+              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-relaxed">{isRTL ? 'رقم الحساب' : 'Account Code'}</th>
+              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-relaxed w-1/4">{isRTL ? 'اسم الحساب' : 'Account Name'}</th>
+              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-relaxed">{isRTL ? 'رصيد افتتاحي' : 'Opening Bal'}</th>
+              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-relaxed">{isRTL ? 'حركة مدين' : 'Period Debit'}</th>
+              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-relaxed">{isRTL ? 'حركة دائن' : 'Period Credit'}</th>
+              <th className="px-6 py-5 text-right text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-widest leading-relaxed">{isRTL ? 'الرصيد الختامي' : 'Ending Bal'}</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-slate-50">
+          <tbody className="bg-white dark:bg-slate-800 divide-y divide-slate-50 dark:divide-slate-700">
             {data.length > 0 ? (
               data.map((row, idx) => (
-                <tr key={`${row.accCode}-${idx}`} className="group hover:bg-slate-50/80 transition-colors duration-200">
+                <tr key={`${row.accCode}-${idx}`} className="group hover:bg-slate-50/80 dark:hover:bg-slate-700/50 transition-colors duration-200">
                   <td className="px-6 py-4 whitespace-nowrap">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 group-hover:bg-purple-100 transition-colors">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg text-xs font-bold bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-300 group-hover:bg-green-100 dark:group-hover:bg-green-900/50 transition-colors">
                       {String(row.accCode)}
                     </span>
                   </td>
-                  <td className="px-6 py-4 text-sm font-medium text-slate-700 leading-relaxed">{isRTL ? row.accName : (row.accName2 || row.accName)}</td>
+                  <td className="px-6 py-4 text-sm font-medium text-slate-700 dark:text-slate-200 leading-relaxed">{isRTL ? row.accName : (row.accName2 || row.accName)}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-bold font-mono text-slate-500">{row.openingBalance?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-bold font-mono text-slate-600">{row.totalDebit?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}</td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm font-bold font-mono text-slate-600">{row.totalCredit?.toLocaleString(undefined, { minimumFractionDigits: 2 }) || '0.00'}</td>
@@ -59,7 +59,7 @@ export function TrialBalanceReportTable({ language, data, totals }: TrialBalance
               </tr>
             )}
           </tbody>
-          <tfoot className="bg-slate-50/50">
+          <tfoot className="bg-slate-50/50 dark:bg-slate-700/30">
             <tr>
               <td colSpan={2} className="px-6 py-6 text-center text-sm font-black text-slate-500 uppercase tracking-widest">{isRTL ? 'الإجمالي النهائي' : 'Grand Total'}</td>
               <td className="px-6 py-6 text-sm font-black font-mono text-slate-500 border-t-2 border-slate-200">{totals.opening.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>

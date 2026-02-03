@@ -32,7 +32,7 @@ export default function TrialBalanceReport({ language }: TrialBalanceReportProps
   const errorContent = managementErrorContent(error, isRTL);
 
   return (
-    <div className="min-h-screen bg-slate-50 p-4 md:p-8 font-sans" dir={isRTL ? 'rtl' : 'ltr'}>
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-900 p-4 md:p-8 font-sans" dir={isRTL ? 'rtl' : 'ltr'}>
       <div className="max-w-7xl mx-auto space-y-6">
         <TrialBalanceReportHeader language={language} />
         {errorContent && <div className="mb-4">{errorContent}</div>}

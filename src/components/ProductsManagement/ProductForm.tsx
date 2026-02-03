@@ -184,8 +184,11 @@ export function ProductForm({
         </div>
 
         <form onSubmit={handleSubmit} className={`p-6 ${isRTL ? 'text-right' : ''}`}>
-          {/* Tab navigation */}
-          <div className={`flex gap-1 border-b border-gray-200 dark:border-slate-700 mb-6 overflow-x-auto ${isRTL ? 'flex-row-reverse' : ''}`}>
+          {/* Tab navigation - من اليمين لليسار في الوضع العربي */}
+          <div
+            className="flex gap-1 border-b border-gray-200 dark:border-slate-700 mb-6 overflow-x-auto"
+            dir={isRTL ? 'rtl' : 'ltr'}
+          >
             {([
               { id: 'basic' as FormTab, ar: 'البيانات الأساسية', en: 'Basic Data' },
               { id: 'classification' as FormTab, ar: 'تصنيف الصنف', en: 'Classification' },
