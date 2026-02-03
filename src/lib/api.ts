@@ -11,6 +11,7 @@ export * from './api/endpoints/accountGroups';
 export * from './api/endpoints/accountingPeriods';
 export * from './api/endpoints/accounts';
 export * from './api/endpoints/auth';
+export * from './api/endpoints/bankAccounts';
 export * from './api/endpoints/banks';
 export * from './api/endpoints/branches';
 export * from './api/endpoints/brands';
