@@ -41,6 +41,8 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
     handleDeleteConfirm,
   } = useCostCenters({ language });
 
+  const errorContent = managementErrorContent(error, isRTL);
+
   return (
     <div
       className="fixed inset-0 bg-gray-900 bg-opacity-50 z-50 flex items-center justify-center p-4"

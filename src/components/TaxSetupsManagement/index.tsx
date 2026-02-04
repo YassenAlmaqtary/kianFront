@@ -6,7 +6,7 @@ import { useTaxSetups } from '../../hooks/useTaxSetups';
 import { TaxSetupHeader } from './TaxSetupHeader';
 import { TaxSetupsTable } from './TaxSetupsTable';
 import { TaxSetupForm } from './TaxSetupForm';
-import { ManagementLayout } from '../ui';
+import { ManagementLayout, managementErrorContent } from '../ui';
 
 interface TaxSetupsManagementProps {
   language: 'ar' | 'en';
