@@ -55,7 +55,7 @@ export function CostCentersManagement({ language, isDarkMode, onClose }: CostCen
         className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-w-[95vw] h-[90vh] overflow-hidden flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <CostCentersHeader language={language} onClose={onClose} />
+        <CostCentersHeader language={language} onClose={onClose} onAddClick={resetForm} />
 
         {errorContent && <div className="mx-6 mt-4">{errorContent}</div>}
 

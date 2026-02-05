@@ -611,8 +611,8 @@ function MainApp() {
         { id: 'receipt-vouchers', icon: Receipt, nameAr: 'سندات القبض', nameEn: 'Receipt Vouchers' },
         { id: 'general-ledger', icon: FileText, nameAr: 'دفتر الأستاذ العام', nameEn: 'General Ledger' },
         { id: 'trial-balance', icon: FileBarChart, nameAr: 'ميزان المراجعة', nameEn: 'Trial Balance' },
-        // { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
-        // { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
+        { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
+        { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
         { id: 'banks', icon: Building2, nameAr: 'إدارة البنوك', nameEn: 'Bank Management' },
 
         { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
@@ -847,10 +847,10 @@ function MainApp() {
       setShowChartOfAccounts(true);
       return;
     }
-    if (subItem.id === 'banks') {
-      setShowBanksManagement(true);
-      return;
-    }
+    // if (subItem.id === 'banks') {
+    //   setShowBanksManagement(true);
+    //   return;
+    // }
     if (subItem.id === 'accounting-periods') {
       setShowAccountingPeriodsManagement(true);
       return;
@@ -875,6 +875,7 @@ function MainApp() {
       setShowProductsManagement(true);
       return;
     }
+
     if (subMenuActions.length > 0) {
       setActiveSubMenuItem(activeSubMenuItem === subItem.id ? '' : subItem.id);
     } else {
@@ -900,9 +901,11 @@ function MainApp() {
         setShowGeneralLedgerReport(true);
       } else if (subItem.id === 'trial-balance') {
         setShowTrialBalanceReport(true);
-      } else if (subItem.id === 'banks') {
-        setShowBanksManagement(true);
-      } else if (subItem.id === 'checkbooks') {
+      }
+      // else if (subItem.id === 'banks') {
+      //     setShowBanksManagement(true);
+      // } 
+      else if (subItem.id === 'checkbooks') {
         setShowCheckBooksManagement(true);
       } else if (subItem.id === 'issued-checks') {
         setShowIssuedChecksManagement(true);
@@ -947,6 +950,25 @@ function MainApp() {
   const handleSubMenuActionClick = (actionId: string, activeSubMenuItemId: string) => {
     if (activeSubMenuItemId === 'cost-centers' || actionId === 'cc-new') {
       setShowCostCentersManagement(true);
+    }
+     if (actionId === 'bank-definitions') {
+      setShowBanksManagement(true);
+    }
+     if ( actionId === 'bank-accounts' || actionId === 'bank-new') {
+      setShowBankAccountsManagement(true);
+    }
+    // تفعيل قائمة القيود اليومية
+    if (actionId === 'jr-manage') {
+      setShowJournalEntriesManagement(true);
+    }
+    if (actionId === 'jr-post') {
+      setShowPostJournalsManagement(true);
+    }
+    if (actionId === 'jr-unpost') {
+      setShowUnpostJournalsManagement(true);
+    }
+    if (actionId === 'jr-reverse') {
+      setShowReverseEntryManagement(true);
     }
   };
 
