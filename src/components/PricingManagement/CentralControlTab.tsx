@@ -21,7 +21,10 @@ interface CentralControlTabProps {
   onSearchChange: (v: string) => void;
   percentValue: number;
   onPercentValueChange: (v: number) => void;
-  onApplyPercent: () => void;
+  /** تطبيق نسبة زيادة على جميع الأصناف */
+  onApplyPercentIncrease: () => void;
+  /** تطبيق نسبة نقص على جميع الأصناف */
+  onApplyPercentDecrease: () => void;
   onExportExcel: () => void;
   items: PriceListItem[];
   onNewPriceChange: (index: number, value: number, rowKey?: string) => void;
@@ -44,7 +47,8 @@ export function CentralControlTab({
   onSearchChange,
   percentValue,
   onPercentValueChange,
-  onApplyPercent,
+  onApplyPercentIncrease,
+  onApplyPercentDecrease,
   onExportExcel,
   items,
   onNewPriceChange,
@@ -108,14 +112,19 @@ export function CentralControlTab({
         <div className={`flex items-center gap-1.5 shrink-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
           <input
             type="number"
+            min={0}
             value={percentValue || ''}
             onChange={(e) => onPercentValueChange(Number(e.target.value) || 0)}
             className={form.input + ' w-14 text-center py-1.5 text-sm'}
           />
           <span className="text-sm text-gray-500">%</span>
-          <button type="button" onClick={onApplyPercent} className={`${button.secondary} gap-1 text-xs py-1.5 px-2`}>
+          <button type="button" onClick={onApplyPercentIncrease} className={`${button.secondary} gap-1 text-xs py-1.5 px-2 text-green-700 dark:text-green-300 border-green-300 dark:border-green-600`} title={isRTL ? 'زيادة على الجميع' : 'Increase all'}>
             <Percent className="w-4 h-4" />
-            {isRTL ? '%' : '%'}
+            {isRTL ? 'زيادة' : '+'}
+          </button>
+          <button type="button" onClick={onApplyPercentDecrease} className={`${button.secondary} gap-1 text-xs py-1.5 px-2 text-rose-700 dark:text-rose-300 border-rose-300 dark:border-rose-600`} title={isRTL ? 'نقص على الجميع' : 'Decrease all'}>
+            <Percent className="w-4 h-4" />
+            {isRTL ? 'نقص' : '−'}
           </button>
         </div>
         <button type="button" onClick={onExportExcel} className={`${button.secondary} gap-1.5 text-sm py-1.5 shrink-0`}>

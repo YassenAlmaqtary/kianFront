@@ -252,16 +252,34 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
     };
   }, [branchAssignmentsService]);
 
-  const handleApplyPercent = useCallback(() => {
+  /** تطبيق نسبة زيادة على جميع الأصناف في التحكم المركزي */
+  const handleApplyPercentIncrease = useCallback(() => {
     if (percentValue === 0) return;
-    setCentralItems((prev) =>
-      prev.map((row) => {
-        const newPrice = row.currentPrice * (1 + percentValue / 100);
+    setCentralItems((prev) => {
+      const next = prev.map((row) => {
+        const newPrice = row.currentPrice * (1 + Math.abs(percentValue) / 100);
         const profit = newPrice - row.cost;
-        const margin = row.cost ? (profit / newPrice) * 100 : 0;
+        const margin = newPrice ? (profit / newPrice) * 100 : 0;
         return { ...row, newPrice, profit, profitMarginPercent: margin };
-      })
-    );
+      });
+      setDirtyCentralRowKeys(() => new Set(next.map((row) => getCentralRowKey(row))));
+      return next;
+    });
+  }, [percentValue]);
+
+  /** تطبيق نسبة نقص على جميع الأصناف في التحكم المركزي */
+  const handleApplyPercentDecrease = useCallback(() => {
+    if (percentValue === 0) return;
+    setCentralItems((prev) => {
+      const next = prev.map((row) => {
+        const newPrice = Math.max(0, row.currentPrice * (1 - Math.abs(percentValue) / 100));
+        const profit = newPrice - row.cost;
+        const margin = newPrice ? (profit / newPrice) * 100 : 0;
+        return { ...row, newPrice, profit, profitMarginPercent: margin };
+      });
+      setDirtyCentralRowKeys(() => new Set(next.map((row) => getCentralRowKey(row))));
+      return next;
+    });
   }, [percentValue]);
 
   const handleNewPriceChange = useCallback(
@@ -549,6 +567,44 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
     return true;
   });
 
+  /** تصدير بيانات التحكم المركزي إلى ملف Excel (CSV يفتح في Excel) */
+  const handleExportExcel = useCallback(
+    (items: PriceListItem[]) => {
+      const isRTL = language === 'ar';
+      const headers = isRTL
+        ? ['الصنف', 'الوحدة', 'التكلفة', 'السعر الحالي', 'السعر الجديد', 'الربح', 'هامش الربح %', 'تاريخ البداية', 'تاريخ النهاية']
+        : ['Item', 'Unit', 'Cost', 'Current Price', 'New Price', 'Profit', 'Margin %', 'Start Date', 'End Date'];
+      const escape = (v: string | number) => {
+        const s = String(v);
+        if (/[",\n\r]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+        return s;
+      };
+      const rows = items.map((row) =>
+        [
+          row.itemName,
+          row.unit,
+          row.cost.toFixed(2),
+          row.currentPrice.toFixed(2),
+          row.newPrice.toFixed(2),
+          row.profit.toFixed(2),
+          row.profitMarginPercent.toFixed(2),
+          row.startDate?.slice(0, 10) ?? '',
+          row.endDate?.slice(0, 10) ?? '',
+        ].map(escape).join(',')
+      );
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `central-control-pricing-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success(isRTL ? 'تم التصدير' : 'Exported', isRTL ? 'تم تنزيل الملف بنجاح' : 'File downloaded successfully');
+    },
+    [language]
+  );
+
   return (
     <div
       className={overlay}
@@ -618,8 +674,9 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
                 onSearchChange={setSearchText}
                 percentValue={percentValue}
                 onPercentValueChange={setPercentValue}
-                onApplyPercent={handleApplyPercent}
-                onExportExcel={() => toast.info(isRTL ? 'قريباً' : 'Coming soon', isRTL ? 'سيتم تفعيل التصدير عند ربط الـ API' : 'Export will be enabled when API is connected')}
+                onApplyPercentIncrease={handleApplyPercentIncrease}
+                onApplyPercentDecrease={handleApplyPercentDecrease}
+                onExportExcel={() => handleExportExcel(filteredCentralItems)}
                 items={filteredCentralItems}
                 onNewPriceChange={handleNewPriceChange}
                 onStartDateChange={handleStartDateChange}
