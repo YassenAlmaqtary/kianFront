@@ -30,8 +30,20 @@ export function PaymentMethodsManagement({ language, isDarkMode, onClose }: Paym
     paymentTypeName: '',
     defaultAccountId: undefined,
   });
+  /** الفئة المختارة من قائمة نوع الدفع - منفصلة عن الاسم حتى يبقى الاختيار ظاهراً */
+  const [selectedCategory, setSelectedCategory] = useState<string>('other');
 
   const isRTL = language === 'ar';
+
+  const getPaymentCategoryFromName = (name: string): string => {
+    const n = (name || '').toLowerCase();
+    if (n.includes('نقد') || n.includes('cash')) return 'cash';
+    if (n.includes('بنك') || n.includes('bank')) return 'bank';
+    if (n.includes('بطاقة') || n.includes('card')) return 'card';
+    if (n.includes('شيك') || n.includes('check')) return 'check';
+    if (n.includes('تحويل') || n.includes('transfer')) return 'transfer';
+    return 'other';
+  };
 
   // --- Effects ---
   // عند فتح النموذج، ثبت النافذة في المنتصف ومنع التمرير
@@ -124,6 +136,7 @@ export function PaymentMethodsManagement({ language, isDarkMode, onClose }: Paym
       paymentTypeName: '',
       defaultAccountId: undefined,
     });
+    setSelectedCategory('other');
   };
 
   // --- Handlers ---
@@ -167,6 +180,7 @@ export function PaymentMethodsManagement({ language, isDarkMode, onClose }: Paym
       paymentTypeName: paymentType.paymentTypeName,
       defaultAccountId: paymentType.defaultAccountId,
     });
+    setSelectedCategory(getPaymentCategoryFromName(paymentType.paymentTypeName));
     setShowForm(true);
   };
 
@@ -388,26 +402,18 @@ export function PaymentMethodsManagement({ language, isDarkMode, onClose }: Paym
                   {isRTL ? 'نوع الدفع' : 'Payment Category'}
                 </label>
                 <select
-                  value={(() => {
-                    const name = formData.paymentTypeName.toLowerCase();
-                    if (name.includes('نقد') || name.includes('cash')) return 'cash';
-                    if (name.includes('بنك') || name.includes('bank')) return 'bank';
-                    if (name.includes('بطاقة') || name.includes('card')) return 'card';
-                    if (name.includes('شيك') || name.includes('check')) return 'check';
-                    if (name.includes('تحويل') || name.includes('transfer')) return 'transfer';
-                    return 'other';
-                  })()}
+                  value={selectedCategory}
                   onChange={(e) => {
                     const category = e.target.value;
-                    // إذا كان الاسم فارغاً، قم بتعبئته تلقائياً بناءً على النوع
+                    setSelectedCategory(category);
                     if (!formData.paymentTypeName.trim()) {
                       const categoryNames: Record<string, string> = {
-                        'cash': isRTL ? 'نقدي' : 'Cash',
-                        'bank': isRTL ? 'بنكي' : 'Bank',
-                        'card': isRTL ? 'بطاقة' : 'Card',
-                        'check': isRTL ? 'شيك' : 'Check',
-                        'transfer': isRTL ? 'تحويل' : 'Transfer',
-                        'other': ''
+                        cash: isRTL ? 'نقدي' : 'Cash',
+                        bank: isRTL ? 'بنكي' : 'Bank',
+                        card: isRTL ? 'بطاقة' : 'Card',
+                        check: isRTL ? 'شيك' : 'Check',
+                        transfer: isRTL ? 'تحويل' : 'Transfer',
+                        other: '',
                       };
                       setFormData({ ...formData, paymentTypeName: categoryNames[category] || '' });
                     }

@@ -38,6 +38,13 @@ import { UsersManagement } from './components/UsersManagement';
 import { StoresManagement } from './components/StoresManagement';
 import { ProductGroupsManagement } from './components/ProductGroupsManagement';
 import { ProductsManagement } from './components/ProductsManagement';
+import { StorageShelvesManagement } from './components/StorageShelvesManagement';
+import { ItemMovementManagement } from './components/ItemMovementManagement';
+import { NearExpiryManagement } from './components/NearExpiryManagement';
+import { InventoryMatchManagement } from './components/InventoryMatchManagement';
+import { InventoryCountManagement } from './components/InventoryCountManagement';
+import { PricingManagement } from './components/PricingManagement';
+import { ItemPoliciesManagement } from './components/ItemPoliciesManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
@@ -138,6 +145,13 @@ function MainApp() {
   const [showStoresManagement, setShowStoresManagement] = useState(false);
   const [showProductGroupsManagement, setShowProductGroupsManagement] = useState(false);
   const [showProductsManagement, setShowProductsManagement] = useState(false);
+  const [showShelvesManagement, setShowShelvesManagement] = useState(false);
+  const [showItemMovementManagement, setShowItemMovementManagement] = useState(false);
+  const [showNearExpiryManagement, setShowNearExpiryManagement] = useState(false);
+  const [showInventoryMatchManagement, setShowInventoryMatchManagement] = useState(false);
+  const [showInventoryCountManagement, setShowInventoryCountManagement] = useState(false);
+  const [showPricingManagement, setShowPricingManagement] = useState(false);
+  const [showItemPoliciesManagement, setShowItemPoliciesManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
   const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
   const [showFiscalYearsManagement, setShowFiscalYearsManagement] = useState(false);
@@ -306,13 +320,13 @@ function MainApp() {
         { id: 'st-completed', icon: CheckCircle, nameAr: 'مكتمل', nameEn: 'Completed' },
         { id: 'st-reports', icon: BarChart3, nameAr: 'تقارير النقل', nameEn: 'Transfer Reports' },
       ],
-      'stock-count': [
-        { id: 'sc-new', icon: Plus, nameAr: 'جرد جديد', nameEn: 'New Count' },
-        { id: 'sc-full', icon: ClipboardCheck, nameAr: 'جرد شامل', nameEn: 'Full Count' },
-        { id: 'sc-partial', icon: ClipboardList, nameAr: 'جرد جزئي', nameEn: 'Partial Count' },
-        { id: 'sc-cycle', icon: RefreshCw, nameAr: 'جرد دوري', nameEn: 'Cycle Count' },
-        { id: 'sc-reports', icon: BarChart3, nameAr: 'تقارير الجرد', nameEn: 'Count Reports' },
-      ],
+      // 'stock-count': [
+      //   { id: 'sc-new', icon: Plus, nameAr: 'جرد جديد', nameEn: 'New Count' },
+      //   { id: 'sc-full', icon: ClipboardCheck, nameAr: 'جرد شامل', nameEn: 'Full Count' },
+      //   { id: 'sc-partial', icon: ClipboardList, nameAr: 'جرد جزئي', nameEn: 'Partial Count' },
+      //   { id: 'sc-cycle', icon: RefreshCw, nameAr: 'جرد دوري', nameEn: 'Cycle Count' },
+      //   { id: 'sc-reports', icon: BarChart3, nameAr: 'تقارير الجرد', nameEn: 'Count Reports' },
+      // ],
       'stock-alerts': [
         { id: 'sa-low', icon: AlertTriangle, nameAr: 'منخفض', nameEn: 'Low Stock' },
         { id: 'sa-out', icon: PackageX, nameAr: 'نفذ', nameEn: 'Out of Stock' },
@@ -525,15 +539,15 @@ function MainApp() {
         { id: 'ast-valuation', icon: DollarSign, nameAr: 'التقييم', nameEn: 'Valuation' },
         { id: 'ast-reports', icon: BarChart3, nameAr: 'تقارير الأصول', nameEn: 'Asset Reports' },
       ],
-      'cost-centers': [
-        { id: 'cc-new', icon: Plus, nameAr: 'مركز تكلفة جديد', nameEn: 'New Cost Center' },
-        { id: 'cc-departments', icon: Building2, nameAr: 'الأقسام', nameEn: 'Departments' },
-        { id: 'cc-projects', icon: Target, nameAr: 'المشاريع', nameEn: 'Projects' },
-        { id: 'cc-branches', icon: Store, nameAr: 'الفروع', nameEn: 'Branches' },
-        { id: 'cc-allocation', icon: GitCompare, nameAr: 'توزيع التكاليف', nameEn: 'Cost Allocation' },
-        { id: 'cc-analysis', icon: BarChart3, nameAr: 'تحليل التكاليف', nameEn: 'Cost Analysis' },
-        { id: 'cc-reports', icon: FileText, nameAr: 'تقارير مراكز التكلفة', nameEn: 'Cost Center Reports' },
-      ],
+      // 'cost-centers': [
+      //   { id: 'cc-new', icon: Plus, nameAr: 'مركز تكلفة جديد', nameEn: 'New Cost Center' },
+      //   { id: 'cc-departments', icon: Building2, nameAr: 'الأقسام', nameEn: 'Departments' },
+      //   { id: 'cc-projects', icon: Target, nameAr: 'المشاريع', nameEn: 'Projects' },
+      //   { id: 'cc-branches', icon: Store, nameAr: 'الفروع', nameEn: 'Branches' },
+      //   { id: 'cc-allocation', icon: GitCompare, nameAr: 'توزيع التكاليف', nameEn: 'Cost Allocation' },
+      //   { id: 'cc-analysis', icon: BarChart3, nameAr: 'تحليل التكاليف', nameEn: 'Cost Analysis' },
+      //   { id: 'cc-reports', icon: FileText, nameAr: 'تقارير مراكز التكلفة', nameEn: 'Cost Center Reports' },
+      // ],
     };
     return subMenus[subItemId] || [];
   };
@@ -629,6 +643,12 @@ function MainApp() {
         { id: 'stock-alerts', icon: Bell, nameAr: 'تنبيهات المخزون', nameEn: 'Stock Alerts' },
         { id: 'expiry-tracking', icon: Activity, nameAr: 'تتبع الصلاحيات', nameEn: 'Expiry Tracking' },
         { id: 'barcode', icon: Package, nameAr: 'إدارة الباركود', nameEn: 'Barcode Management' },
+        { id: 'shelves', icon: Layers, nameAr: 'الرفوف المخزنية', nameEn: 'Storage Shelves' },
+        { id: 'item-movement', icon: ArrowRightLeft, nameAr: 'حركة الأصناف', nameEn: 'Item Movement' },
+        { id: 'near-expiry', icon: AlertTriangle, nameAr: 'الأصناف قريبة الانتهاء', nameEn: 'Near Expiry Items' },
+        { id: 'inventory-match', icon: ClipboardCheck, nameAr: 'مطابقة الأصناف المجرودة', nameEn: 'Matching Inventoried Items' },
+        { id: 'item-pricing', icon: Tag, nameAr: 'تسعير الأصناف', nameEn: 'Item Pricing' },
+        { id: 'item-policies', icon: Shield, nameAr: 'سياسة الأصناف', nameEn: 'Item Policies' },
       ]
     },
     {
@@ -1098,7 +1118,6 @@ function MainApp() {
                       key={subItem.id}
                       onClick={() => {
                         const subMenuActions = getSubMenuActions(subItem.id);
-
                         // فتح modal مباشرة لمراكز التكلفة
                         if (subItem.id === 'cost-centers') {
                           setShowCostCentersManagement(true);
@@ -1150,6 +1169,47 @@ function MainApp() {
                         // فتح modal مباشرة لإدارة المنتجات عند الضغط على المنتجات
                         if (subItem.id === 'products') {
                           setShowProductsManagement(true);
+                          return;
+                        }
+
+                        // فتح جرد المخزون (جرد الأصناف)
+                        if (subItem.id === 'stock-count') {
+                          setShowInventoryCountManagement(true);
+                          return;
+                        }
+
+                        // فتح modal إدارة الرفوف المخزنية
+                        if (subItem.id === 'shelves') {
+                          setShowShelvesManagement(true);
+                          return;
+                        }
+
+                        // فتح حركة الأصناف
+                        if (subItem.id === 'item-movement') {
+                          setShowItemMovementManagement(true);
+                          return;
+                        }
+
+                        // فتح الأصناف قريبة الانتهاء
+                        if (subItem.id === 'near-expiry') {
+                          setShowNearExpiryManagement(true);
+                          return;
+                        }
+
+                        // فتح مطابقة الأصناف المجرودة
+                        if (subItem.id === 'inventory-match') {
+                          setShowInventoryMatchManagement(true);
+                          return;
+                        }
+
+                        // فتح إدارة التسعير (تسعير الأصناف)
+                        if (subItem.id === 'item-pricing') {
+                          setShowPricingManagement(true);
+                          return;
+                        }
+                        // فتح سياسة الأصناف
+                        if (subItem.id === 'item-policies') {
+                          setShowItemPoliciesManagement(true);
                           return;
                         }
 
@@ -1274,7 +1334,7 @@ function MainApp() {
                 })}
               </div>
 
-              {activeSubMenuItem && (
+               {activeSubMenuItem && (
                 <div className="mt-3 animate-in fade-in duration-200">
                   <div className="flex items-center gap-2 flex-wrap">
                     {getSubMenuActions(activeSubMenuItem).map((action) => {
@@ -1289,7 +1349,7 @@ function MainApp() {
                               setShowCostCentersManagement(true);
                             }
 
-                            // فتح واجهات إدارة البنوك
+                            // // فتح واجهات إدارة البنوك
                             if (action.id === 'bank-definitions') {
                               setShowBanksManagement(true);
                             }
@@ -1325,7 +1385,7 @@ function MainApp() {
                     })}
                   </div>
                 </div>
-              )}
+              )} 
             </div>
           )}
 
@@ -1667,6 +1727,62 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowProductsManagement(false)}
+        />
+      )}
+
+      {showShelvesManagement && (
+        <StorageShelvesManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowShelvesManagement(false)}
+        />
+      )}
+
+      {showItemMovementManagement && (
+        <ItemMovementManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowItemMovementManagement(false)}
+        />
+      )}
+
+      {showNearExpiryManagement && (
+        <NearExpiryManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowNearExpiryManagement(false)}
+        />
+      )}
+
+      {showInventoryMatchManagement && (
+        <InventoryMatchManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowInventoryMatchManagement(false)}
+        />
+      )}
+
+      {showInventoryCountManagement && (
+        <InventoryCountManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowInventoryCountManagement(false)}
+        />
+      )}
+
+      {showPricingManagement && (
+        <PricingManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowPricingManagement(false)}
+        />
+      )}
+
+      {showItemPoliciesManagement && (
+        <ItemPoliciesManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowItemPoliciesManagement(false)}
         />
       )}
 

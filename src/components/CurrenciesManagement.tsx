@@ -33,7 +33,6 @@ export function CurrenciesManagement({ language, isDarkMode, onClose }: Currenci
   });
 
   const isRTL = language === 'ar';
-
   // --- Effects ---
   // عند فتح النموذج، ثبت النافذة في المنتصف ومنع التمرير
   useEffect(() => {
