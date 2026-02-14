@@ -1,5 +1,7 @@
 import React from 'react';
 import { AlertTriangle, X, Loader2 } from 'lucide-react';
+import { getHeaderGradient } from './ui/theme';
+import type { SectionColor } from './ui/theme';
 
 interface ConfirmDialogProps {
   isOpen: boolean;
@@ -13,6 +15,8 @@ interface ConfirmDialogProps {
   isLoading?: boolean;
   isRTL?: boolean;
   icon?: React.ReactNode;
+  /** قسم القائمة: محاسبة (أخضر)، مخزون (أحمر)، إعدادات (أسود) - يحدد لون هيدر النافذة */
+  section?: SectionColor | null;
 }
 
 export function ConfirmDialog({
@@ -27,8 +31,19 @@ export function ConfirmDialog({
   confirmButtonColor = 'red',
   isLoading = false,
   icon,
+  section,
 }: ConfirmDialogProps) {
   if (!isOpen) return null;
+
+  const headerGradient = section
+    ? getHeaderGradient(section)
+    : confirmButtonColor === 'red'
+      ? 'bg-gradient-to-r from-red-500 to-red-600'
+      : confirmButtonColor === 'blue'
+        ? 'bg-gradient-to-r from-blue-500 to-blue-600'
+        : confirmButtonColor === 'green'
+          ? 'bg-gradient-to-r from-green-500 to-green-600'
+          : 'bg-gradient-to-r from-orange-500 to-orange-600';
 
   const handleConfirm = async () => {
     try {
@@ -60,13 +75,8 @@ export function ConfirmDialog({
         className="bg-white dark:bg-slate-900 rounded-2xl shadow-2xl max-w-md w-full transform transition-all"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className={`bg-gradient-to-r ${
-          confirmButtonColor === 'red' ? 'from-red-500 to-red-600' :
-          confirmButtonColor === 'blue' ? 'from-blue-500 to-blue-600' :
-          confirmButtonColor === 'green' ? 'from-green-500 to-green-600' :
-          'from-orange-500 to-orange-600'
-        } p-6 text-white rounded-t-2xl`}>
+        {/* Header - لون حسب القسم إن وُجد، وإلا حسب confirmButtonColor */}
+        <div className={`${headerGradient} p-6 text-white rounded-t-2xl`}>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-4">
               <div className="p-3 bg-white bg-opacity-20 rounded-xl">

@@ -24,6 +24,13 @@ export function useAppModals() {
   const [showStoresManagement, setShowStoresManagement] = useState(false);
   const [showProductGroupsManagement, setShowProductGroupsManagement] = useState(false);
   const [showProductsManagement, setShowProductsManagement] = useState(false);
+  const [showShelvesManagement, setShowShelvesManagement] = useState(false);
+  const [showItemMovementManagement, setShowItemMovementManagement] = useState(false);
+  const [showNearExpiryManagement, setShowNearExpiryManagement] = useState(false);
+  const [showInventoryMatchManagement, setShowInventoryMatchManagement] = useState(false);
+  const [showInventoryCountManagement, setShowInventoryCountManagement] = useState(false);
+  const [showPricingManagement, setShowPricingManagement] = useState(false);
+  const [showItemPoliciesManagement, setShowItemPoliciesManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
   const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
   const [showFiscalYearsManagement, setShowFiscalYearsManagement] = useState(false);
@@ -92,6 +99,20 @@ export function useAppModals() {
     setShowProductGroupsManagement,
     showProductsManagement,
     setShowProductsManagement,
+    showShelvesManagement,
+    setShowShelvesManagement,
+    showItemMovementManagement,
+    setShowItemMovementManagement,
+    showNearExpiryManagement,
+    setShowNearExpiryManagement,
+    showInventoryMatchManagement,
+    setShowInventoryMatchManagement,
+    showInventoryCountManagement,
+    setShowInventoryCountManagement,
+    showPricingManagement,
+    setShowPricingManagement,
+    showItemPoliciesManagement,
+    setShowItemPoliciesManagement,
     showCostCentersManagement,
     setShowCostCentersManagement,
     showAccountingPeriodsManagement,

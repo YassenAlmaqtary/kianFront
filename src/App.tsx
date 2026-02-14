@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { Login } from './components/Login';
 import { AdvancedDashboard } from './components/AdvancedDashboard';
 import { InvoiceForm } from './components/InvoiceForm';
@@ -26,7 +27,6 @@ import { SmartNotifications } from './components/SmartNotifications';
 import { LoyaltyProgram } from './components/LoyaltyProgram';
 import { ToastContainer } from './components/Toast';
 import { CommandPalette } from './components/CommandPalette';
-import SuperAdminDashboard from './components/SuperAdminDashboard';
 import { CurrencyManagement } from './components/CurrencyManagement';
 import { PaymentMethodsManagement } from './components/PaymentMethodsManagement';
 import { BranchesManagement } from './components/BranchesManagement';
@@ -54,8 +54,6 @@ import { JournalEntriesManagement } from './components/JournalEntriesManagement'
 import { PaymentVouchersManagement } from './components/PaymentVouchersManagement';
 import { ReceiptVouchersManagement } from './components/ReceiptVouchersManagement';
 import { OpeningBalancesManagement } from './components/OpeningBalancesManagement';
-import GeneralLedgerReport from './components/GeneralLedgerReport';
-import TrialBalanceReport from './components/TrialBalanceReport';
 import BanksManagement from './components/BanksManagement';
 import BankAccountsManagement from './components/BankAccountsManagement';
 import CheckBooksManagement from './components/CheckBooksManagement';
@@ -63,6 +61,19 @@ import IssuedChecksManagement from './components/IssuedChecksManagement';
 import { PostJournalsManagement } from './components/PostJournalsManagement';
 import { UnpostJournalsManagement } from './components/UnpostJournalsManagement';
 import { ReverseEntryManagement } from './components/ReverseEntryManagement';
+import { MainLayout } from './layout/MainLayout';
+import type { SubMenuItem } from './layout/types';
+import { useAppModals } from './hooks/useAppModals';
+
+const SuperAdminDashboard = lazy(() => import('./components/SuperAdminDashboard'));
+const GeneralLedgerReport = lazy(() => import('./components/GeneralLedgerReport'));
+const TrialBalanceReport = lazy(() => import('./components/TrialBalanceReport'));
+
+const LazyFallback = () => (
+  <div className="min-h-[200px] flex items-center justify-center">
+    <div className="animate-spin rounded-full h-10 w-10 border-2 border-blue-500 border-t-transparent" />
+  </div>
+);
 
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
@@ -86,8 +97,11 @@ function MainApp() {
 
   useEffect(() => {
     const checkSuperAdmin = async () => {
-      if (user) {
-        console.log('Checking super admin for user:', user.id, user.email);
+      if (!user?.id) {
+        setIsSuperAdmin(false);
+        return;
+      }
+      try {
         const { data, error } = await supabase
           .from('super_admins')
           .select('*')
@@ -95,15 +109,12 @@ function MainApp() {
           .eq('is_active', true)
           .maybeSingle();
 
-        console.log('Super admin check result:', { data, error });
-
-        if (data && !error) {
-          console.log('✅ User is Super Admin!');
-          setIsSuperAdmin(true);
-        } else {
-          console.log('❌ User is NOT Super Admin');
-          setIsSuperAdmin(false);
+        setIsSuperAdmin(Boolean(data && !error));
+        if (import.meta.env?.DEV && data && !error) {
+          console.debug('Super admin check: user is Super Admin');
         }
+      } catch {
+        setIsSuperAdmin(false);
       }
     };
     checkSuperAdmin();
@@ -113,65 +124,68 @@ function MainApp() {
   const [activeSubMenuItem, setActiveSubMenuItem] = useState<string>('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
-  const [showInvoiceForm, setShowInvoiceForm] = useState(false);
+  const modals = useAppModals();
+  const {
+    showInvoiceForm, setShowInvoiceForm,
+    showInvoiceSuccess, setShowInvoiceSuccess,
+    showInvoiceViewer, setShowInvoiceViewer,
+    showManagementHub, setShowManagementHub,
+    showUniversalManagement, setShowUniversalManagement,
+    showReport, setShowReport,
+    showSearch, setShowSearch,
+    showFullScreenPOS, setShowFullScreenPOS,
+    showNotifications, setShowNotifications,
+    showAuditLogs, setShowAuditLogs,
+    showChat, setShowChat,
+    showChartOfAccounts, setShowChartOfAccounts,
+    showCurrencyManagement, setShowCurrencyManagement,
+    showCurrenciesManagement, setShowCurrenciesManagement,
+    showBrandsManagement, setShowBrandsManagement,
+    showPaymentMethods, setShowPaymentMethods,
+    showBranchesManagement, setShowBranchesManagement,
+    showCompaniesManagement, setShowCompaniesManagement,
+    showUnitsManagement, setShowUnitsManagement,
+    showUsersManagement, setShowUsersManagement,
+    showStoresManagement, setShowStoresManagement,
+    showProductGroupsManagement, setShowProductGroupsManagement,
+    showProductsManagement, setShowProductsManagement,
+    showShelvesManagement, setShowShelvesManagement,
+    showItemMovementManagement, setShowItemMovementManagement,
+    showNearExpiryManagement, setShowNearExpiryManagement,
+    showInventoryMatchManagement, setShowInventoryMatchManagement,
+    showInventoryCountManagement, setShowInventoryCountManagement,
+    showPricingManagement, setShowPricingManagement,
+    showItemPoliciesManagement, setShowItemPoliciesManagement,
+    showCostCentersManagement, setShowCostCentersManagement,
+    showAccountingPeriodsManagement, setShowAccountingPeriodsManagement,
+    showFiscalYearsManagement, setShowFiscalYearsManagement,
+    showTaxSetupsManagement, setShowTaxSetupsManagement,
+    showFinancialChartOfAccounts, setShowFinancialChartOfAccounts,
+    showJournalEntriesManagement, setShowJournalEntriesManagement,
+    showLogoutConfirm, setShowLogoutConfirm,
+    showPOSTypeSelector, setShowPOSTypeSelector,
+    showPaymentVouchersManagement, setShowPaymentVouchersManagement,
+    showReceiptVouchersManagement, setShowReceiptVouchersManagement,
+    showGeneralLedgerReport, setShowGeneralLedgerReport,
+    showTrialBalanceReport, setShowTrialBalanceReport,
+    showOpeningBalancesManagement, setShowOpeningBalancesManagement,
+    showBanksManagement, setShowBanksManagement,
+    showBankAccountsManagement, setShowBankAccountsManagement,
+    showCheckBooksManagement, setShowCheckBooksManagement,
+    showIssuedChecksManagement, setShowIssuedChecksManagement,
+    showPostJournalsManagement, setShowPostJournalsManagement,
+    showUnpostJournalsManagement, setShowUnpostJournalsManagement,
+    showReverseEntryManagement, setShowReverseEntryManagement,
+  } = modals;
   const [invoiceType, setInvoiceType] = useState<'sale' | 'purchase'>('sale');
-  const [showInvoiceSuccess, setShowInvoiceSuccess] = useState(false);
   const [savedInvoiceId, setSavedInvoiceId] = useState<string>('');
   const [savedInvoiceNumber, setSavedInvoiceNumber] = useState<string>('');
-  const [showInvoiceViewer, setShowInvoiceViewer] = useState(false);
   const [viewInvoiceId, setViewInvoiceId] = useState<string>('');
-  const [showManagementHub, setShowManagementHub] = useState(false);
   const [managementModule, setManagementModule] = useState<'sales' | 'purchases' | 'inventory'>('sales');
-  const [showUniversalManagement, setShowUniversalManagement] = useState(false);
   const [universalModule, setUniversalModule] = useState('');
   const [universalSubModule, setUniversalSubModule] = useState('');
-  const [showReport, setShowReport] = useState(false);
   const [reportType, setReportType] = useState('');
-  const [showSearch, setShowSearch] = useState(false);
   const [searchType, setSearchType] = useState('');
-  const [showFullScreenPOS, setShowFullScreenPOS] = useState(false);
-  const [showNotifications, setShowNotifications] = useState(false);
-  const [showAuditLogs, setShowAuditLogs] = useState(false);
-  const [showChat, setShowChat] = useState(false);
-  const [showChartOfAccounts, setShowChartOfAccounts] = useState(false);
-  const [showCurrencyManagement, setShowCurrencyManagement] = useState(false);
-  const [showCurrenciesManagement, setShowCurrenciesManagement] = useState(false);
-  const [showBrandsManagement, setShowBrandsManagement] = useState(false);
-  const [showPaymentMethods, setShowPaymentMethods] = useState(false);
-  const [showBranchesManagement, setShowBranchesManagement] = useState(false);
-  const [showCompaniesManagement, setShowCompaniesManagement] = useState(false);
-  const [showUnitsManagement, setShowUnitsManagement] = useState(false);
-  const [showUsersManagement, setShowUsersManagement] = useState(false);
-  const [showStoresManagement, setShowStoresManagement] = useState(false);
-  const [showProductGroupsManagement, setShowProductGroupsManagement] = useState(false);
-  const [showProductsManagement, setShowProductsManagement] = useState(false);
-  const [showShelvesManagement, setShowShelvesManagement] = useState(false);
-  const [showItemMovementManagement, setShowItemMovementManagement] = useState(false);
-  const [showNearExpiryManagement, setShowNearExpiryManagement] = useState(false);
-  const [showInventoryMatchManagement, setShowInventoryMatchManagement] = useState(false);
-  const [showInventoryCountManagement, setShowInventoryCountManagement] = useState(false);
-  const [showPricingManagement, setShowPricingManagement] = useState(false);
-  const [showItemPoliciesManagement, setShowItemPoliciesManagement] = useState(false);
-  const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
-  const [showAccountingPeriodsManagement, setShowAccountingPeriodsManagement] = useState(false);
-  const [showFiscalYearsManagement, setShowFiscalYearsManagement] = useState(false);
-  const [showTaxSetupsManagement, setShowTaxSetupsManagement] = useState(false);
-  const [showFinancialChartOfAccounts, setShowFinancialChartOfAccounts] = useState(false);
-  const [showJournalEntriesManagement, setShowJournalEntriesManagement] = useState(false);
-  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
-  const [showPOSTypeSelector, setShowPOSTypeSelector] = useState(false);
-  const [showPaymentVouchersManagement, setShowPaymentVouchersManagement] = useState(false);
-  const [showReceiptVouchersManagement, setShowReceiptVouchersManagement] = useState(false);
-  const [showGeneralLedgerReport, setShowGeneralLedgerReport] = useState(false);
-  const [showTrialBalanceReport, setShowTrialBalanceReport] = useState(false);
-  const [showOpeningBalancesManagement, setShowOpeningBalancesManagement] = useState(false);
-  const [showBanksManagement, setShowBanksManagement] = useState(false);
-  const [showBankAccountsManagement, setShowBankAccountsManagement] = useState(false);
-  const [showCheckBooksManagement, setShowCheckBooksManagement] = useState(false);
-  const [showIssuedChecksManagement, setShowIssuedChecksManagement] = useState(false);
-  const [showPostJournalsManagement, setShowPostJournalsManagement] = useState(false);
-  const [showUnpostJournalsManagement, setShowUnpostJournalsManagement] = useState(false);
-  const [showReverseEntryManagement, setShowReverseEntryManagement] = useState(false);
 
   const getSubMenuActions = (subItemId: string) => {
     const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
@@ -572,11 +586,10 @@ function MainApp() {
       icon: Settings,
       nameAr: 'الإعدادات المتقدمة',
       nameEn: 'Advanced Settings',
-      color: 'from-gray-500 to-gray-700',
+      color: 'from-gray-800 to-gray-900',
       subItems: [
         { id: 'company', icon: Building2, nameAr: 'بيانات الشركة', nameEn: 'Company Info' },
         { id: 'branches', icon: Store, nameAr: 'إدارة الفروع', nameEn: 'Branch Management' },
-        { id: 'currencies', icon: DollarSign, nameAr: 'العملات', nameEn: 'Currencies' },
         { id: 'brands', icon: Tag, nameAr: 'البراندات', nameEn: 'Brands' },
         { id: 'units', icon: Package, nameAr: 'الوحدات', nameEn: 'Units' },
         { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
@@ -612,8 +625,8 @@ function MainApp() {
         { id: 'receipt-vouchers', icon: Receipt, nameAr: 'سندات القبض', nameEn: 'Receipt Vouchers' },
         { id: 'general-ledger', icon: FileText, nameAr: 'دفتر الأستاذ العام', nameEn: 'General Ledger' },
         { id: 'trial-balance', icon: FileBarChart, nameAr: 'ميزان المراجعة', nameEn: 'Trial Balance' },
-        // { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
-        // { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
+        { id: 'payments', icon: DollarSign, nameAr: 'المدفوعات', nameEn: 'Payments' },
+        { id: 'receipts', icon: Receipt, nameAr: 'المقبوضات', nameEn: 'Receipts' },
         { id: 'banks', icon: Building2, nameAr: 'إدارة البنوك', nameEn: 'Bank Management' },
 
         { id: 'cost-centers', icon: GitCompare, nameAr: 'مراكز التكلفة', nameEn: 'Cost Centers' },
@@ -633,7 +646,7 @@ function MainApp() {
       icon: Package,
       nameAr: 'إدارة المخزون',
       nameEn: 'Inventory Management',
-      color: 'from-rose-500 to-pink-600',
+      color: 'from-red-500 to-rose-600',
       subItems: [
         { id: 'categories', icon: ClipboardList, nameAr: 'التصنيفات', nameEn: 'Categories' },
         { id: 'products', icon: Package, nameAr: 'إدارة المنتجات', nameEn: 'Product Management' },
@@ -843,6 +856,141 @@ function MainApp() {
   ];
 
   const currentMenuSection = mainMenu.find(m => m.id === currentSection);
+
+  const handleSubItemClick = (subItem: SubMenuItem, currentSectionId: string) => {
+    const subMenuActions = getSubMenuActions(subItem.id);
+    if (subItem.id === 'cost-centers') {
+      setShowCostCentersManagement(true);
+      return;
+    }
+    if (subItem.id === 'accounts') {
+      setShowChartOfAccounts(true);
+      return;
+    }
+    // if (subItem.id === 'banks') {
+    //   setShowBanksManagement(true);
+    //   return;
+    // }
+    if (subItem.id === 'accounting-periods') {
+      setShowAccountingPeriodsManagement(true);
+      return;
+    }
+    if (subItem.id === 'fiscal-years') {
+      setShowFiscalYearsManagement(true);
+      return;
+    }
+    if (subItem.id === 'payment-vouchers') {
+      setShowPaymentVouchersManagement(true);
+      return;
+    }
+    if (subItem.id === 'tax-setups') {
+      setShowTaxSetupsManagement(true);
+      return;
+    }
+    if (subItem.id === 'categories') {
+      setShowProductGroupsManagement(true);
+      return;
+    }
+    if (subItem.id === 'products') {
+      setShowProductsManagement(true);
+      return;
+    }
+
+    if (subMenuActions.length > 0) {
+      setActiveSubMenuItem(activeSubMenuItem === subItem.id ? '' : subItem.id);
+    } else {
+      setActiveSubMenuItem('');
+      const reportSections = ['sales-reports', 'purchase-reports', 'inventory-reports', 'financial-reports', 'profit-loss', 'tax-reports', 'customer-analysis', 'product-performance'];
+      const searchSections = ['quick-search', 'customer-inquiry', 'product-inquiry', 'invoice-inquiry', 'stock-inquiry', 'transaction-history'];
+      const dashboardSections = ['analytics', 'kpi', 'realtime', 'branches-analytics'];
+      if (subItem.id === 'pos') {
+        setShowPOSTypeSelector(true);
+      } else if (subItem.id === 'audit-logs') {
+        setShowAuditLogs(true);
+      } else if (subItem.id === 'accounts') {
+        setShowChartOfAccounts(true);
+      } else if (subItem.id === 'financial-chart') {
+        setShowFinancialChartOfAccounts(true);
+      } else if (subItem.id === 'journals') {
+        setShowJournalEntriesManagement(true);
+      } else if (subItem.id === 'payment-vouchers') {
+        setShowPaymentVouchersManagement(true);
+      } else if (subItem.id === 'receipt-vouchers') {
+        setShowReceiptVouchersManagement(true);
+      } else if (subItem.id === 'general-ledger') {
+        setShowGeneralLedgerReport(true);
+      } else if (subItem.id === 'trial-balance') {
+        setShowTrialBalanceReport(true);
+      }
+      // else if (subItem.id === 'banks') {
+      //     setShowBanksManagement(true);
+      // } 
+      else if (subItem.id === 'checkbooks') {
+        setShowCheckBooksManagement(true);
+      } else if (subItem.id === 'issued-checks') {
+        setShowIssuedChecksManagement(true);
+      } else if (subItem.id === 'opening-balances') {
+        setShowOpeningBalancesManagement(true);
+      } else if (subItem.id === 'currencies') {
+        setShowCurrenciesManagement(true);
+      } else if (subItem.id === 'brands' && currentSectionId === 'settings') {
+        setShowBrandsManagement(true);
+      } else if (subItem.id === 'payment-methods') {
+        setShowPaymentMethods(true);
+      } else if (subItem.id === 'branches' && currentSectionId === 'settings') {
+        setShowBranchesManagement(true);
+      } else if (subItem.id === 'company' && currentSectionId === 'settings') {
+        setShowCompaniesManagement(true);
+      } else if (subItem.id === 'units' && currentSectionId === 'settings') {
+        setShowUnitsManagement(true);
+      } else if (subItem.id === 'users' && currentSectionId === 'settings') {
+        setShowUsersManagement(true);
+      } else if (subItem.id === 'stores' && currentSectionId === 'settings') {
+        setShowStoresManagement(true);
+      } else if (subItem.id === 'cat-manage' || subItem.id === 'cat-new') {
+        setShowProductGroupsManagement(true);
+      } else if (dashboardSections.includes(subItem.id)) {
+        setCurrentSubSection(subItem.id);
+      } else if (reportSections.includes(subItem.id)) {
+        setReportType(subItem.id);
+        setShowReport(true);
+      } else if (searchSections.includes(subItem.id)) {
+        setSearchType(subItem.id);
+        setShowSearch(true);
+      } else if (subItem.id === 'invoices' || subItem.id === 'purchase-invoices') {
+        setCurrentSubSection(subItem.id);
+      } else {
+        setUniversalModule(currentSectionId);
+        setUniversalSubModule(subItem.id);
+        setShowUniversalManagement(true);
+      }
+    }
+  };
+
+  const handleSubMenuActionClick = (actionId: string, activeSubMenuItemId: string) => {
+    if (activeSubMenuItemId === 'cost-centers' || actionId === 'cc-new') {
+      setShowCostCentersManagement(true);
+    }
+     if (actionId === 'bank-definitions') {
+      setShowBanksManagement(true);
+    }
+     if ( actionId === 'bank-accounts' || actionId === 'bank-new') {
+      setShowBankAccountsManagement(true);
+    }
+    // تفعيل قائمة القيود اليومية
+    if (actionId === 'jr-manage') {
+      setShowJournalEntriesManagement(true);
+    }
+    if (actionId === 'jr-post') {
+      setShowPostJournalsManagement(true);
+    }
+    if (actionId === 'jr-unpost') {
+      setShowUnpostJournalsManagement(true);
+    }
+    if (actionId === 'jr-reverse') {
+      setShowReverseEntryManagement(true);
+    }
+  };
 
   if (loading) {
     return (
@@ -1399,10 +1547,6 @@ function MainApp() {
             )}
 
 
-            {/* {currentSection === 'settings' && currentSubSection === 'currencies' && (
-              <CurrenciesManagement language={language} isDarkMode={isDarkMode} />
-            )} */}
-
             {currentSection === 'dashboard' && currentSubSection === 'financial' && (
               <FinancialDashboard language={language} isDarkMode={isDarkMode} />
             )}
@@ -1858,46 +2002,23 @@ function MainApp() {
       )}
 
       {showPaymentMethods && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setShowPaymentMethods(false)}
-        >
-          <div
-            className="w-full max-w-7xl h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between p-6 border-b-2 border-gray-200 dark:border-slate-700 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-slate-800 dark:to-slate-700">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-blue-500 to-indigo-500 rounded-xl">
-                  <CreditCard className="w-6 h-6 text-white" />
-                </div>
-                <h2 className="text-2xl font-black text-gray-900 dark:text-white">
-                  {language === 'ar' ? 'إدارة طرق الدفع' : 'Payment Methods Management'}
-                </h2>
-              </div>
-              <button
-                onClick={() => setShowPaymentMethods(false)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition-all duration-300 shadow-lg hover:shadow-xl"
-              >
-                <span className="text-lg">{language === 'ar' ? 'إغلاق' : 'Close'}</span>
-                <span className="text-2xl leading-none">×</span>
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto" style={{ height: 'calc(90vh - 96px)' }}>
-              <PaymentMethodsManagement language={language} isDarkMode={isDarkMode} />
-            </div>
-          </div>
-        </div>
+        <PaymentMethodsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowPaymentMethods(false)}
+        />
       )}
 
       {!showFullScreenPOS && <AIAssistant />}
 
       {showSuperAdmin && (
-        <SuperAdminDashboard
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowSuperAdmin(false)}
-        />
+        <Suspense fallback={<LazyFallback />}>
+          <SuperAdminDashboard
+            language={language}
+            isDarkMode={isDarkMode}
+            onClose={() => setShowSuperAdmin(false)}
+          />
+        </Suspense>
       )}
 
       {showPOSTypeSelector && (
@@ -2126,7 +2247,9 @@ function MainApp() {
               <X className="w-6 h-6" />
             </button>
           </div>
-          <GeneralLedgerReport language={language} />
+          <Suspense fallback={<LazyFallback />}>
+            <GeneralLedgerReport language={language} />
+          </Suspense>
         </div>
       )}
 
@@ -2137,7 +2260,9 @@ function MainApp() {
               <X className="w-6 h-6" />
             </button>
           </div>
-          <TrialBalanceReport language={language} />
+          <Suspense fallback={<LazyFallback />}>
+            <TrialBalanceReport language={language} />
+          </Suspense>
         </div>
       )}
 
@@ -2192,7 +2317,9 @@ function MainApp() {
 function App() {
   return (
     <AuthProvider>
-      <MainApp />
+      <ErrorBoundary>
+        <MainApp />
+      </ErrorBoundary>
     </AuthProvider>
   );
 }
