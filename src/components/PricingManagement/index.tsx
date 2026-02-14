@@ -9,6 +9,7 @@ import { BranchLinkForm } from './BranchLinkForm';
 import { CentralControlTab } from './CentralControlTab';
 import { PriceLogTab } from './PriceLogTab';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { toast } from '../Toast';
 import { overlay, modalCard, managementMaxWidth, contentPadding } from '../ui/theme';
 import { branchesApi, pricingCentralApi, authApi } from '../../lib/api';
 import type { ApiDashboardItem } from '../../lib/api';
@@ -321,7 +322,7 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
   const handleSaveCentral = useCallback(async () => {
     const listId = selectedListId ?? 0;
     if (!listId || listId === 0) {
-      alert(isRTL ? 'يرجى اختيار قائمة أسعار من القائمة أعلاه' : 'Please select a price list from the dropdown above');
+      toast.warning(isRTL ? 'يرجى اختيار قائمة أسعار' : 'Select a price list', isRTL ? 'اختر قائمة أسعار من القائمة أعلاه' : 'Please select a price list from the dropdown above');
       return;
     }
 
@@ -329,14 +330,14 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
     const currentUser = authApi.getCurrentUser();
     const userId = currentUser?.id ? Number(currentUser.id) : 0;
     if (!userId) {
-      alert(isRTL ? 'يجب تسجيل الدخول أولاً' : 'Please log in first');
+      toast.warning(isRTL ? 'يجب تسجيل الدخول' : 'Log in required', isRTL ? 'يجب تسجيل الدخول أولاً' : 'Please log in first');
       return;
     }
 
     // حفظ الصفوف المعدّلة فقط (صف صف) عبر POST /api/Pricing/update-price
     const toUpdate = centralItems.filter((row) => dirtyCentralRowKeys.has(getCentralRowKey(row)));
     if (toUpdate.length === 0) {
-      alert(isRTL ? 'لا توجد تغييرات للحفظ. عدّل السعر أو التاريخ في أي صف ثم اضغط حفظ.' : 'No changes to save. Edit price or date in a row first, then click Save.');
+      toast.warning(isRTL ? 'لا توجد تغييرات' : 'No changes', isRTL ? 'عدّل السعر أو التاريخ في أي صف ثم اضغط حفظ.' : 'Edit price or date in a row first, then click Save.');
       return;
     }
     setSaving(true);
@@ -363,10 +364,11 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
         toUpdate.forEach((row) => next.delete(getCentralRowKey(row)));
         return next;
       });
-      alert(isRTL ? 'تم حفظ التغييرات' : 'Changes saved');
+      toast.saveSuccess();
     } catch (err) {
       console.error(err);
-      alert(err instanceof Error ? err.message : isRTL ? 'فشل حفظ التغييرات' : 'Failed to save changes');
+      const msg = err instanceof Error ? err.message : isRTL ? 'فشل حفظ التغييرات' : 'Failed to save changes';
+      toast.saveError(msg);
     } finally {
       setSaving(false);
     }
@@ -401,20 +403,24 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
           // تحديث قائمة موجودة
           const updated = await pricingService.update(editingPriceList.id, data);
           setPriceLists((prev) => prev.map((p) => (p.id === editingPriceList.id ? updated : p)));
+          toast.updateSuccess(isRTL ? 'قائمة الأسعار' : 'Price list');
         } else {
           // إضافة قائمة جديدة
           const created = await pricingService.create(data);
           setPriceLists((prev) => [...prev, created]);
+          toast.addSuccess(isRTL ? 'قائمة الأسعار' : 'Price list');
         }
         setIsPriceListFormOpen(false);
         setEditingPriceList(null);
       } catch (err) {
-        setPriceListFormError(err instanceof Error ? err.message : 'فشل حفظ قائمة الأسعار');
+        const msg = err instanceof Error ? err.message : (isRTL ? 'فشل حفظ قائمة الأسعار' : 'Failed to save price list');
+        setPriceListFormError(msg);
+        toast.saveError(msg);
       } finally {
         setPriceListFormSaving(false);
       }
     },
-    [editingPriceList, pricingService]
+    [editingPriceList, pricingService, isRTL]
   );
 
   const closePriceListForm = useCallback(() => {
@@ -478,20 +484,24 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
           // تحديث ربط موجود
           const updated = await branchAssignmentsService.update(editingBranchLink.id, data);
           setBranchLinks((prev) => prev.map((r) => (r.id === editingBranchLink.id ? updated : r)));
+          toast.updateSuccess(isRTL ? 'ربط الفرع' : 'Branch link');
         } else {
           // إضافة ربط جديد
           const created = await branchAssignmentsService.create(data);
           setBranchLinks((prev) => [...prev, created]);
+          toast.addSuccess(isRTL ? 'ربط الفرع' : 'Branch link');
         }
         setIsBranchLinkFormOpen(false);
         setEditingBranchLink(null);
       } catch (err) {
-        setBranchLinkFormError(err instanceof Error ? err.message : 'فشل حفظ ربط الفرع');
+        const msg = err instanceof Error ? err.message : (isRTL ? 'فشل حفظ ربط الفرع' : 'Failed to save branch link');
+        setBranchLinkFormError(msg);
+        toast.saveError(msg);
       } finally {
         setBranchLinkFormSaving(false);
       }
     },
-    [editingBranchLink, branchAssignmentsService]
+    [editingBranchLink, branchAssignmentsService, isRTL]
   );
 
   const closeBranchLinkForm = useCallback(() => {
@@ -509,12 +519,14 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
       await pricingService.delete(priceListToDelete.id);
       setPriceLists((prev) => prev.filter((p) => p.id !== priceListToDelete.id));
       setPriceListToDelete(null);
+      toast.deleteSuccess(isRTL ? 'قائمة الأسعار' : 'Price list');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'فشل حذف قائمة الأسعار');
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل حذف قائمة الأسعار' : 'Failed to delete price list');
+      toast.deleteError(msg);
     } finally {
       setDeleting(null);
     }
-  }, [priceListToDelete, pricingService]);
+  }, [priceListToDelete, pricingService, isRTL]);
 
   const handleBranchLinkDeleteConfirm = useCallback(async () => {
     if (!branchLinkToDelete) return;
@@ -523,12 +535,14 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
       await branchAssignmentsService.delete(branchLinkToDelete.id);
       setBranchLinks((prev) => prev.filter((r) => r.id !== branchLinkToDelete.id));
       setBranchLinkToDelete(null);
+      toast.deleteSuccess(isRTL ? 'ربط الفرع' : 'Branch link');
     } catch (err) {
-      alert(err instanceof Error ? err.message : 'فشل حذف ربط الفرع');
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل حذف ربط الفرع' : 'Failed to delete branch link');
+      toast.deleteError(msg);
     } finally {
       setDeletingBranchLink(null);
     }
-  }, [branchLinkToDelete, branchAssignmentsService]);
+  }, [branchLinkToDelete, branchAssignmentsService, isRTL]);
 
   const filteredCentralItems = centralItems.filter((row) => {
     if (searchText && !row.itemName.toLowerCase().includes(searchText.toLowerCase())) return false;
@@ -605,7 +619,7 @@ export function PricingManagement({ language, isDarkMode, onClose }: PricingMana
                 percentValue={percentValue}
                 onPercentValueChange={setPercentValue}
                 onApplyPercent={handleApplyPercent}
-                onExportExcel={() => alert(isRTL ? 'سيتم تفعيل التصدير عند ربط الـ API' : 'Export will be enabled when API is connected')}
+                onExportExcel={() => toast.info(isRTL ? 'قريباً' : 'Coming soon', isRTL ? 'سيتم تفعيل التصدير عند ربط الـ API' : 'Export will be enabled when API is connected')}
                 items={filteredCentralItems}
                 onNewPriceChange={handleNewPriceChange}
                 onStartDateChange={handleStartDateChange}
