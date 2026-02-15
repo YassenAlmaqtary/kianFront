@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import type { ItemPolicy, CreateItemPolicyData } from '../../types/itemPolicies';
 import { ItemPolicyHeader } from './ItemPolicyHeader';
 import { ItemPoliciesTable } from './ItemPoliciesTable';
@@ -6,18 +6,10 @@ import { ItemPolicyForm } from './ItemPolicyForm';
 import { ItemPolicyRulesManagement } from '../ItemPolicyRulesManagement';
 import { ManagementLayout, managementErrorContent } from '../ui';
 import { ConfirmDialog } from '../ConfirmDialog';
+import { toast } from '../Toast';
 import { Trash2, RefreshCw, Settings } from 'lucide-react';
 import { button } from '../ui/theme';
-
-/** بيانات ثابتة للعرض (ستُستبدل بالـ API لاحقاً) */
-const STATIC_POLICIES: ItemPolicy[] = [
-  { id: 1, policyCode: 'AST-FIX', policyName: 'أصل ثابت', itemType: 'raw', isActive: true, notes: 'أصول ثابتة مع استهلاك' },
-  { id: 2, policyCode: 'SRV-DIR', policyName: 'صنف خدمي مباشر', itemType: 'service', isActive: true, notes: 'خدمات بدون مخزون' },
-  { id: 3, policyCode: 'ST-WHOLE', policyName: 'بيع صنف مخزني - جملة', itemType: 'inventory', isActive: true, notes: 'سياسة مبيعات الجملة' },
-  { id: 4, policyCode: 'ST-RETAIL', policyName: 'بيع صنف مخزني - تجزئة', itemType: 'inventory', isActive: true, notes: 'سياسة افتراضية لمبيعات التجزئة' },
-];
-
-let nextId = 5;
+import { itemAccountingPoliciesApi, apiPolicyToItemPolicy } from '../../lib/api';
 
 interface ItemPoliciesManagementProps {
   language: 'ar' | 'en';
@@ -31,8 +23,8 @@ export function ItemPoliciesManagement({
   onClose,
 }: ItemPoliciesManagementProps) {
   const isRTL = language === 'ar';
-  const [policies, setPolicies] = useState<ItemPolicy[]>(STATIC_POLICIES);
-  const [loading, setLoading] = useState(false);
+  const [policies, setPolicies] = useState<ItemPolicy[]>([]);
+  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,6 +33,25 @@ export function ItemPoliciesManagement({
   const [policyToDelete, setPolicyToDelete] = useState<ItemPolicy | null>(null);
   const [showRulesScreen, setShowRulesScreen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const fetchPolicies = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const list = await itemAccountingPoliciesApi.getAll();
+      setPolicies(list.map(apiPolicyToItemPolicy));
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل جلب السياسات' : 'Failed to load policies');
+      setError(msg);
+      toast.loadError(msg);
+    } finally {
+      setLoading(false);
+    }
+  }, [isRTL]);
+
+  useEffect(() => {
+    fetchPolicies();
+  }, [fetchPolicies]);
 
   const filteredPolicies = searchTerm.trim()
     ? policies.filter(
@@ -71,29 +82,48 @@ export function ItemPoliciesManagement({
   }, [saving]);
 
   const handleSubmit = useCallback(
-    (data: CreateItemPolicyData) => {
+    async (data: CreateItemPolicyData) => {
       setError(null);
       setSaving(true);
-      setTimeout(() => {
+      try {
         if (editingPolicy) {
+          const updated = await itemAccountingPoliciesApi.update(editingPolicy.id, {
+            policyName: data.policyName,
+            itemType: data.itemType,
+            isActive: data.isActive,
+            notes: data.notes,
+          });
           setPolicies((prev) =>
-            prev.map((p) => (p.id === editingPolicy.id ? { ...p, ...data } : p))
+            prev.map((p) => (p.id === editingPolicy.id ? apiPolicyToItemPolicy(updated) : p))
           );
+          toast.updateSuccess(isRTL ? 'السياسة' : 'Policy');
         } else {
-          setPolicies((prev) => [...prev, { id: nextId++, ...data }]);
+          const created = await itemAccountingPoliciesApi.create({
+            policyCode: data.policyCode,
+            policyName: data.policyName,
+            itemType: data.itemType,
+            isActive: data.isActive,
+            notes: data.notes,
+          });
+          setPolicies((prev) => [...prev, apiPolicyToItemPolicy(created)]);
+          toast.addSuccess(isRTL ? 'السياسة' : 'Policy');
         }
-        setSaving(false);
         setIsFormOpen(false);
         setEditingPolicy(null);
-      }, 400);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : (isRTL ? 'فشل حفظ السياسة' : 'Failed to save policy');
+        setError(msg);
+        toast.saveError(msg);
+      } finally {
+        setSaving(false);
+      }
     },
-    [editingPolicy]
+    [editingPolicy, isRTL]
   );
 
   const handleRefresh = useCallback(() => {
-    setLoading(true);
-    setTimeout(() => setLoading(false), 500);
-  }, []);
+    fetchPolicies();
+  }, [fetchPolicies]);
 
   const handleRulesClick = useCallback(() => {
     setShowRulesScreen(true);
@@ -102,12 +132,17 @@ export function ItemPoliciesManagement({
   const handleDelete = useCallback(async (id: number) => {
     setDeleting(id);
     try {
+      await itemAccountingPoliciesApi.delete(id);
       setPolicies((prev) => prev.filter((p) => p.id !== id));
       setPolicyToDelete(null);
+      toast.deleteSuccess(isRTL ? 'السياسة' : 'Policy');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل حذف السياسة' : 'Failed to delete policy');
+      toast.deleteError(msg);
     } finally {
       setDeleting(null);
     }
-  }, []);
+  }, [isRTL]);
 
   const onDeleteConfirm = useCallback(async () => {
     if (!policyToDelete) return;

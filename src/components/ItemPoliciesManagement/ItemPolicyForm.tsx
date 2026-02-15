@@ -83,10 +83,11 @@ export function ItemPolicyForm({
             <input
               type="text"
               required
+              readOnly={!!editingPolicy}
               value={formData.policyCode}
-              onChange={(e) => setFormData({ ...formData, policyCode: e.target.value.trim() })}
+              onChange={(e) => !editingPolicy && setFormData({ ...formData, policyCode: e.target.value.trim() })}
               placeholder={isRTL ? 'مثال: AST-FIX' : 'e.g. AST-FIX'}
-              className={form.input}
+              className={`${form.input} ${editingPolicy ? 'bg-gray-100 dark:bg-slate-700 cursor-not-allowed' : ''}`}
             />
           </FormField>
 

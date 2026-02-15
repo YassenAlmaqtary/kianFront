@@ -183,6 +183,18 @@ export {
 } from './api/endpoints/taxSetups';
 
 // ============================================
+// Item Accounting Policies API
+// ============================================
+export {
+  itemAccountingPoliciesApi,
+  apiPolicyToItemPolicy,
+  type ApiItemAccountingPolicy,
+  type ApiPolicyRule,
+  type CreateItemAccountingPolicyRequest,
+  type UpdateItemAccountingPolicyRequest,
+} from './api/endpoints/itemAccountingPolicies';
+
+// ============================================
 // Journal Entries API
 // ============================================
 export {
