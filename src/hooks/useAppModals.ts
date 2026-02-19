@@ -51,6 +51,8 @@ export function useAppModals() {
   const [showPostJournalsManagement, setShowPostJournalsManagement] = useState(false);
   const [showUnpostJournalsManagement, setShowUnpostJournalsManagement] = useState(false);
   const [showReverseEntryManagement, setShowReverseEntryManagement] = useState(false);
+  const [showRolesAndPermissions, setShowRolesAndPermissions] = useState(false);
+  const [permissionsPlaceholderType, setPermissionsPlaceholderType] = useState<'permission-types' | 'screens' | null>(null);
 
   return {
     showInvoiceForm,
@@ -153,5 +155,9 @@ export function useAppModals() {
     setShowUnpostJournalsManagement,
     showReverseEntryManagement,
     setShowReverseEntryManagement,
+    showRolesAndPermissions,
+    setShowRolesAndPermissions,
+    permissionsPlaceholderType,
+    setPermissionsPlaceholderType,
   };
 }

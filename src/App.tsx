@@ -1,5 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, ChevronRight, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag, Key, Monitor } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -35,6 +35,10 @@ import { BrandsManagement } from './components/BrandsManagement';
 import { CompaniesManagement } from './components/CompaniesManagement';
 import { UnitsManagement } from './components/UnitsManagement';
 import { UsersManagement } from './components/UsersManagement';
+import { RolesAndPermissions } from './components/RolesAndPermissions';
+import { PermissionsPlaceholder } from './components/PermissionsPlaceholder';
+import { PermissionsTypesManagement } from './components/PermissionsTypesManagement';
+import { ScreensManagement } from './components/ScreensManagement';
 import { StoresManagement } from './components/StoresManagement';
 import { ProductGroupsManagement } from './components/ProductGroupsManagement';
 import { ProductsManagement } from './components/ProductsManagement';
@@ -176,6 +180,8 @@ function MainApp() {
     showPostJournalsManagement, setShowPostJournalsManagement,
     showUnpostJournalsManagement, setShowUnpostJournalsManagement,
     showReverseEntryManagement, setShowReverseEntryManagement,
+    showRolesAndPermissions, setShowRolesAndPermissions,
+    permissionsPlaceholderType, setPermissionsPlaceholderType,
   } = modals;
   const [invoiceType, setInvoiceType] = useState<'sale' | 'purchase'>('sale');
   const [savedInvoiceId, setSavedInvoiceId] = useState<string>('');
@@ -562,6 +568,13 @@ function MainApp() {
       //   { id: 'cc-analysis', icon: BarChart3, nameAr: 'تحليل التكاليف', nameEn: 'Cost Analysis' },
       //   { id: 'cc-reports', icon: FileText, nameAr: 'تقارير مراكز التكلفة', nameEn: 'Cost Center Reports' },
       // ],
+      // ===== الصلاحيات والأدوار - من لوحة تحكم نظام الصلاحيات =====
+      'permissions-hr': [
+        { id: 'perm-users', icon: Users, nameAr: 'إدارة المستخدمين', nameEn: 'User Management' },
+        { id: 'perm-roles', icon: Shield, nameAr: 'إدارة الأدوار', nameEn: 'Role Management' },
+        { id: 'perm-types', icon: Key, nameAr: 'إدارة أنواع الصلاحيات', nameEn: 'Permissions Types Management' },
+        { id: 'perm-screens', icon: Monitor, nameAr: 'إدارة الشاشات', nameEn: 'Screens Management' },
+      ],
     };
     return subMenus[subItemId] || [];
   };
@@ -990,6 +1003,10 @@ function MainApp() {
     if (actionId === 'jr-reverse') {
       setShowReverseEntryManagement(true);
     }
+    if (actionId === 'perm-users') setShowUsersManagement(true);
+    if (actionId === 'perm-roles') setShowRolesAndPermissions(true);
+    if (actionId === 'perm-types') setPermissionsPlaceholderType('permission-types');
+    if (actionId === 'perm-screens') setPermissionsPlaceholderType('screens');
   };
 
   if (loading) {
@@ -1029,6 +1046,7 @@ function MainApp() {
                 <img
                   src="/شعار طيف بدون الاسم .png"
                   alt="KAYAN Logo"
+                  
                   className="relative w-9 h-9 object-contain drop-shadow-xl transform group-hover:scale-105 transition-all duration-300"
                 />
               </div>
@@ -1260,7 +1278,7 @@ function MainApp() {
               <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 gap-4">
                 {currentMenuSection.subItems.map((subItem) => {
                   const SubIcon = subItem.icon;
-                  const isActive = currentSubSection === subItem.id;
+                  const isActive = currentSubSection === subItem.id || activeSubMenuItem === subItem.id;
                   return (
                     <button
                       key={subItem.id}
@@ -1518,6 +1536,19 @@ function MainApp() {
                             if (action.id === 'jr-reverse') {
                               setShowReverseEntryManagement(true);
                             }
+                            // أقسام الصلاحيات والأدوار (لوحة تحكم نظام الصلاحيات)
+                            if (action.id === 'perm-users') {
+                              setShowUsersManagement(true);
+                            }
+                            if (action.id === 'perm-roles') {
+                              setShowRolesAndPermissions(true);
+                            }
+                            if (action.id === 'perm-types') {
+                              setPermissionsPlaceholderType('permission-types');
+                            }
+                            if (action.id === 'perm-screens') {
+                              setPermissionsPlaceholderType('screens');
+                            }
                           }}
                           className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all duration-200 ${isDarkMode
                             ? 'bg-slate-800/80 hover:bg-slate-700 border border-slate-700/50 text-slate-200 hover:text-white'
@@ -1600,7 +1631,6 @@ function MainApp() {
             {currentSubSection === 'pos' && (
               <POSSystem language={language} isDarkMode={isDarkMode} />
             )}
-
 
             {!currentSubSection && currentSection !== 'dashboard' && (
               <div className="text-center py-12">
@@ -1990,6 +2020,30 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowUnpostJournalsManagement(false)}
+        />
+      )}
+
+      {showRolesAndPermissions && (
+        <RolesAndPermissions
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowRolesAndPermissions(false)}
+        />
+      )}
+
+      {permissionsPlaceholderType === 'permission-types' && (
+        <PermissionsTypesManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setPermissionsPlaceholderType(null)}
+        />
+      )}
+
+      {permissionsPlaceholderType === 'screens' && (
+        <ScreensManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setPermissionsPlaceholderType(null)}
         />
       )}
 
