@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   X,
   Shield,
@@ -12,65 +12,59 @@ import {
   Users,
   Info,
 } from 'lucide-react';
+import { rolesApi, permissionsApi, modulesApi } from '../../lib/api';
+import type { ApiRole, ApiModule, ApiPermission } from '../../lib/api';
+import { ConfirmDialog } from '../ConfirmDialog';
+import { toast } from '../Toast';
 
-// أنواع الصلاحيات من النظام القديم
-const PERMISSION_TYPES = [
-  { id: 'view', nameAr: 'عرض', nameEn: 'View' },
-  { id: 'add', nameAr: 'إضافة', nameEn: 'Add' },
-  { id: 'edit', nameAr: 'تعديل', nameEn: 'Edit' },
-  { id: 'delete', nameAr: 'حذف', nameEn: 'Delete' },
-  { id: 'print', nameAr: 'طباعة', nameEn: 'Print' },
-  { id: 'export', nameAr: 'تصدير', nameEn: 'Export' },
-  { id: 'import', nameAr: 'استيراد', nameEn: 'Import' },
-  { id: 'approve', nameAr: 'اعتماد', nameEn: 'Approve' },
-] as const;
-
-// الشاشات والوحدات من النظام القديم (هيكلية)
+/** وحدة/شاشة للشجرة - من API أو ثابت */
 interface ModuleItem {
   id: string;
+  moduleId: number;
   nameAr: string;
   nameEn: string;
   children?: ModuleItem[];
 }
 
-const MODULES: ModuleItem[] = [
-  { id: 'settings', nameAr: 'الإعدادات', nameEn: 'Settings' },
-  { id: 'reports', nameAr: 'التقارير', nameEn: 'Reports' },
-  {
-    id: 'permissions',
-    nameAr: 'الصلاحيات',
-    nameEn: 'Permissions',
-    children: [
-      { id: 'roles', nameAr: 'الأدوار', nameEn: 'Roles' },
-      { id: 'users', nameAr: 'المستخدمين', nameEn: 'Users' },
-      { id: 'units', nameAr: 'الوحدات', nameEn: 'Units' },
-    ],
-  },
-  { id: 'sales', nameAr: 'المبيعات', nameEn: 'Sales' },
-  {
-    id: 'accounting',
-    nameAr: 'المحاسبة',
-    nameEn: 'Accounting',
-    children: [
-      { id: 'journals', nameAr: 'القيود اليومية', nameEn: 'Daily Entries' },
-      { id: 'ledger', nameAr: 'دفتر الأستاذ', nameEn: 'General Ledger' },
-      { id: 'chart-of-accounts', nameAr: 'دليل الحسابات', nameEn: 'Chart of Accounts' },
-    ],
-  },
-  {
-    id: 'warehouses',
-    nameAr: 'المخازن',
-    nameEn: 'Warehouses',
-    children: [
-      { id: 'items', nameAr: 'الأصناف', nameEn: 'Items' },
-      { id: 'warehouses-sub', nameAr: 'المخازن', nameEn: 'Warehouses' },
-      { id: 'inventory-movements', nameAr: 'حركات المخزون', nameEn: 'Inventory Movements' },
-    ],
-  },
-  { id: 'purchases', nameAr: 'المشتريات', nameEn: 'Purchases' },
-];
+/** بناء شجرة وحدات من قائمة مسطحة من API */
+function buildModulesTree(modules: ApiModule[]): ModuleItem[] {
+  const byId = new Map<number, ModuleItem & { children?: ModuleItem[] }>();
+  modules.forEach((m) => {
+    byId.set(m.moduleId, {
+      id: String(m.moduleId),
+      moduleId: m.moduleId,
+      nameAr: m.moduleName,
+      nameEn: m.moduleName,
+      children: [],
+    });
+  });
+  const roots: ModuleItem[] = [];
+  modules.forEach((m) => {
+    const node = byId.get(m.moduleId)!;
+    const parentId = m.parentModuleId != null && m.parentModuleId !== 0 ? m.parentModuleId : null;
+    if (!parentId || !byId.has(parentId)) {
+      roots.push(node);
+    } else {
+      const parent = byId.get(parentId)!;
+      parent.children = parent.children || [];
+      parent.children.push(node);
+    }
+  });
+  return roots;
+}
 
-type PermissionTypeId = (typeof PERMISSION_TYPES)[number]['id'];
+/** تسطيح شجرة الوحدات للحصول على قائمة بكل الوحدات */
+function flattenModules(items: ModuleItem[]): ModuleItem[] {
+  const out: ModuleItem[] = [];
+  function walk(list: ModuleItem[]) {
+    list.forEach((m) => {
+      out.push(m);
+      if (m.children?.length) walk(m.children);
+    });
+  }
+  walk(items);
+  return out;
+}
 
 interface Role {
   id: string;
@@ -81,147 +75,20 @@ interface Role {
   isSystem: boolean;
 }
 
-// الأدوار من النظام القديم
-const INITIAL_ROLES: Role[] = [
-  {
-    id: 'system-manager',
-    nameAr: 'مدير النظام',
-    nameEn: 'System Manager',
-    descriptionAr: 'صلاحيات كاملة لجميع أقسام النظام',
-    descriptionEn: 'Full permissions for all system sections',
-    isSystem: true,
-  },
-  {
-    id: 'accountant',
-    nameAr: 'محاسب',
-    nameEn: 'Accountant',
-    descriptionAr: 'صلاحيات المحاسبة والمالية',
-    descriptionEn: 'Accounting and finance permissions',
-    isSystem: false,
-  },
-  {
-    id: 'storekeeper',
-    nameAr: 'أمين مخزن',
-    nameEn: 'Storekeeper',
-    descriptionAr: 'صلاحيات إدارة المخزون والأصناف',
-    descriptionEn: 'Inventory and items management permissions',
-    isSystem: false,
-  },
-  {
-    id: 'sales-employee',
-    nameAr: 'موظف مبيعات',
-    nameEn: 'Sales Employee',
-    descriptionAr: 'صلاحيات المبيعات والفواتير',
-    descriptionEn: 'Sales and invoices permissions',
-    isSystem: false,
-  },
-  {
-    id: 'purchasing-employee',
-    nameAr: 'موظف مشتريات',
-    nameEn: 'Purchasing Employee',
-    descriptionAr: 'صلاحيات المشتريات والموردين',
-    descriptionEn: 'Purchasing and suppliers permissions',
-    isSystem: false,
-  },
-  {
-    id: 'monitor',
-    nameAr: 'مراقب',
-    nameEn: 'Monitor',
-    descriptionAr: 'صلاحيات العرض والمراجعة فقط',
-    descriptionEn: 'View and review permissions only',
-    isSystem: false,
-  },
-  {
-    id: 'test',
-    nameAr: 'تجريبي',
-    nameEn: 'Test',
-    descriptionAr: 'وصف تجريبي',
-    descriptionEn: 'Test description',
-    isSystem: false,
-  },
-];
-
-// صلاحيات افتراضية لكل دور (من النظام القديم)
-function getDefaultPermissions(roleId: string): Record<string, Record<PermissionTypeId, boolean>> {
-  const allTrue = Object.fromEntries(
-    PERMISSION_TYPES.map((p) => [p.id, true])
-  ) as Record<PermissionTypeId, boolean>;
-  const allFalse = Object.fromEntries(
-    PERMISSION_TYPES.map((p) => [p.id, false])
-  ) as Record<PermissionTypeId, boolean>;
-  const viewOnly = { ...allFalse, view: true };
-  const viewPrintExport = { ...allFalse, view: true, print: true, export: true };
-  const viewPrintExportImportApprove = {
-    ...allFalse,
-    view: true,
-    print: true,
-    export: true,
-    import: true,
-    approve: true,
+/** تحويل استجابة API إلى نموذج الواجهة */
+function apiToRole(api: ApiRole): Role {
+  return {
+    id: String(api.roleId),
+    nameAr: api.roleName,
+    nameEn: api.roleName,
+    descriptionAr: api.description,
+    descriptionEn: api.description,
+    isSystem: api.isSystem,
   };
-
-  const empty: Record<string, Record<PermissionTypeId, boolean>> = {};
-
-  const flattenModules = (items: ModuleItem[], prefix = ''): string[] => {
-    const ids: string[] = [];
-    for (const m of items) {
-      ids.push(m.id);
-      if (m.children) {
-        ids.push(...flattenModules(m.children, m.id));
-      }
-    }
-    return ids;
-  };
-
-  const allModuleIds = flattenModules(MODULES);
-
-  switch (roleId) {
-    case 'system-manager':
-      return Object.fromEntries(allModuleIds.map((id) => [id, { ...allTrue }]));
-    case 'accountant':
-      return Object.fromEntries(
-        allModuleIds.map((id) => {
-          if (['accounting', 'journals', 'ledger', 'chart-of-accounts', 'reports'].includes(id))
-            return [id, { ...allTrue }];
-          if (['sales', 'purchases', 'warehouses', 'items', 'warehouses-sub', 'inventory-movements'].includes(id))
-            return [id, { ...viewOnly }];
-          return [id, { ...allFalse }];
-        })
-      );
-    case 'storekeeper':
-      return Object.fromEntries(
-        allModuleIds.map((id) => {
-          if (['sales', 'items'].includes(id)) return [id, { ...allTrue }];
-          return [id, { ...allFalse }];
-        })
-      );
-    case 'sales-employee':
-      return Object.fromEntries(
-        allModuleIds.map((id) => {
-          if (id === 'sales') return [id, { ...allTrue }];
-          if (id === 'reports') return [id, { ...viewPrintExportImportApprove }];
-          if (['accounting', 'journals', 'ledger', 'chart-of-accounts', 'warehouses', 'items', 'warehouses-sub', 'inventory-movements', 'purchases'].includes(id))
-            return [id, { ...viewOnly }];
-          return [id, { ...allFalse }];
-        })
-      );
-    case 'purchasing-employee':
-      return Object.fromEntries(
-        allModuleIds.map((id) => {
-          if (id === 'purchases') return [id, { ...allTrue }];
-          if (['reports', 'accounting', 'journals', 'ledger', 'chart-of-accounts', 'warehouses', 'items', 'warehouses-sub', 'inventory-movements', 'sales'].includes(id))
-            return [id, { ...viewOnly }];
-          return [id, { ...allFalse }];
-        })
-      );
-    case 'monitor':
-      return Object.fromEntries(allModuleIds.map((id) => [id, { ...viewOnly }]));
-    case 'test':
-      return Object.fromEntries(allModuleIds.map((id) => [id, { ...allFalse }]));
-    default:
-      return Object.fromEntries(allModuleIds.map((id) => [id, { ...allFalse }]));
-  }
 }
+
+/** صلاحيات الشبكة: roleId -> moduleId (string) -> permissionId (string) -> boolean */
+type PermissionsMatrix = Record<string, Record<string, Record<string, boolean>>>;
 
 interface RolesAndPermissionsProps {
   language: 'ar' | 'en';
@@ -231,29 +98,120 @@ interface RolesAndPermissionsProps {
 
 export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndPermissionsProps) {
   const isRTL = language === 'ar';
-  const [roles, setRoles] = useState<Role[]>(INITIAL_ROLES);
-  const [selectedRoleId, setSelectedRoleId] = useState<string>(roles[0]?.id ?? '');
-  const [activeTab, setActiveTab] = useState<'role-data' | 'permissions'>('permissions');
+  const [roles, setRoles] = useState<Role[]>([]);
+  const [selectedRoleId, setSelectedRoleId] = useState<string>('');
+  const [rolesLoading, setRolesLoading] = useState(true);
+  const [rolesError, setRolesError] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'role-data' | 'permissions'>('role-data');
   const [showRoleForm, setShowRoleForm] = useState(false);
   const [roleFormMode, setRoleFormMode] = useState<'add' | 'edit'>('add');
   const [roleFormData, setRoleFormData] = useState({ nameAr: '', nameEn: '', descriptionAr: '', descriptionEn: '', isSystem: false });
   const [savingRoleData, setSavingRoleData] = useState(false);
+  const [roleToDelete, setRoleToDelete] = useState<Role | null>(null);
   const [deletingRole, setDeletingRole] = useState(false);
-  const [permissions, setPermissions] = useState<Record<string, Record<string, Record<PermissionTypeId, boolean>>>>(
-    () => {
-      const initial: Record<string, Record<string, Record<PermissionTypeId, boolean>>> = {};
-      roles.forEach((r) => {
-        initial[r.id] = getDefaultPermissions(r.id);
-      });
-      return initial;
-    }
-  );
-  const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set(['permissions', 'accounting', 'warehouses']));
+  const [permissions, setPermissions] = useState<PermissionsMatrix>({});
+  const [apiModulesTree, setApiModulesTree] = useState<ModuleItem[]>([]);
+  const [apiPermissionTypes, setApiPermissionTypes] = useState<ApiPermission[]>([]);
+  const [gridDataLoading, setGridDataLoading] = useState(true);
+  const [gridDataError, setGridDataError] = useState<string | null>(null);
+  const [roleMatrixLoading, setRoleMatrixLoading] = useState(false);
+  const [expandedModules, setExpandedModules] = useState<Set<string>>(new Set());
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
 
   const selectedRole = roles.find((r) => r.id === selectedRoleId);
   const rolePermissions = permissions[selectedRoleId] ?? {};
+
+  const loadRoles = useCallback(async () => {
+    setRolesLoading(true);
+    setRolesError(null);
+    try {
+      const data = await rolesApi.getAll();
+      const list = data.map(apiToRole);
+      setRoles(list);
+      setPermissions((prev) => {
+        const next = { ...prev };
+        list.forEach((r) => {
+          next[r.id] = next[r.id] ?? {};
+        });
+        return next;
+      });
+      setSelectedRoleId((prev) => {
+        if (list.length === 0) return '';
+        if (!prev || !list.some((r) => r.id === prev)) return list[0].id;
+        return prev;
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل تحميل الأدوار' : 'Failed to load roles');
+      setRolesError(msg);
+      toast.loadError(msg);
+    } finally {
+      setRolesLoading(false);
+    }
+  }, [isRTL]);
+
+  /** تحميل الوحدات وأنواع الصلاحيات لشبكة صلاحيات الدور */
+  const loadGridData = useCallback(async () => {
+    setGridDataLoading(true);
+    setGridDataError(null);
+    try {
+      const [modulesData, permsData] = await Promise.all([modulesApi.getAll(), permissionsApi.getAll()]);
+      setApiModulesTree(buildModulesTree(modulesData));
+      setApiPermissionTypes(permsData);
+      setExpandedModules((prev) => {
+        const next = new Set(prev);
+        modulesData.filter((m) => m.parentModuleId != null && m.parentModuleId !== 0).forEach((m) => next.add(String(m.moduleId)));
+        return next;
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل تحميل الوحدات أو أنواع الصلاحيات' : 'Failed to load modules or permission types');
+      setGridDataError(msg);
+      toast.loadError(msg);
+    } finally {
+      setGridDataLoading(false);
+    }
+  }, [isRTL]);
+
+  useEffect(() => {
+    loadGridData();
+  }, [loadGridData]);
+
+  useEffect(() => {
+    loadRoles();
+  }, []);
+
+  /** عند تغيير الدور المحدد: جلب مصفوفة صلاحيات هذا الدور من API (مثل نظام الديسك توب) */
+  useEffect(() => {
+    const roleIdNum = Number(selectedRoleId);
+    if (!selectedRoleId || !Number.isInteger(roleIdNum) || apiPermissionTypes.length === 0) return;
+    let cancelled = false;
+    setRoleMatrixLoading(true);
+    permissionsApi
+      .getRolePermissionsMatrix(roleIdNum)
+      .then((matrix) => {
+        if (cancelled) return;
+        const keyToPermId: Record<string, number> = {};
+        apiPermissionTypes.forEach((p) => { keyToPermId[p.permissionKey.toUpperCase()] = p.permissionId; });
+        const rolePerms: Record<string, Record<string, boolean>> = {};
+        matrix.forEach((item) => {
+          const modKey = String(item.moduleId);
+          rolePerms[modKey] = {};
+          Object.entries(item.permissions || {}).forEach(([permKey, value]) => {
+            const permId = keyToPermId[permKey.toUpperCase()];
+            if (permId != null) rolePerms[modKey][String(permId)] = value;
+          });
+        });
+        setPermissions((prev) => ({ ...prev, [selectedRoleId]: rolePerms }));
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        toast.loadError(err instanceof Error ? err.message : (isRTL ? 'فشل جلب صلاحيات الدور' : 'Failed to load role permissions'));
+      })
+      .finally(() => {
+        if (!cancelled) setRoleMatrixLoading(false);
+      });
+    return () => { cancelled = true; };
+  }, [selectedRoleId, apiPermissionTypes, isRTL]);
 
   const toggleModule = useCallback((id: string) => {
     setExpandedModules((prev) => {
@@ -264,69 +222,71 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
     });
   }, []);
 
-  const togglePermission = useCallback((moduleId: string, permId: PermissionTypeId) => {
+  const togglePermission = useCallback((moduleId: string, permissionId: number) => {
+    const permKey = String(permissionId);
     setPermissions((prev) => {
       const rolePerms = prev[selectedRoleId] ?? {};
-      const modPerms = rolePerms[moduleId] ?? ({} as Record<PermissionTypeId, boolean>);
-      const current = modPerms[permId] ?? false;
+      const modPerms = rolePerms[moduleId] ?? {};
+      const current = modPerms[permKey] ?? false;
       return {
         ...prev,
         [selectedRoleId]: {
           ...rolePerms,
-          [moduleId]: { ...modPerms, [permId]: !current },
+          [moduleId]: { ...modPerms, [permKey]: !current },
         },
       };
     });
   }, [selectedRoleId]);
 
   const selectAll = useCallback(() => {
-    const modIds: string[] = [];
-    const collect = (items: ModuleItem[]) => {
-      items.forEach((m) => {
-        modIds.push(m.id);
-        if (m.children) collect(m.children);
-      });
-    };
-    collect(MODULES);
-    const allTrue = Object.fromEntries(
-      PERMISSION_TYPES.map((p) => [p.id, true])
-    ) as Record<PermissionTypeId, boolean>;
+    const flat = flattenModules(apiModulesTree);
+    const allTrue: Record<string, boolean> = {};
+    apiPermissionTypes.forEach((p) => { allTrue[String(p.permissionId)] = true; });
     setPermissions((prev) => ({
       ...prev,
-      [selectedRoleId]: Object.fromEntries(modIds.map((id) => [id, { ...allTrue }])),
+      [selectedRoleId]: Object.fromEntries(flat.map((m) => [m.id, { ...allTrue }])),
     }));
-  }, [selectedRoleId]);
+  }, [selectedRoleId, apiModulesTree, apiPermissionTypes]);
 
   const deselectAll = useCallback(() => {
-    const modIds: string[] = [];
-    const collect = (items: ModuleItem[]) => {
-      items.forEach((m) => {
-        modIds.push(m.id);
-        if (m.children) collect(m.children);
-      });
-    };
-    collect(MODULES);
-    const allFalse = Object.fromEntries(
-      PERMISSION_TYPES.map((p) => [p.id, false])
-    ) as Record<PermissionTypeId, boolean>;
+    const flat = flattenModules(apiModulesTree);
+    const allFalse: Record<string, boolean> = {};
+    apiPermissionTypes.forEach((p) => { allFalse[String(p.permissionId)] = false; });
     setPermissions((prev) => ({
       ...prev,
-      [selectedRoleId]: Object.fromEntries(modIds.map((id) => [id, { ...allFalse }])),
+      [selectedRoleId]: Object.fromEntries(flat.map((m) => [m.id, { ...allFalse }])),
     }));
-  }, [selectedRoleId]);
+  }, [selectedRoleId, apiModulesTree, apiPermissionTypes]);
 
   const handleSave = useCallback(async () => {
+    const roleIdNum = Number(selectedRoleId);
+    if (!Number.isInteger(roleIdNum)) {
+      toast.saveError(isRTL ? 'معرّف دور غير صالح' : 'Invalid role id');
+      return;
+    }
     setSaving(true);
     setSaved(false);
     try {
-      // TODO: استبدال هذا باستدعاء API عند تجهيزه
-      await new Promise((r) => setTimeout(r, 600));
+      const flat = flattenModules(apiModulesTree);
+      const items: Array<{ roleId: number; moduleId: number; permissionId: number; isAllowed: boolean }> = [];
+      flat.forEach((mod) => {
+        const modPerms = permissions[selectedRoleId]?.[mod.id] ?? {};
+        apiPermissionTypes.forEach((perm) => {
+          const isAllowed = modPerms[String(perm.permissionId)] ?? false;
+          items.push({ roleId: roleIdNum, moduleId: mod.moduleId, permissionId: perm.permissionId, isAllowed });
+        });
+      });
+      await permissionsApi.setRolePermissionsBulk(items);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+      toast.saveSuccess(isRTL ? 'صلاحيات الدور' : 'Role permissions');
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل حفظ صلاحيات الدور' : 'Failed to save role permissions');
+      toast.saveError(msg);
     } finally {
       setSaving(false);
     }
-  }, []);
+  }, [selectedRoleId, apiModulesTree, apiPermissionTypes, permissions, isRTL]);
 
   const openAddRoleForm = useCallback(() => {
     setRoleFormMode('add');
@@ -350,71 +310,53 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
     if (!roleFormData.nameAr.trim()) return;
     setSavingRoleData(true);
     try {
-      // TODO: استبدال هذا باستدعاء API عند تجهيزه
-      await new Promise((r) => setTimeout(r, 500));
+      const roleName = roleFormData.nameAr.trim();
+      const description = roleFormData.descriptionAr.trim() || roleName;
       if (roleFormMode === 'add') {
-        const newId = `role-${Date.now()}`;
-        const newRole: Role = {
-          id: newId,
-          nameAr: roleFormData.nameAr.trim(),
-          nameEn: roleFormData.nameEn.trim() || roleFormData.nameAr.trim(),
-          descriptionAr: roleFormData.descriptionAr.trim(),
-          descriptionEn: roleFormData.descriptionEn.trim() || roleFormData.descriptionAr.trim(),
-          isSystem: roleFormData.isSystem,
-        };
-        setRoles((prev) => [...prev, newRole]);
-        setPermissions((prev) => ({
-          ...prev,
-          [newId]: getDefaultPermissions(newId),
-        }));
-        setSelectedRoleId(newId);
+        const created = await rolesApi.create({ roleName, description });
+        await loadRoles();
+        setSelectedRoleId(String(created.roleId));
+        toast.addSuccess(isRTL ? 'الدور' : 'Role');
       } else {
-        const role = roles.find((r) => r.id === selectedRoleId);
-        if (role) {
-          setRoles((prev) =>
-            prev.map((r) =>
-              r.id === selectedRoleId
-                ? {
-                    ...r,
-                    nameAr: roleFormData.nameAr.trim(),
-                    nameEn: roleFormData.nameEn.trim() || roleFormData.nameAr.trim(),
-                    descriptionAr: roleFormData.descriptionAr.trim(),
-                    descriptionEn: roleFormData.descriptionEn.trim() || roleFormData.descriptionAr.trim(),
-                    isSystem: roleFormData.isSystem,
-                  }
-                : r
-            )
-          );
-        }
+        const id = Number(selectedRoleId);
+        if (!Number.isInteger(id)) throw new Error(isRTL ? 'معرّف دور غير صالح' : 'Invalid role id');
+        await rolesApi.update(id, { roleName, description });
+        await loadRoles();
+        setSelectedRoleId(selectedRoleId);
+        toast.updateSuccess(isRTL ? 'الدور' : 'Role');
       }
       setShowRoleForm(false);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل الحفظ' : 'Save failed');
+      toast.saveError(msg);
     } finally {
       setSavingRoleData(false);
     }
-  }, [roleFormMode, roleFormData, selectedRoleId, roles]);
+  }, [roleFormMode, roleFormData, selectedRoleId, isRTL, loadRoles]);
 
-  const handleDeleteRole = useCallback(async () => {
+  const handleDeleteRoleClick = useCallback(() => {
     const role = roles.find((r) => r.id === selectedRoleId);
-    if (!role || role.isSystem) return;
-    if (!window.confirm(isRTL ? `هل أنت متأكد من حذف الدور "${role.nameAr}"؟` : `Are you sure you want to delete the role "${role.nameEn}"?`))
-      return;
+    if (role && !role.isSystem) setRoleToDelete(role);
+  }, [selectedRoleId, roles]);
+
+  const handleDeleteRoleConfirm = useCallback(async () => {
+    if (!roleToDelete) return;
+    const id = Number(roleToDelete.id);
+    if (!Number.isInteger(id)) return;
     setDeletingRole(true);
     try {
-      // TODO: استبدال هذا باستدعاء API عند تجهيزه
-      await new Promise((r) => setTimeout(r, 400));
-      setRoles((prev) => prev.filter((r) => r.id !== selectedRoleId));
-      setPermissions((prev) => {
-        const next = { ...prev };
-        delete next[selectedRoleId];
-        return next;
-      });
-      const nextRole = roles.find((r) => r.id !== selectedRoleId);
-      setSelectedRoleId(nextRole?.id ?? roles[0]?.id ?? '');
+      await rolesApi.delete(id);
+      await loadRoles();
+      toast.deleteSuccess(isRTL ? 'الدور' : 'Role');
+      setRoleToDelete(null);
       setShowRoleForm(false);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل الحذف' : 'Delete failed');
+      toast.deleteError(msg);
     } finally {
       setDeletingRole(false);
     }
-  }, [selectedRoleId, roles, isRTL]);
+  }, [roleToDelete, isRTL, loadRoles]);
 
   const renderModuleRow = (module: ModuleItem, level = 0) => {
     const modPerms = rolePermissions[module.id] ?? {};
@@ -448,19 +390,19 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
               <span className="font-medium">{isRTL ? module.nameAr : module.nameEn}</span>
             </div>
           </td>
-          {PERMISSION_TYPES.map((perm) => {
-            const checked = modPerms[perm.id] ?? false;
+          {apiPermissionTypes.map((perm) => {
+            const checked = modPerms[String(perm.permissionId)] ?? false;
             return (
-              <td key={perm.id} className="py-2 px-2 text-center">
+              <td key={perm.permissionId} className="py-2 px-2 text-center">
                 <button
                   type="button"
-                  onClick={() => togglePermission(module.id, perm.id)}
+                  onClick={() => togglePermission(module.id, perm.permissionId)}
                   className="inline-flex items-center justify-center w-8 h-8 rounded-lg border-2 transition-all hover:ring-2 hover:ring-fuchsia-400/50"
                   style={{
                     borderColor: checked ? 'var(--tw-gradient-from, rgb(192 132 252))' : undefined,
                     backgroundColor: checked ? 'rgba(192, 132, 252, 0.2)' : undefined,
                   }}
-                  title={isRTL ? perm.nameAr : perm.nameEn}
+                  title={perm.description || perm.permissionKey}
                 >
                   {checked ? (
                     <CheckSquare className="w-5 h-5 text-fuchsia-500" />
@@ -482,6 +424,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
   const cardClass = isDarkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-slate-200';
 
   return (
+    <>
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
@@ -524,7 +467,17 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
               </h3>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
-              {roles.map((role) => (
+              {rolesLoading && (
+                <p className={`text-sm py-4 text-center ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                  {isRTL ? 'جاري تحميل الأدوار...' : 'Loading roles...'}
+                </p>
+              )}
+              {rolesError && (
+                <p className="text-sm py-2 px-3 rounded-lg bg-red-50 dark:bg-red-900/20 text-red-700 dark:text-red-300">
+                  {rolesError}
+                </p>
+              )}
+              {!rolesLoading && roles.map((role) => (
                 <button
                   key={role.id}
                   type="button"
@@ -590,6 +543,13 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
             </div>
 
             <div className="flex-1 overflow-auto p-6">
+              {activeTab === 'role-data' && !selectedRole && !rolesLoading && (
+                <div className={`rounded-2xl border-2 ${cardClass} p-8 max-w-xl text-center`}>
+                  <p className={`text-lg ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
+                    {isRTL ? 'لا توجد أدوار. اضغط "إضافة دور" لإنشاء دور جديد.' : 'No roles. Click "Add Role" to create one.'}
+                  </p>
+                </div>
+              )}
               {activeTab === 'role-data' && selectedRole && (
                 <div className={`rounded-2xl border-2 ${cardClass} p-6 max-w-xl`}>
                   <div className="flex items-center justify-between mb-4">
@@ -628,58 +588,79 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
 
               {activeTab === 'permissions' && (
                 <div className="space-y-4">
-                  <div className={`rounded-2xl border-2 overflow-hidden ${cardClass}`}>
-                    <div className="overflow-x-auto">
-                      <table className="w-full min-w-[800px]">
-                        <thead>
-                          <tr className={`${isDarkMode ? 'bg-slate-700/50' : 'bg-slate-100'}`}>
-                            <th className={`py-3 px-3 text-right font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>
-                              {isRTL ? 'اسم الشاشة' : 'Screen Name'}
-                            </th>
-                            {PERMISSION_TYPES.map((p) => (
-                              <th key={p.id} className="py-3 px-2 text-center font-bold text-sm">
-                                {isRTL ? p.nameAr : p.nameEn}
-                              </th>
-                            ))}
-                          </tr>
-                        </thead>
-                        <tbody>
-                          {MODULES.map((m) => renderModuleRow(m))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
+                  {gridDataLoading && (
+                    <p className={`text-center py-8 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {isRTL ? 'جاري تحميل الوحدات وأنواع الصلاحيات...' : 'Loading modules and permission types...'}
+                    </p>
+                  )}
+                  {roleMatrixLoading && !gridDataLoading && (
+                    <p className={`text-center py-4 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                      {isRTL ? 'جاري تحميل صلاحيات الدور المحدد...' : 'Loading permissions for selected role...'}
+                    </p>
+                  )}
+                  {gridDataError && (
+                    <p className="rounded-xl bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 px-4 py-3 text-red-700 dark:text-red-300 text-sm">
+                      {gridDataError}
+                    </p>
+                  )}
+                  {!gridDataLoading && !gridDataError && (
+                    <>
+                      <div className={`rounded-2xl border-2 overflow-hidden ${cardClass}`}>
+                        <div className="overflow-x-auto">
+                          <table className="w-full min-w-[800px]">
+                            <thead>
+                              <tr className={`${isDarkMode ? 'bg-slate-700/50' : 'bg-slate-100'}`}>
+                                <th className={`py-3 px-3 text-right font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>
+                                  {isRTL ? 'اسم الشاشة' : 'Screen Name'}
+                                </th>
+                                {apiPermissionTypes.map((p) => (
+                                  <th key={p.permissionId} className="py-3 px-2 text-center font-bold text-sm">
+                                    {p.description || p.permissionKey}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {apiModulesTree.map((m) => renderModuleRow(m))}
+                            </tbody>
+                          </table>
+                        </div>
+                      </div>
 
-                  <div className="flex flex-wrap items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={handleSave}
-                      disabled={saving}
-                      className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white rounded-xl font-bold hover:from-fuchsia-600 hover:to-pink-600 disabled:opacity-60 transition-all shadow-lg"
-                    >
-                      <Save className="w-5 h-5" />
-                      {saving ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : saved ? (isRTL ? 'تم الحفظ ✓' : 'Saved ✓') : (isRTL ? 'حفظ الصلاحيات' : 'Save Permissions')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={selectAll}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors font-medium"
-                    >
-                      <CheckSquare className="w-5 h-5" />
-                      {isRTL ? 'تحديد الكل' : 'Select All'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={deselectAll}
-                      className="flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors font-medium"
-                    >
-                      <Square className="w-5 h-5" />
-                      {isRTL ? 'إلغاء تحديد الكل' : 'Deselect All'}
-                    </button>
-                    <span className={`text-sm ${isDarkMode ? 'text-slate-500' : 'text-slate-600'}`}>
-                      {isRTL ? 'سيتم ربط الحفظ بـ API لاحقاً' : 'Save will be connected to API later'}
-                    </span>
-                  </div>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={handleSave}
+                          disabled={saving || !selectedRoleId}
+                          className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white rounded-xl font-bold hover:from-fuchsia-600 hover:to-pink-600 disabled:opacity-60 transition-all shadow-lg"
+                        >
+                          <Save className="w-5 h-5" />
+                          {saving ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : saved ? (isRTL ? 'تم الحفظ ✓' : 'Saved ✓') : (isRTL ? 'حفظ الصلاحيات' : 'Save Permissions')}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={selectAll}
+                          disabled={apiModulesTree.length === 0 || apiPermissionTypes.length === 0}
+                          className="flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors font-medium disabled:opacity-50"
+                        >
+                          <CheckSquare className="w-5 h-5" />
+                          {isRTL ? 'تحديد الكل' : 'Select All'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={deselectAll}
+                          disabled={apiModulesTree.length === 0 || apiPermissionTypes.length === 0}
+                          className="flex items-center gap-2 px-4 py-2.5 rounded-xl border-2 border-slate-300 dark:border-slate-600 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors font-medium disabled:opacity-50"
+                        >
+                          <Square className="w-5 h-5" />
+                          {isRTL ? 'إلغاء تحديد الكل' : 'Deselect All'}
+                        </button>
+                        <span className={`text-sm ${isDarkMode ? 'text-slate-500' : 'text-slate-600'}`}>
+                          {isRTL ? 'متصل بـ API صلاحيات الأدوار (set)' : 'Connected to Role Permissions API (set)'}
+                        </span>
+                      </div>
+                    </>
+                  )}
                 </div>
               )}
             </div>
@@ -745,12 +726,13 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                     dir={isRTL ? 'rtl' : 'ltr'}
                   />
                 </div>
-                <label className="flex items-center gap-3 cursor-pointer select-none">
+                <label className={`flex items-center gap-3 select-none ${roleFormMode === 'edit' ? 'cursor-default opacity-80' : 'cursor-pointer'}`}>
                   <input
                     type="checkbox"
                     checked={roleFormData.isSystem}
                     onChange={(e) => setRoleFormData((p) => ({ ...p, isSystem: e.target.checked }))}
-                    className="w-5 h-5 rounded border-2 border-slate-400 text-fuchsia-500 focus:ring-fuchsia-500"
+                    disabled={roleFormMode === 'edit'}
+                    className="w-5 h-5 rounded border-2 border-slate-400 text-fuchsia-500 focus:ring-fuchsia-500 disabled:opacity-60"
                   />
                   <span className={`font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
                     {isRTL ? 'دور نظامي (لا يمكن حذفه)' : 'System role (Cannot be deleted)'}
@@ -770,7 +752,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                 {roleFormMode === 'edit' && selectedRole && !selectedRole.isSystem && (
                   <button
                     type="button"
-                    onClick={handleDeleteRole}
+                    onClick={handleDeleteRoleClick}
                     disabled={deletingRole}
                     className="flex items-center justify-center gap-2 py-3 px-5 border-2 border-red-400 text-red-600 dark:text-red-400 dark:border-red-500 rounded-xl font-bold hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 transition-all"
                   >
@@ -791,5 +773,26 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
         )}
       </div>
     </div>
+
+    <ConfirmDialog
+      isOpen={!!roleToDelete}
+      onClose={() => setRoleToDelete(null)}
+      onConfirm={handleDeleteRoleConfirm}
+      title={isRTL ? 'تأكيد الحذف' : 'Confirm Deletion'}
+      message={
+        roleToDelete
+          ? isRTL
+            ? `هل أنت متأكد من حذف الدور "${roleToDelete.nameAr}"؟`
+            : `Are you sure you want to delete the role "${roleToDelete.nameEn}"?`
+          : ''
+      }
+      confirmText={isRTL ? 'حذف' : 'Delete'}
+      cancelText={isRTL ? 'إلغاء' : 'Cancel'}
+      confirmButtonColor="red"
+      isLoading={deletingRole}
+      isRTL={isRTL}
+      icon={<Trash2 className="w-6 h-6" />}
+    />
+    </>
   );
 }

@@ -1,5 +1,9 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { X, Monitor, Plus, Save, Trash2, ChevronDown, ChevronRight, FolderTree } from 'lucide-react';
+import { modulesApi } from '../../lib/api';
+import type { ApiModule } from '../../lib/api';
+import { ConfirmDialog } from '../ConfirmDialog';
+import { toast } from '../Toast';
 
 interface ScreenItem {
   id: string;
@@ -7,28 +11,20 @@ interface ScreenItem {
   nameAr: string;
   nameEn: string;
   parentId: string | null;
+  sortOrder?: number;
   children?: ScreenItem[];
 }
 
-// الشاشات والوحدات من النظام الديسك توب القديم (هيكلية الشجرة)
-const INITIAL_SCREENS: ScreenItem[] = [
-  { id: 'settings', key: 'SETTINGS', nameAr: 'الإعدادات', nameEn: 'Settings', parentId: null },
-  { id: 'accounting', key: 'ACCOUNTING', nameAr: 'المحاسبة', nameEn: 'Accounting', parentId: null },
-  { id: 'chart-of-accounts', key: 'CHART_OF_ACCOUNTS', nameAr: 'دليل الحسابات', nameEn: 'Chart of Accounts', parentId: 'accounting' },
-  { id: 'daily-entries', key: 'DAILY_ENTRIES', nameAr: 'القيود اليومية', nameEn: 'Daily Entries', parentId: 'accounting' },
-  { id: 'general-ledger', key: 'GENERAL_LEDGER', nameAr: 'دفتر الأستاذ', nameEn: 'General Ledger', parentId: 'accounting' },
-  { id: 'warehouses', key: 'WAREHOUSES', nameAr: 'المخازن', nameEn: 'Warehouses', parentId: null },
-  { id: 'items', key: 'ITEMS', nameAr: 'الأصناف', nameEn: 'Items', parentId: 'warehouses' },
-  { id: 'warehouses-sub', key: 'WAREHOUSES_SUB', nameAr: 'المخازن', nameEn: 'Warehouses', parentId: 'warehouses' },
-  { id: 'inventory-movements', key: 'INVENTORY_MOVEMENTS', nameAr: 'حركات المخزون', nameEn: 'Inventory Movements', parentId: 'warehouses' },
-  { id: 'sales', key: 'SALES', nameAr: 'المبيعات', nameEn: 'Sales', parentId: null },
-  { id: 'purchases', key: 'PURCHASES', nameAr: 'المشتريات', nameEn: 'Purchases', parentId: null },
-  { id: 'reports', key: 'REPORTS', nameAr: 'التقارير', nameEn: 'Reports', parentId: null },
-  { id: 'permissions', key: 'PERMISSIONS', nameAr: 'الصلاحيات', nameEn: 'Permissions', parentId: null },
-  { id: 'roles', key: 'ROLES', nameAr: 'الأدوار', nameEn: 'Roles', parentId: 'permissions' },
-  { id: 'users', key: 'USERS', nameAr: 'المستخدمين', nameEn: 'Users', parentId: 'permissions' },
-  { id: 'units', key: 'UNITS', nameAr: 'الوحدات', nameEn: 'Units', parentId: null },
-];
+function apiToScreenItem(api: ApiModule): ScreenItem {
+  return {
+    id: String(api.moduleId),
+    key: api.moduleKey,
+    nameAr: api.moduleName,
+    nameEn: api.moduleName,
+    parentId: api.parentModuleId != null && api.parentModuleId !== 0 ? String(api.parentModuleId) : null,
+    sortOrder: api.sortOrder,
+  };
+}
 
 function buildTree(items: ScreenItem[]): ScreenItem[] {
   const map = new Map<string, ScreenItem & { children?: ScreenItem[] }>();
@@ -59,16 +55,60 @@ interface ScreensManagementProps {
 
 export function ScreensManagement({ language, isDarkMode, onClose }: ScreensManagementProps) {
   const isRTL = language === 'ar';
-  const [screens, setScreens] = useState<ScreenItem[]>(INITIAL_SCREENS);
-  const [selectedId, setSelectedId] = useState<string>(INITIAL_SCREENS[0]?.id ?? '');
+  const [screens, setScreens] = useState<ScreenItem[]>([]);
+  const [selectedId, setSelectedId] = useState<string>('');
   const [formData, setFormData] = useState({ parentId: '', nameAr: '', nameEn: '', key: '' });
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set(['accounting', 'warehouses', 'permissions']));
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [moduleToDelete, setModuleToDelete] = useState<ScreenItem | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const tree = buildTree(screens);
   const selectedItem = screens.find((s) => s.id === selectedId);
-  const parentOptions = screens.filter((s) => !s.parentId || s.id === selectedItem?.parentId);
+  const rootScreens = screens.filter((s) => !s.parentId);
+
+  const loadList = useCallback(async (): Promise<ScreenItem[]> => {
+    const data = await modulesApi.getAll();
+    const list = data.map(apiToScreenItem);
+    setScreens(list);
+    setApiError(null);
+    return list;
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setApiError(null);
+    modulesApi
+      .getAll()
+      .then((data) => {
+        if (cancelled) return;
+        const list = data.map(apiToScreenItem);
+        setScreens(list);
+        if (list.length > 0 && !selectedId) {
+          setSelectedId(list[0].id);
+          setExpandedIds((prev) => {
+            const next = new Set(prev);
+            list.filter((s) => s.parentId).forEach((s) => next.add(s.parentId!));
+            return next;
+          });
+        }
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : (isRTL ? 'فشل تحميل الوحدات' : 'Failed to load modules');
+        setApiError(msg);
+        toast.loadError(msg);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   React.useEffect(() => {
     if (selectedItem) {
@@ -100,53 +140,64 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
   const handleSave = useCallback(async () => {
     if (!formData.key.trim() || !formData.nameAr.trim()) return;
     setSaving(true);
+    setApiError(null);
     try {
-      await new Promise((r) => setTimeout(r, 500));
-      if (selectedId) {
-        setScreens((prev) =>
-          prev.map((s) =>
-            s.id === selectedId
-              ? {
-                  ...s,
-                  parentId: formData.parentId || null,
-                  nameAr: formData.nameAr.trim(),
-                  nameEn: formData.nameEn.trim() || formData.nameAr.trim(),
-                  key: formData.key.trim().toUpperCase(),
-                }
-              : s
-          )
-        );
+      const parentModuleId = formData.parentId ? Number(formData.parentId) : 0;
+      const sortOrder = selectedItem?.sortOrder ?? 0;
+      if (selectedId && /^\d+$/.test(selectedId)) {
+        await modulesApi.update(Number(selectedId), {
+          moduleName: formData.nameAr.trim(),
+          parentModuleId,
+          sortOrder,
+        });
+        const list = await loadList();
+        setSelectedId(selectedId);
+        const updated = list.find((s) => s.id === selectedId);
+        if (updated) setFormData({ parentId: updated.parentId ?? '', nameAr: updated.nameAr, nameEn: updated.nameEn, key: updated.key });
       } else {
-        const newItem: ScreenItem = {
-          id: `screen-${Date.now()}`,
-          key: formData.key.trim().toUpperCase(),
-          nameAr: formData.nameAr.trim(),
-          nameEn: formData.nameEn.trim() || formData.nameAr.trim(),
-          parentId: formData.parentId || null,
-        };
-        setScreens((prev) => [...prev, newItem]);
-        setSelectedId(newItem.id);
+        const created = await modulesApi.create({
+          moduleName: formData.nameAr.trim(),
+          moduleKey: formData.key.trim().toUpperCase(),
+          parentModuleId,
+          sortOrder,
+        });
+        await loadList();
+        setSelectedId(String(created.moduleId));
       }
+      const entityName = isRTL ? 'الوحدة' : 'Unit';
+      if (selectedId && /^\d+$/.test(selectedId)) toast.updateSuccess(entityName);
+      else toast.addSuccess(entityName);
+      setApiError(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل الحفظ' : 'Save failed');
+      setApiError(msg);
+      toast.saveError(msg);
     } finally {
       setSaving(false);
     }
-  }, [selectedId, formData]);
+  }, [selectedId, selectedItem?.sortOrder, formData, isRTL, loadList]);
 
-  const handleDelete = useCallback(async () => {
-    if (!selectedId) return;
-    if (!window.confirm(isRTL ? 'هل أنت متأكد من حذف هذه الشاشة؟' : 'Are you sure you want to delete this screen?'))
+  const handleDeleteClick = useCallback(() => {
+    if (!selectedItem || !/^\d+$/.test(selectedItem.id)) return;
+    const hasChildren = screens.some((s) => s.parentId === selectedItem.id);
+    if (hasChildren) {
+      toast.warning(
+        isRTL ? 'لا يمكن حذف وحدة لها وحدات فرعية' : 'Cannot delete a unit that has sub-units',
+        isRTL ? 'أزل أو انقل الوحدات الفرعية أولاً.' : 'Remove or move sub-units first.'
+      );
       return;
+    }
+    setModuleToDelete(selectedItem);
+  }, [selectedItem, screens, isRTL]);
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!moduleToDelete) return;
     setDeleting(true);
+    setApiError(null);
     try {
-      await new Promise((r) => setTimeout(r, 400));
-      const hasChildren = screens.some((s) => s.parentId === selectedId);
-      if (hasChildren) {
-        alert(isRTL ? 'لا يمكن حذف وحدة لها وحدات فرعية' : 'Cannot delete a unit that has sub-units');
-        setDeleting(false);
-        return;
-      }
-      setScreens((prev) => prev.filter((s) => s.id !== selectedId));
-      const remaining = screens.filter((s) => s.id !== selectedId);
+      await modulesApi.delete(Number(moduleToDelete.id));
+      const list = await loadList();
+      const remaining = list.filter((s) => s.id !== moduleToDelete.id);
       setSelectedId(remaining[0]?.id ?? '');
       if (remaining[0]) {
         setFormData({
@@ -158,10 +209,16 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
       } else {
         setFormData({ parentId: '', nameAr: '', nameEn: '', key: '' });
       }
+      toast.deleteSuccess(isRTL ? 'الوحدة' : 'Unit');
+      setModuleToDelete(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل الحذف' : 'Delete failed');
+      setApiError(msg);
+      toast.deleteError(msg);
     } finally {
       setDeleting(false);
     }
-  }, [selectedId, screens, isRTL]);
+  }, [moduleToDelete, isRTL, loadList]);
 
   const renderTreeItem = (item: ScreenItem, level: number) => {
     const hasChildren = item.children && item.children.length > 0;
@@ -213,6 +270,7 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
   const inputClass = `w-full px-4 py-2.5 rounded-xl border-2 outline-none transition-all ${isDarkMode ? 'bg-slate-800 border-slate-600 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'} focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500/20`;
 
   return (
+    <>
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
@@ -248,12 +306,22 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
               <span className="font-bold">{isRTL ? 'الشجرة' : 'Tree'}</span>
             </div>
             <div className="flex-1 overflow-y-auto p-2">
-              {tree.map((item) => renderTreeItem(item, 0))}
+              {loading && (
+                <p className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+                  {isRTL ? 'جاري التحميل...' : 'Loading...'}
+                </p>
+              )}
+              {!loading && tree.map((item) => renderTreeItem(item, 0))}
             </div>
           </div>
 
           {/* Form */}
           <div className="flex-1 overflow-auto p-6">
+            {apiError && (
+              <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 px-4 py-3 text-red-700 dark:text-red-300 text-sm mb-4">
+                {apiError}
+              </div>
+            )}
             <div className={`rounded-xl border-2 p-5 mb-6 ${isDarkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
               <div className="space-y-4 mb-4">
                 <div>
@@ -267,7 +335,7 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
                     dir={isRTL ? 'rtl' : 'ltr'}
                   >
                     <option value="">{isRTL ? 'الوحدة الرئيسية' : 'Main Unit'}</option>
-                    {screens.filter((s) => !s.parentId).map((s) => (
+                    {rootScreens.map((s) => (
                       <option key={s.id} value={s.id}>
                         {isRTL ? s.nameAr : s.nameEn}
                       </option>
@@ -314,16 +382,16 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
                 <button
                   type="button"
                   onClick={handleSave}
-                  disabled={saving || !formData.key.trim() || !formData.nameAr.trim()}
+                  disabled={saving || loading || !formData.key.trim() || !formData.nameAr.trim()}
                   className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white rounded-xl font-bold hover:from-fuchsia-600 hover:to-pink-600 disabled:opacity-50 transition-all"
                 >
                   <Save className="w-5 h-5" />
                   {saving ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : (isRTL ? 'حفظ' : 'Save')}
                 </button>
-                {selectedId && (
+                {selectedId && /^\d+$/.test(selectedId) && (
                   <button
                     type="button"
-                    onClick={handleDelete}
+                    onClick={handleDeleteClick}
                     disabled={deleting}
                     className="flex items-center gap-2 px-4 py-2.5 border-2 border-red-400 text-red-600 dark:text-red-400 rounded-xl font-bold hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 transition-all"
                   >
@@ -334,11 +402,32 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
               </div>
             </div>
             <p className={`text-xs ${isRTL ? 'text-end' : 'text-start'} ${isDarkMode ? 'text-slate-500' : 'text-slate-600'}`}>
-              {isRTL ? 'سيتم ربط الحفظ والحذف بـ API لاحقاً' : 'Save and Delete will be connected to API later'}
+              {isRTL ? 'متصل بـ API الوحدات (GET/POST/PUT/DELETE)' : 'Connected to Modules API (GET/POST/PUT/DELETE)'}
             </p>
           </div>
         </div>
       </div>
     </div>
+
+    <ConfirmDialog
+      isOpen={!!moduleToDelete}
+      onClose={() => setModuleToDelete(null)}
+      onConfirm={handleDeleteConfirm}
+      title={isRTL ? 'تأكيد الحذف' : 'Confirm Deletion'}
+      message={
+        moduleToDelete
+          ? isRTL
+            ? `هل أنت متأكد من حذف الوحدة "${moduleToDelete.nameAr}" (${moduleToDelete.key})؟`
+            : `Are you sure you want to delete the unit "${moduleToDelete.nameAr}" (${moduleToDelete.key})?`
+          : ''
+      }
+      confirmText={isRTL ? 'حذف' : 'Delete'}
+      cancelText={isRTL ? 'إلغاء' : 'Cancel'}
+      confirmButtonColor="red"
+      isLoading={deleting}
+      isRTL={isRTL}
+      icon={<Trash2 className="w-6 h-6" />}
+    />
+    </>
   );
 }

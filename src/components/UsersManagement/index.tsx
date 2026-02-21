@@ -6,7 +6,10 @@ import { useUsers } from '../../hooks/useUsers';
 import { UserHeader } from './UserHeader';
 import { UsersTable } from './UsersTable';
 import { UserForm } from './UserForm';
+import { UserBranchRoleLinking } from '../UserBranchRoleLinking';
 import { ManagementLayout, managementErrorContent } from '../ui';
+
+type UsersTab = 'list' | 'link';
 
 interface UsersManagementProps {
   language: 'ar' | 'en';
@@ -16,6 +19,7 @@ interface UsersManagementProps {
 
 export function UsersManagement({ language, isDarkMode, onClose }: UsersManagementProps) {
   const isRTL = language === 'ar';
+  const [activeTab, setActiveTab] = useState<UsersTab>('list');
   const [userToDelete, setUserToDelete] = useState<ApiUser | null>(null);
 
   const {
@@ -46,27 +50,65 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
 
   const list = users ?? [];
 
+  const tabs = (
+    <div className="flex border-b border-slate-200 dark:border-slate-700 px-6">
+      <button
+        type="button"
+        onClick={() => setActiveTab('list')}
+        className={`px-5 py-3 font-medium transition-colors ${
+          activeTab === 'list'
+            ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
+            : isRTL ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+        }`}
+      >
+        {isRTL ? 'قائمة المستخدمين' : 'Users List'}
+      </button>
+      <button
+        type="button"
+        onClick={() => setActiveTab('link')}
+        className={`px-5 py-3 font-medium transition-colors ${
+          activeTab === 'link'
+            ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
+            : isRTL ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+        }`}
+      >
+        {isRTL ? 'ربط المستخدم بالفرع والدور' : 'User–Branch–Role Linking'}
+      </button>
+    </div>
+  );
+
   return (
     <>
       <ManagementLayout
         header={<UserHeader language={language} onAddClick={openCreateForm} onClose={onClose} />}
+        topContent={tabs}
         searchValue={searchTerm}
         onSearchChange={setSearchTerm}
         searchPlaceholder={isRTL ? 'بحث باسم المستخدم، الفرع...' : 'Search by user name, branch...'}
         isRTL={isRTL}
         error={managementErrorContent(error, isRTL)}
         onClose={onClose}
-        footer={<>{isRTL ? 'إجمالي السجلات:' : 'Total Records:'} {list.length}</>}
+        hideSearch={activeTab === 'link'}
+        footer={activeTab === 'list' ? <>{isRTL ? 'إجمالي السجلات:' : 'Total Records:'} {list.length}</> : undefined}
       >
-        <UsersTable
-          users={list}
-          language={language}
-          loading={loading}
-          deleting={deleting}
-          getBranchName={getBranchName}
-          onEdit={openEditForm}
-          onDelete={onDeleteClick}
-        />
+        {activeTab === 'list' ? (
+          <UsersTable
+            users={list}
+            language={language}
+            loading={loading}
+            deleting={deleting}
+            getBranchName={getBranchName}
+            onEdit={openEditForm}
+            onDelete={onDeleteClick}
+          />
+        ) : (
+          <UserBranchRoleLinking
+            language={language}
+            isDarkMode={isDarkMode}
+            users={list}
+            branches={branches ?? []}
+          />
+        )}
       </ManagementLayout>
       <UserForm
         isOpen={isFormOpen}

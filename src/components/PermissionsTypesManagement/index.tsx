@@ -1,5 +1,8 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { X, Key, Plus, Save, Trash2 } from 'lucide-react';
+import { permissionsApi } from '../../lib/api';
+import { ConfirmDialog } from '../ConfirmDialog';
+import { toast } from '../Toast';
 
 interface PermissionType {
   id: string;
@@ -8,17 +11,15 @@ interface PermissionType {
   descriptionEn: string;
 }
 
-// أنواع الصلاحيات من النظام الديسك توب القديم
-const INITIAL_PERMISSION_TYPES: PermissionType[] = [
-  { id: '1', key: 'VIEW', descriptionAr: 'عرض البيانات', descriptionEn: 'View Data' },
-  { id: '2', key: 'ADD', descriptionAr: 'إضافة بيانات جديدة', descriptionEn: 'Add New Data' },
-  { id: '3', key: 'EDIT', descriptionAr: 'تعديل البيانات', descriptionEn: 'Edit Data' },
-  { id: '4', key: 'DELETE', descriptionAr: 'حذف البيانات', descriptionEn: 'Delete Data' },
-  { id: '5', key: 'PRINT', descriptionAr: 'طباعة التقارير', descriptionEn: 'Print Reports' },
-  { id: '6', key: 'EXPORT', descriptionAr: 'تصدير البيانات', descriptionEn: 'Export Data' },
-  { id: '7', key: 'IMPORT', descriptionAr: 'استيراد البيانات', descriptionEn: 'Import Data' },
-  { id: '8', key: 'APPROVE', descriptionAr: 'اعتماد العمليات', descriptionEn: 'Approve Operations' },
-];
+/** تحويل استجابة API إلى نموذج الواجهة */
+function apiToPermission(api: { permissionId: number; permissionKey: string; description: string }): PermissionType {
+  return {
+    id: String(api.permissionId),
+    key: api.permissionKey,
+    descriptionAr: api.description,
+    descriptionEn: api.description,
+  };
+}
 
 interface PermissionsTypesManagementProps {
   language: 'ar' | 'en';
@@ -28,13 +29,46 @@ interface PermissionsTypesManagementProps {
 
 export function PermissionsTypesManagement({ language, isDarkMode, onClose }: PermissionsTypesManagementProps) {
   const isRTL = language === 'ar';
-  const [permissionTypes, setPermissionTypes] = useState<PermissionType[]>(INITIAL_PERMISSION_TYPES);
-  const [selectedId, setSelectedId] = useState<string>(INITIAL_PERMISSION_TYPES[0]?.id ?? '');
+  const [permissionTypes, setPermissionTypes] = useState<PermissionType[]>([]);
+  const [selectedId, setSelectedId] = useState<string>('');
   const [formData, setFormData] = useState({ key: '', descriptionAr: '', descriptionEn: '' });
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [permissionToDelete, setPermissionToDelete] = useState<PermissionType | null>(null);
   const [deleting, setDeleting] = useState(false);
 
   const selectedItem = permissionTypes.find((p) => p.id === selectedId);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setApiError(null);
+    permissionsApi
+      .getAll()
+      .then((data) => {
+        if (cancelled) return;
+        const list = data.map(apiToPermission);
+        setPermissionTypes(list);
+        if (list.length > 0 && !selectedId) setSelectedId(list[0].id);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : 'فشل تحميل الصلاحيات';
+        setApiError(msg);
+        toast.loadError(msg);
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (permissionTypes.length > 0 && !selectedId) setSelectedId(permissionTypes[0].id);
+  }, [permissionTypes.length]);
 
   React.useEffect(() => {
     if (selectedItem) {
@@ -53,61 +87,75 @@ export function PermissionsTypesManagement({ language, isDarkMode, onClose }: Pe
     setFormData({ key: '', descriptionAr: '', descriptionEn: '' });
   }, []);
 
+  const loadList = useCallback(async (): Promise<PermissionType[]> => {
+    const data = await permissionsApi.getAll();
+    const list = data.map(apiToPermission);
+    setPermissionTypes(list);
+    setApiError(null);
+    return list;
+  }, []);
+
   const handleSave = useCallback(async () => {
     if (!formData.key.trim() || !formData.descriptionAr.trim()) return;
     setSaving(true);
+    setApiError(null);
     try {
-      // TODO: استبدال هذا باستدعاء API عند تجهيزه
-      await new Promise((r) => setTimeout(r, 500));
-      if (selectedId) {
-        setPermissionTypes((prev) =>
-          prev.map((p) =>
-            p.id === selectedId
-              ? {
-                  ...p,
-                  key: formData.key.trim().toUpperCase(),
-                  descriptionAr: formData.descriptionAr.trim(),
-                  descriptionEn: formData.descriptionEn.trim() || formData.descriptionAr.trim(),
-                }
-              : p
-          )
-        );
+      const key = formData.key.trim().toUpperCase();
+      const description = formData.descriptionAr.trim();
+      if (selectedId && /^\d+$/.test(selectedId)) {
+        await permissionsApi.update({ permissionId: Number(selectedId), permissionKey: key, description });
+        await loadList();
+        setSelectedId(selectedId);
+        toast.updateSuccess(isRTL ? 'نوع الصلاحية' : 'Permission type');
       } else {
-        const newItem: PermissionType = {
-          id: `perm-${Date.now()}`,
-          key: formData.key.trim().toUpperCase(),
-          descriptionAr: formData.descriptionAr.trim(),
-          descriptionEn: formData.descriptionEn.trim() || formData.descriptionAr.trim(),
-        };
-        setPermissionTypes((prev) => [...prev, newItem]);
-        setSelectedId(newItem.id);
+        const created = await permissionsApi.create({ permissionKey: key, description });
+        await loadList();
+        setSelectedId(String(created.permissionId));
+        toast.addSuccess(isRTL ? 'نوع الصلاحية' : 'Permission type');
       }
+      setApiError(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل الحفظ' : 'Save failed');
+      setApiError(msg);
+      toast.saveError(msg);
     } finally {
       setSaving(false);
     }
-  }, [selectedId, formData]);
+  }, [selectedId, formData, isRTL, loadList]);
 
-  const handleDelete = useCallback(async () => {
-    if (!selectedId) return;
-    if (!window.confirm(isRTL ? 'هل أنت متأكد من حذف هذا النوع؟' : 'Are you sure you want to delete this type?'))
-      return;
+  const handleDeleteClick = useCallback(() => {
+    if (selectedItem) setPermissionToDelete(selectedItem);
+  }, [selectedItem]);
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (!permissionToDelete) return;
+    const idNum = Number(permissionToDelete.id);
+    if (!Number.isInteger(idNum)) return;
     setDeleting(true);
+    setApiError(null);
     try {
-      // TODO: استبدال هذا باستدعاء API عند تجهيزه
-      await new Promise((r) => setTimeout(r, 400));
-      setPermissionTypes((prev) => prev.filter((p) => p.id !== selectedId));
-      const remaining = permissionTypes.filter((p) => p.id !== selectedId);
-      setSelectedId(remaining[0]?.id ?? '');
-      setFormData(remaining[0] ? { key: remaining[0].key, descriptionAr: remaining[0].descriptionAr, descriptionEn: remaining[0].descriptionEn } : { key: '', descriptionAr: '', descriptionEn: '' });
+      await permissionsApi.delete(idNum);
+      const list = await loadList();
+      const remaining = list.filter((p) => p.id !== permissionToDelete.id);
+      const next = remaining[0];
+      setSelectedId(next?.id ?? '');
+      setFormData(next ? { key: next.key, descriptionAr: next.descriptionAr, descriptionEn: next.descriptionEn } : { key: '', descriptionAr: '', descriptionEn: '' });
+      toast.deleteSuccess(isRTL ? 'نوع الصلاحية' : 'Permission type');
+      setPermissionToDelete(null);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : (isRTL ? 'فشل الحذف' : 'Delete failed');
+      setApiError(msg);
+      toast.deleteError(msg);
     } finally {
       setDeleting(false);
     }
-  }, [selectedId, permissionTypes, isRTL]);
+  }, [permissionToDelete, isRTL, loadList]);
 
   const bgClass = isDarkMode ? 'bg-slate-900' : 'bg-white';
   const inputClass = `w-full px-4 py-2.5 rounded-xl border-2 outline-none transition-all ${isDarkMode ? 'bg-slate-800 border-slate-600 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'} focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20`;
 
   return (
+    <>
     <div
       className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
@@ -136,6 +184,16 @@ export function PermissionsTypesManagement({ language, isDarkMode, onClose }: Pe
         </div>
 
         <div className="flex-1 overflow-auto p-6 space-y-6">
+          {loading && (
+            <div className={`text-center py-8 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+              {isRTL ? 'جاري تحميل الصلاحيات...' : 'Loading permissions...'}
+            </div>
+          )}
+          {apiError && (
+            <div className="rounded-xl bg-red-50 dark:bg-red-900/20 border-2 border-red-200 dark:border-red-800 px-4 py-3 text-red-700 dark:text-red-300 text-sm">
+              {apiError}
+            </div>
+          )}
           {/* Form */}
           <div className={`rounded-xl border-2 p-5 ${isDarkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-slate-50 border-slate-200'}`}>
             {/* العربية: يمين←يسار (المفتاح يمين، الوصف يسار) | English: left→right (Key left, Description right) */}
@@ -189,7 +247,7 @@ export function PermissionsTypesManagement({ language, isDarkMode, onClose }: Pe
               {selectedId && (
                 <button
                   type="button"
-                  onClick={handleDelete}
+                  onClick={handleDeleteClick}
                   disabled={deleting}
                   className="flex items-center gap-2 px-4 py-2.5 border-2 border-red-400 text-red-600 dark:text-red-400 rounded-xl font-bold hover:bg-red-50 dark:hover:bg-red-900/20 disabled:opacity-50 transition-all"
                 >
@@ -241,10 +299,31 @@ export function PermissionsTypesManagement({ language, isDarkMode, onClose }: Pe
             </table>
           </div>
           <p className={`text-xs ${isRTL ? 'text-end' : 'text-start'} ${isDarkMode ? 'text-slate-500' : 'text-slate-600'}`}>
-            {isRTL ? 'سيتم ربط الحفظ والحذف بـ API لاحقاً' : 'Save and Delete will be connected to API later'}
+            {isRTL ? 'متصل بـ API الصلاحيات (GET/POST/PUT/DELETE)' : 'Connected to Permissions API (GET/POST/PUT/DELETE)'}
           </p>
         </div>
       </div>
     </div>
+
+    <ConfirmDialog
+      isOpen={!!permissionToDelete}
+      onClose={() => setPermissionToDelete(null)}
+      onConfirm={handleDeleteConfirm}
+      title={isRTL ? 'تأكيد الحذف' : 'Confirm Deletion'}
+      message={
+        permissionToDelete
+          ? isRTL
+            ? `هل أنت متأكد من حذف نوع الصلاحية "${permissionToDelete.descriptionAr}" (${permissionToDelete.key})؟`
+            : `Are you sure you want to delete the permission type "${permissionToDelete.descriptionEn}" (${permissionToDelete.key})?`
+          : ''
+      }
+      confirmText={isRTL ? 'حذف' : 'Delete'}
+      cancelText={isRTL ? 'إلغاء' : 'Cancel'}
+      confirmButtonColor="red"
+      isLoading={deleting}
+      isRTL={isRTL}
+      icon={<Trash2 className="w-6 h-6" />}
+    />
+    </>
   );
 }

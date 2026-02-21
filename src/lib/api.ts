@@ -106,6 +106,15 @@ export {
 } from './api/endpoints/users';
 
 // ============================================
+// UserBranches API (ربط المستخدم بالفرع والدور)
+// ============================================
+export {
+  userBranchesApi,
+  type UserBranchDto,
+  type CreateUserBranchData,
+} from './api/endpoints/userBranches';
+
+// ============================================
 // Stores API
 // ============================================
 export {
@@ -342,6 +351,37 @@ export {
   type UpdatePriceApiData,
   type GetDashboardParams,
 } from './api/endpoints/pricing';
+
+// ============================================
+// Permissions API (أنواع الصلاحيات)
+// ============================================
+export {
+  permissionsApi,
+  type ApiPermission,
+  type CreatePermissionData,
+  type UpdatePermissionData,
+  type RolePermissionMatrixItem,
+} from './api/endpoints/permissions';
+
+// ============================================
+// Modules API (إدارة الشاشات / الوحدات)
+// ============================================
+export {
+  modulesApi,
+  type ApiModule,
+  type CreateModuleData,
+  type UpdateModuleData,
+} from './api/endpoints/modules';
+
+// ============================================
+// Roles API (إدارة الأدوار - بيانات الدور)
+// ============================================
+export {
+  rolesApi,
+  type ApiRole,
+  type CreateRoleData,
+  type UpdateRoleData,
+} from './api/endpoints/roles';
 
 // ============================================
 // System Log API (Legacy - قد لا يكون موجوداً في endpoints/)

@@ -21,6 +21,10 @@ interface ManagementLayoutProps {
   footer?: React.ReactNode;
   /** النقر خارج المحتوى يغلق (مثلاً يعيد للقائمة) */
   onClose?: () => void;
+  /** محتوى اختياري يظهر تحت الهيدر (مثل شريط التبويبات) */
+  topContent?: React.ReactNode;
+  /** إخفاء شريط البحث (مثلاً عند تبويب آخر) */
+  hideSearch?: boolean;
 }
 
 export function ManagementLayout({
@@ -33,6 +37,8 @@ export function ManagementLayout({
   children,
   footer,
   onClose,
+  topContent,
+  hideSearch = false,
 }: ManagementLayoutProps) {
   return (
     <div
@@ -45,25 +51,28 @@ export function ManagementLayout({
         onClick={(e) => e.stopPropagation()}
       >
         {header}
+        {topContent}
         <div className={`flex-1 overflow-y-auto ${contentPadding}`}>
           <div className={`${managementMaxWidth} mx-auto space-y-6`}>
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="flex-1 min-w-0 max-w-md">
-                <div className="relative">
-                  <Search
-                    className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-slate-500`}
-                  />
-                  <input
-                    type="text"
-                    placeholder={searchPlaceholder}
-                    value={searchValue}
-                    onChange={(e) => onSearchChange(e.target.value)}
-                    className={searchInput(isRTL)}
-                    dir={isRTL ? 'rtl' : 'ltr'}
-                  />
+            {!hideSearch && (
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <div className="flex-1 min-w-0 max-w-md">
+                  <div className="relative">
+                    <Search
+                      className={`absolute ${isRTL ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400 dark:text-slate-500`}
+                    />
+                    <input
+                      type="text"
+                      placeholder={searchPlaceholder}
+                      value={searchValue}
+                      onChange={(e) => onSearchChange(e.target.value)}
+                      className={searchInput(isRTL)}
+                      dir={isRTL ? 'rtl' : 'ltr'}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {error && (
               <div className={typeof error === 'string' ? errorAlert : undefined}>
