@@ -1,6 +1,15 @@
-import React from 'react';
-import { Edit, Trash2, Building2, Loader2, Globe } from 'lucide-react';
+import { Edit, Trash2, Building2, Loader2, Globe, Hash, FileText, Calendar } from 'lucide-react';
 import type { Company } from '../../types/companies';
+
+function formatDate(value: string | null | undefined): string {
+  if (value == null || value === '') return '-';
+  try {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('ar-SA');
+  } catch {
+    return value;
+  }
+}
 
 interface CompaniesTableProps {
   companies: Company[];
@@ -55,6 +64,24 @@ export function CompaniesTable({ companies, language, loading, deleting, onEdit,
               {isRTL ? 'الموقع الإلكتروني' : 'Website'}
             </th>
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'كود الشركة' : 'Company Code'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'السجل التجاري' : 'Commercial Reg.'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'الرقم الضريبي' : 'Tax Number'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'عملة أساسية' : 'Base Currency'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'بداية السنة المالية' : 'Fiscal Year Start'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'نهاية السنة المالية' : 'Fiscal Year End'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
               {isRTL ? 'الإجراءات' : 'Actions'}
             </th>
           </tr>
@@ -88,6 +115,38 @@ export function CompaniesTable({ companies, language, loading, deleting, onEdit,
                 ) : (
                   <span className="text-gray-400 dark:text-slate-500">-</span>
                 )}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                {c.companyCode ? (
+                  <div className="flex items-center gap-1">
+                    <Hash className="w-4 h-4 text-gray-400" />
+                    {c.companyCode}
+                  </div>
+                ) : '-'}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                {c.commercialRegister ? (
+                  <div className="flex items-center gap-1">
+                    <FileText className="w-4 h-4 text-gray-400" />
+                    {c.commercialRegister}
+                  </div>
+                ) : '-'}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">{c.taxNumber ?? '-'}</td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                {c.baseCurrencyId != null ? c.baseCurrencyId : '-'}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-4 h-4 text-gray-400" />
+                  {formatDate(c.fiscalYearStart)}
+                </div>
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-4 h-4 text-gray-400" />
+                  {formatDate(c.fiscalYearEnd)}
+                </div>
               </td>
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">

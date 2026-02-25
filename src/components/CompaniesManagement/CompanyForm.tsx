@@ -21,6 +21,13 @@ export function CompanyForm({ isOpen, editingCompany, language, saving, error, o
     companyArName: '',
     companyEnName: '',
     websiteAddress: '',
+    companyCode: undefined,
+    commercialRegister: undefined,
+    taxNumber: undefined,
+    baseCurrencyId: undefined,
+    fiscalYearStart: undefined,
+    fiscalYearEnd: undefined,
+    chartOfAccountsId: undefined,
   });
 
   useScrollLock(isOpen);
@@ -31,9 +38,27 @@ export function CompanyForm({ isOpen, editingCompany, language, saving, error, o
         companyArName: editingCompany.companyArName,
         companyEnName: editingCompany.companyEnName ?? '',
         websiteAddress: editingCompany.websiteAddress ?? '',
+        companyCode: editingCompany.companyCode ?? undefined,
+        commercialRegister: editingCompany.commercialRegister ?? undefined,
+        taxNumber: editingCompany.taxNumber ?? undefined,
+        baseCurrencyId: editingCompany.baseCurrencyId ?? undefined,
+        fiscalYearStart: editingCompany.fiscalYearStart ?? undefined,
+        fiscalYearEnd: editingCompany.fiscalYearEnd ?? undefined,
+        chartOfAccountsId: editingCompany.chartOfAccountsId ?? undefined,
       });
     } else {
-      setFormData({ companyArName: '', companyEnName: '', websiteAddress: '' });
+      setFormData({
+        companyArName: '',
+        companyEnName: '',
+        websiteAddress: '',
+        companyCode: undefined,
+        commercialRegister: undefined,
+        taxNumber: undefined,
+        baseCurrencyId: undefined,
+        fiscalYearStart: undefined,
+        fiscalYearEnd: undefined,
+        chartOfAccountsId: undefined,
+      });
     }
   }, [editingCompany, isOpen]);
 
@@ -50,9 +75,12 @@ export function CompanyForm({ isOpen, editingCompany, language, saving, error, o
     (isRTL ? 'إدارة بيانات الشركة' : 'Company Data Management');
 
   return (
-    <FormModal isOpen={isOpen} onClose={onClose} title={title} size="md" dir={isRTL ? 'rtl' : 'ltr'} section="settings">
+    <FormModal isOpen={isOpen} onClose={onClose} title={title} size="lg" dir={isRTL ? 'rtl' : 'ltr'} section="settings">
       <form onSubmit={handleSubmit} className={`p-6 flex flex-col ${isRTL ? 'text-right' : ''}`}>
         <div className="space-y-4">
+          <h4 className="text-sm font-semibold text-gray-700 dark:text-slate-300 border-b border-gray-200 dark:border-slate-600 pb-2">
+            {isRTL ? 'بيانات أساسية' : 'Basic Info'}
+          </h4>
           <FormField label={isRTL ? 'الاسم بالعربية' : 'Arabic Name'} required isRTL={isRTL}>
             <input
               type="text"
@@ -82,6 +110,82 @@ export function CompanyForm({ isOpen, editingCompany, language, saving, error, o
               className={form.input}
             />
           </FormField>
+
+          <h4 className="text-sm font-semibold text-gray-700 dark:text-slate-300 border-b border-gray-200 dark:border-slate-600 pb-2 pt-2">
+            {isRTL ? 'إعدادات إضافية' : 'Additional Settings'}
+          </h4>
+          <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${isRTL ? 'md:grid-flow-dense' : ''}`}>
+            <FormField label={isRTL ? 'كود الشركة' : 'Company Code'} isRTL={isRTL}>
+              <input
+                type="text"
+                value={formData.companyCode ?? ''}
+                onChange={(e) => setFormData({ ...formData, companyCode: e.target.value || undefined })}
+                placeholder="-"
+                className={form.input}
+              />
+            </FormField>
+            <FormField label={isRTL ? 'السجل التجاري' : 'Commercial Register'} isRTL={isRTL}>
+              <input
+                type="text"
+                value={formData.commercialRegister ?? ''}
+                onChange={(e) => setFormData({ ...formData, commercialRegister: e.target.value || undefined })}
+                placeholder="-"
+                className={form.input}
+              />
+            </FormField>
+            <FormField label={isRTL ? 'الرقم الضريبي' : 'Tax Number'} isRTL={isRTL}>
+              <input
+                type="text"
+                value={formData.taxNumber ?? ''}
+                onChange={(e) => setFormData({ ...formData, taxNumber: e.target.value || undefined })}
+                placeholder="-"
+                className={form.input}
+              />
+            </FormField>
+            <FormField label={isRTL ? 'معرّف العملة الأساسية' : 'Base Currency ID'} isRTL={isRTL}>
+              <input
+                type="number"
+                min={0}
+                value={formData.baseCurrencyId ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setFormData({ ...formData, baseCurrencyId: v === '' ? undefined : Number(v) });
+                }}
+                placeholder="-"
+                className={form.input}
+              />
+            </FormField>
+            <FormField label={isRTL ? 'بداية السنة المالية' : 'Fiscal Year Start'} isRTL={isRTL}>
+              <input
+                type="date"
+                value={formData.fiscalYearStart ? formData.fiscalYearStart.slice(0, 10) : ''}
+                onChange={(e) => setFormData({ ...formData, fiscalYearStart: e.target.value || undefined })}
+                className={form.input}
+              />
+            </FormField>
+            <FormField label={isRTL ? 'نهاية السنة المالية' : 'Fiscal Year End'} isRTL={isRTL}>
+              <input
+                type="date"
+                value={formData.fiscalYearEnd ? formData.fiscalYearEnd.slice(0, 10) : ''}
+                onChange={(e) => setFormData({ ...formData, fiscalYearEnd: e.target.value || undefined })}
+                className={form.input}
+              />
+            </FormField>
+            <FormField label={isRTL ? 'معرّف دليل الحسابات' : 'Chart of Accounts ID'} isRTL={isRTL}>
+              <input
+                type="number"
+                min={0}
+                value={formData.chartOfAccountsId ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setFormData({ ...formData, chartOfAccountsId: v === '' ? undefined : Number(v) });
+                }}
+                placeholder="-"
+                className={form.input}
+              />
+            </FormField>
+          </div>
+
           {error && <div className={errorAlert}>{error}</div>}
           <div className={`flex gap-3 pt-4 border-t border-gray-200 dark:border-slate-700 ${isRTL ? 'flex-row-reverse' : ''}`}>
             <button type="submit" disabled={saving} className={`flex-1 ${button.primary}`}>
