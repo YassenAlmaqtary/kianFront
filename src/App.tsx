@@ -606,6 +606,7 @@ function MainApp() {
         { id: 'brands', icon: Tag, nameAr: 'البراندات', nameEn: 'Brands' },
         { id: 'units', icon: Package, nameAr: 'الوحدات', nameEn: 'Units' },
         { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
+        { id: 'permissions-hr', icon: Shield, nameAr: 'الصلاحيات والأدوار', nameEn: 'Permissions & Roles' },
         { id: 'stores', icon: Warehouse, nameAr: 'المخازن', nameEn: 'Stores' },
         { id: 'loyalty', icon: Award, nameAr: 'نظام الولاء', nameEn: 'Loyalty Program' },
         { id: 'ai', icon: Zap, nameAr: 'الذكاء الاصطناعي', nameEn: 'AI Features' },
@@ -755,7 +756,6 @@ function MainApp() {
         { id: 'payroll', icon: Calculator, nameAr: 'الرواتب والمكافآت', nameEn: 'Payroll & Bonuses' },
         { id: 'performance', icon: Award, nameAr: 'تقييم الأداء', nameEn: 'Performance Review' },
         { id: 'shifts', icon: Activity, nameAr: 'الورديات', nameEn: 'Shifts' },
-        { id: 'permissions-hr', icon: Shield, nameAr: 'الصلاحيات والأدوار', nameEn: 'Permissions & Roles' },
       ]
     },
 

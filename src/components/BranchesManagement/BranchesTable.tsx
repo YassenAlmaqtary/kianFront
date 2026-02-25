@@ -1,6 +1,21 @@
 
-import { Edit, Trash2, Store, Loader2, MapPin, Phone, Hash } from 'lucide-react';
+import { Edit, Trash2, Store, Loader2, MapPin, Phone, Hash, Calendar, Building2 } from 'lucide-react';
 import type { Branch } from '../../lib/api';
+
+function formatDate(value: string | null | undefined): string {
+  if (value == null || value === '') return '-';
+  try {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString('ar-SA');
+  } catch {
+    return value;
+  }
+}
+
+function formatBool(value: boolean | null | undefined, isRTL: boolean): string {
+  if (value == null) return '-';
+  return value ? (isRTL ? 'نعم' : 'Yes') : (isRTL ? 'لا' : 'No');
+}
 
 interface BranchesTableProps {
   branches: Branch[];
@@ -62,6 +77,27 @@ export function BranchesTable({ branches, language, loading, deleting, onEdit, o
               {isRTL ? 'الحالة' : 'Status'}
             </th>
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'معرّف الشركة' : 'Company ID'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'تاريخ الافتتاح' : 'Opening Date'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'تاريخ الإقفال' : 'Closing Date'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'مخزون منفصل' : 'Separate Inv.'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'مخزون سالب' : 'Neg. Stock'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'تسعير الفرع' : 'Branch Price'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
+              {isRTL ? 'ض.ق.م الفرع' : 'Branch VAT'}
+            </th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
               {isRTL ? 'الإجراءات' : 'Actions'}
             </th>
           </tr>
@@ -106,6 +142,38 @@ export function BranchesTable({ branches, language, loading, deleting, onEdit, o
                 >
                   {b.status ? (isRTL ? 'نشط' : 'Active') : (isRTL ? 'موقوف' : 'Inactive')}
                 </span>
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                {b.companyId != null ? (
+                  <div className="flex items-center gap-1">
+                    <Building2 className="w-4 h-4 text-gray-400" />
+                    {b.companyId}
+                  </div>
+                ) : '-'}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-4 h-4 text-gray-400" />
+                  {formatDate(b.openingDate)}
+                </div>
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                <div className="flex items-center gap-1">
+                  <Calendar className="w-4 h-4 text-gray-400" />
+                  {formatDate(b.closingDate)}
+                </div>
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
+                {formatBool(b.separateInventory, isRTL)}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
+                {formatBool(b.allowNegativeStock, isRTL)}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
+                {formatBool(b.useBranchPricing, isRTL)}
+              </td>
+              <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
+                {formatBool(b.useBranchVat, isRTL)}
               </td>
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">

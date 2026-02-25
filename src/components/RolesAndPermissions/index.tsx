@@ -16,6 +16,7 @@ import { rolesApi, permissionsApi, modulesApi } from '../../lib/api';
 import type { ApiRole, ApiModule, ApiPermission } from '../../lib/api';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { toast } from '../Toast';
+import { getSectionTheme } from '../../styles/sectionTheme';
 
 /** وحدة/شاشة للشجرة - من API أو ثابت */
 interface ModuleItem {
@@ -98,6 +99,7 @@ interface RolesAndPermissionsProps {
 
 export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndPermissionsProps) {
   const isRTL = language === 'ar';
+  const theme = getSectionTheme('settings');
   const [roles, setRoles] = useState<Role[]>([]);
   const [selectedRoleId, setSelectedRoleId] = useState<string>('');
   const [rolesLoading, setRolesLoading] = useState(true);
@@ -397,15 +399,15 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                 <button
                   type="button"
                   onClick={() => togglePermission(module.id, perm.permissionId)}
-                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border-2 transition-all hover:ring-2 hover:ring-fuchsia-400/50"
+                  className="inline-flex items-center justify-center w-8 h-8 rounded-lg border-2 transition-all hover:ring-2 hover:ring-gray-400/50"
                   style={{
-                    borderColor: checked ? 'var(--tw-gradient-from, rgb(192 132 252))' : undefined,
+                    borderColor: checked ? 'rgb(71 85 105)' : undefined,
                     backgroundColor: checked ? 'rgba(192, 132, 252, 0.2)' : undefined,
                   }}
                   title={perm.description || perm.permissionKey}
                 >
                   {checked ? (
-                    <CheckSquare className="w-5 h-5 text-fuchsia-500" />
+                    <CheckSquare className={`w-5 h-5 ${theme.iconAccent}`} />
                   ) : (
                     <Square className="w-5 h-5 text-slate-400 dark:text-slate-500" />
                   )}
@@ -434,24 +436,24 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
         className={`w-full max-w-7xl h-[90vh] ${bgClass} rounded-3xl shadow-2xl overflow-hidden flex flex-col border-2 ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b-2 border-slate-200 dark:border-slate-700 bg-gradient-to-r from-fuchsia-500/10 to-pink-500/10 dark:from-fuchsia-900/30 dark:to-pink-900/30">
+        {/* Header - لون القسم من styles/sectionTheme.ts */}
+        <div className={`flex items-center justify-between p-6 border-b-2 border-slate-700 text-white ${theme.header}`}>
           <div className="flex items-center gap-4">
-            <div className="p-3 bg-gradient-to-br from-fuchsia-500 to-pink-500 rounded-2xl shadow-lg">
+            <div className={`p-3 rounded-2xl flex-shrink-0 ${theme.headerIconBg}`}>
               <Shield className="w-8 h-8 text-white" />
             </div>
             <div>
-              <h2 className="text-2xl font-black text-slate-900 dark:text-white">
+              <h2 className="text-2xl font-black text-white">
                 {isRTL ? 'إدارة الأدوار والصلاحيات' : 'Roles & Permissions Management'}
               </h2>
-              <p className={`text-sm mt-1 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
+              <p className="text-sm mt-1 opacity-90">
                 {isRTL ? 'إدارة الأدوار وصلاحيات الوصول من النظام القديم' : 'Manage roles and access permissions from legacy system'}
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+            className={`p-2 rounded-xl transition-colors text-white ${theme.headerCloseHover}`}
           >
             <X className="w-6 h-6" />
           </button>
@@ -484,7 +486,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                   onClick={() => setSelectedRoleId(role.id)}
                   className={`w-full text-right rounded-xl px-4 py-3 transition-all ${
                     selectedRoleId === role.id
-                      ? 'bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white shadow-lg'
+                      ? `${theme.buttonPrimary} text-white shadow-lg`
                       : isDarkMode
                         ? 'hover:bg-slate-700 text-slate-200'
                         : 'hover:bg-slate-200 text-slate-800'
@@ -506,7 +508,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
               <button
                 type="button"
                 onClick={openAddRoleForm}
-                className="flex items-center gap-2 w-full justify-center py-2 rounded-lg border border-dashed border-slate-400 dark:border-slate-500 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 hover:border-fuchsia-400 hover:text-fuchsia-600 dark:hover:text-fuchsia-400 transition-colors text-sm font-medium"
+                className={`flex items-center gap-2 w-full justify-center py-2 rounded-lg border border-dashed border-slate-400 dark:border-slate-500 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors text-sm font-medium ${theme.linkHoverBorder} ${theme.linkHoverText}`}
               >
                 <Plus className="w-4 h-4" />
                 {isRTL ? 'إضافة دور' : 'Add Role'}
@@ -523,8 +525,8 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                 onClick={() => setActiveTab('role-data')}
                 className={`px-6 py-3 font-medium transition-colors ${
                   activeTab === 'role-data'
-                    ? 'border-b-2 border-fuchsia-500 text-fuchsia-600 dark:text-fuchsia-400'
-                    : isDarkMode ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+                    ? `border-b-2 ${theme.tabActive}`
+                    : isDarkMode ? theme.tabInactiveDark : theme.tabInactiveLight
                 }`}
               >
                 {isRTL ? 'بيانات الدور' : 'Role Data'}
@@ -534,8 +536,8 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                 onClick={() => setActiveTab('permissions')}
                 className={`px-6 py-3 font-medium transition-colors ${
                   activeTab === 'permissions'
-                    ? 'border-b-2 border-fuchsia-500 text-fuchsia-600 dark:text-fuchsia-400'
-                    : isDarkMode ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+                    ? `border-b-2 ${theme.tabActive}`
+                    : isDarkMode ? theme.tabInactiveDark : theme.tabInactiveLight
                 }`}
               >
                 {isRTL ? 'صلاحيات الدور' : 'Role Permissions'}
@@ -560,7 +562,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                     <button
                       type="button"
                       onClick={() => openEditRoleForm(selectedRole)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-lg border-2 border-fuchsia-500 text-fuchsia-600 dark:text-fuchsia-400 hover:bg-fuchsia-500/10 transition-colors text-sm font-medium"
+                      className={`flex items-center gap-2 px-4 py-2 rounded-lg border-2 transition-colors text-sm font-medium ${theme.buttonSecondary} ${theme.buttonSecondaryHover}`}
                     >
                       {isRTL ? 'تعديل' : 'Edit'}
                     </button>
@@ -632,7 +634,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                           type="button"
                           onClick={handleSave}
                           disabled={saving || !selectedRoleId}
-                          className="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white rounded-xl font-bold hover:from-fuchsia-600 hover:to-pink-600 disabled:opacity-60 transition-all shadow-lg"
+                          className={`flex items-center gap-2 px-6 py-2.5 text-white rounded-xl font-bold disabled:opacity-60 transition-all shadow-lg ${theme.buttonPrimary} ${theme.buttonPrimaryHover}`}
                         >
                           <Save className="w-5 h-5" />
                           {saving ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : saved ? (isRTL ? 'تم الحفظ ✓' : 'Saved ✓') : (isRTL ? 'حفظ الصلاحيات' : 'Save Permissions')}
@@ -681,7 +683,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
               <div className={`px-6 py-4 border-b ${isDarkMode ? 'border-slate-700 bg-slate-800/50' : 'border-slate-200 bg-slate-50'} flex items-center justify-between`}>
                 <div className="flex items-center gap-2">
                   <span
-                    className={`px-4 py-2 rounded-t-lg font-bold ${isDarkMode ? 'bg-slate-700 text-fuchsia-400' : 'bg-white text-fuchsia-600 border-b-2 border-fuchsia-500 shadow-sm'}`}
+                    className={`px-4 py-2 rounded-t-lg font-bold ${isDarkMode ? 'bg-slate-700 ' + theme.iconAccent : 'bg-white border-b-2 shadow-sm ' + theme.buttonSecondary}`}
                   >
                     {isRTL ? 'بيانات الدور' : 'Role Data'}
                   </span>
@@ -709,7 +711,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                     value={roleFormData.nameAr}
                     onChange={(e) => setRoleFormData((p) => ({ ...p, nameAr: e.target.value }))}
                     placeholder={isRTL ? 'أدخل اسم الدور' : 'Enter role name'}
-                    className={`w-full px-4 py-3 rounded-xl border-2 ${isDarkMode ? 'bg-slate-800 border-slate-600 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'} focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500/20 outline-none transition-all`}
+                    className={`w-full px-4 py-3 rounded-xl border-2 ${isDarkMode ? 'bg-slate-800 border-slate-600 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'} ${theme.inputFocus} outline-none transition-all`}
                     dir={isRTL ? 'rtl' : 'ltr'}
                   />
                 </div>
@@ -722,7 +724,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                     onChange={(e) => setRoleFormData((p) => ({ ...p, descriptionAr: e.target.value }))}
                     placeholder={isRTL ? 'أدخل وصف الدور' : 'Enter role description'}
                     rows={4}
-                    className={`w-full px-4 py-3 rounded-xl border-2 resize-y min-h-[100px] ${isDarkMode ? 'bg-slate-800 border-slate-600 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'} focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500/20 outline-none transition-all`}
+                    className={`w-full px-4 py-3 rounded-xl border-2 resize-y min-h-[100px] ${isDarkMode ? 'bg-slate-800 border-slate-600 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'} ${theme.inputFocus} outline-none transition-all`}
                     dir={isRTL ? 'rtl' : 'ltr'}
                   />
                 </div>
@@ -732,7 +734,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                     checked={roleFormData.isSystem}
                     onChange={(e) => setRoleFormData((p) => ({ ...p, isSystem: e.target.checked }))}
                     disabled={roleFormMode === 'edit'}
-                    className="w-5 h-5 rounded border-2 border-slate-400 text-fuchsia-500 focus:ring-fuchsia-500 disabled:opacity-60"
+                    className={`w-5 h-5 rounded border-2 border-slate-400 disabled:opacity-60 ${theme.iconAccent} focus:ring-gray-500`}
                   />
                   <span className={`font-medium ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
                     {isRTL ? 'دور نظامي (لا يمكن حذفه)' : 'System role (Cannot be deleted)'}
@@ -744,7 +746,7 @@ export function RolesAndPermissions({ language, isDarkMode, onClose }: RolesAndP
                   type="button"
                   onClick={handleSaveRoleData}
                   disabled={savingRoleData || !roleFormData.nameAr.trim()}
-                  className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white rounded-xl font-bold hover:from-fuchsia-600 hover:to-pink-600 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg"
+                  className={`flex-1 flex items-center justify-center gap-2 py-3 px-4 text-white rounded-xl font-bold disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg ${theme.buttonPrimary} ${theme.buttonPrimaryHover}`}
                 >
                   <Save className="w-5 h-5" />
                   {savingRoleData ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : (isRTL ? 'حفظ البيانات' : 'Save Data')}

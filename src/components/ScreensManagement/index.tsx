@@ -4,6 +4,7 @@ import { modulesApi } from '../../lib/api';
 import type { ApiModule } from '../../lib/api';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { toast } from '../Toast';
+import { getSectionTheme } from '../../styles/sectionTheme';
 
 interface ScreenItem {
   id: string;
@@ -55,6 +56,7 @@ interface ScreensManagementProps {
 
 export function ScreensManagement({ language, isDarkMode, onClose }: ScreensManagementProps) {
   const isRTL = language === 'ar';
+  const theme = getSectionTheme('settings');
   const [screens, setScreens] = useState<ScreenItem[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
   const [formData, setFormData] = useState({ parentId: '', nameAr: '', nameEn: '', key: '' });
@@ -232,7 +234,7 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
           style={{ paddingRight: isRTL ? undefined : `${level * 16 + 8}px`, paddingLeft: isRTL ? `${level * 16 + 8}px` : undefined }}
           className={`flex items-center gap-2 py-2 px-2 rounded-lg cursor-pointer transition-colors ${
             isSelected
-              ? 'bg-fuchsia-500/20 ring-2 ring-inset ring-fuchsia-500/50'
+              ? `${theme.selectedBgLight} dark:bg-gray-600/30 ring-2 ring-inset ${theme.selectedRing}`
               : isDarkMode
                 ? 'hover:bg-slate-700/50'
                 : 'hover:bg-slate-100'
@@ -267,7 +269,7 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
   };
 
   const bgClass = isDarkMode ? 'bg-slate-900' : 'bg-white';
-  const inputClass = `w-full px-4 py-2.5 rounded-xl border-2 outline-none transition-all ${isDarkMode ? 'bg-slate-800 border-slate-600 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'} focus:border-fuchsia-500 focus:ring-2 focus:ring-fuchsia-500/20`;
+  const inputClass = `w-full px-4 py-2.5 rounded-xl border-2 outline-none transition-all ${isDarkMode ? 'bg-slate-800 border-slate-600 text-slate-200 placeholder-slate-500' : 'bg-white border-slate-300 text-slate-800 placeholder-slate-400'} ${theme.inputFocus}`;
 
   return (
     <>
@@ -280,19 +282,19 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
         className={`w-full max-w-4xl max-h-[90vh] ${bgClass} rounded-2xl shadow-2xl overflow-hidden flex flex-col border-2 ${isDarkMode ? 'border-slate-700' : 'border-slate-200'}`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className={`flex items-center justify-between p-5 border-b border-slate-200 dark:border-slate-700 bg-gradient-to-r from-fuchsia-500/10 to-pink-500/10 dark:from-fuchsia-900/30 dark:to-pink-900/30 ${isRTL ? 'flex-row-reverse' : ''}`}>
+        {/* Header - لون القسم من styles/sectionTheme.ts */}
+        <div className={`flex items-center justify-between p-5 border-b border-slate-700 text-white ${theme.header} ${isRTL ? 'flex-row-reverse' : ''}`}>
           <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-            <div className="p-2.5 bg-gradient-to-br from-fuchsia-500 to-pink-500 rounded-xl shadow-lg">
+            <div className={`p-2.5 rounded-xl flex-shrink-0 ${theme.headerIconBg}`}>
               <Monitor className="w-6 h-6 text-white" />
             </div>
-            <h2 className={`text-xl font-black text-slate-900 dark:text-white ${isRTL ? 'text-end' : 'text-start'}`}>
+            <h2 className={`text-xl font-black text-white ${isRTL ? 'text-end' : 'text-start'}`}>
               {isRTL ? 'إدارة الشاشات' : 'Screens Management'}
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
+            className={`p-2 rounded-xl transition-colors text-white ${theme.headerCloseHover}`}
           >
             <X className="w-5 h-5" />
           </button>
@@ -383,7 +385,7 @@ export function ScreensManagement({ language, isDarkMode, onClose }: ScreensMana
                   type="button"
                   onClick={handleSave}
                   disabled={saving || loading || !formData.key.trim() || !formData.nameAr.trim()}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white rounded-xl font-bold hover:from-fuchsia-600 hover:to-pink-600 disabled:opacity-50 transition-all"
+                  className={`flex items-center gap-2 px-4 py-2.5 text-white rounded-xl font-bold disabled:opacity-50 transition-all ${theme.buttonPrimary} ${theme.buttonPrimaryHover}`}
                 >
                   <Save className="w-5 h-5" />
                   {saving ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : (isRTL ? 'حفظ' : 'Save')}

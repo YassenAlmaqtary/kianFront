@@ -14,7 +14,15 @@ export const accent = {
 /** أقسام القائمة: محاسبة (أخضر)، مخزون (أحمر)، إعدادات (أسود) */
 export type SectionColor = 'accounting' | 'inventory' | 'settings';
 
-/** تدرج لون الهيدر حسب القسم */
+/** إعادة تصدير ثيم الأقسام من مكان واحد - تغيير الألوان في styles/sectionTheme.ts */
+export {
+  getSectionTheme,
+  sectionThemes,
+  type SectionId,
+  type SectionTheme,
+} from '../../styles/sectionTheme';
+
+/** تدرج لون الهيدر حسب القسم (للتوافق مع الاستخدام القديم) */
 export const sectionGradient: Record<SectionColor, string> = {
   accounting: 'bg-gradient-to-r from-green-500 to-emerald-600',
   inventory: 'bg-gradient-to-r from-red-500 to-rose-600',

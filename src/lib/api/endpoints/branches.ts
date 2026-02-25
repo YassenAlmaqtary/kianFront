@@ -10,6 +10,7 @@ export interface Branch {
   brandId: number;
   location?: string;
   phone?: string;
+  /** رقم الفرع/كود إضافي من النظام القديم */
   numberof?: string;
   numberDF?: string;
   numberOFF?: string;
@@ -17,6 +18,27 @@ export interface Branch {
   series?: number;
   branchCode?: string;
   createdAt?: string;
+  /** الحقول الجديدة المضافة في API الفروع */
+  companyId?: number | null;
+  openingDate?: string | null;
+  closingDate?: string | null;
+  closingPeriodId?: number | null;
+  defaultCashAccountId?: number | null;
+  defaultBankAccountId?: number | null;
+  defaultSalesAccountId?: number | null;
+  defaultPurchaseAccountId?: number | null;
+  inventoryAccountId?: number | null;
+  costOfSalesAccountId?: number | null;
+  expensesAccountId?: number | null;
+  taxAccountId?: number | null;
+  separateInventory?: boolean | null;
+  allowNegativeStock?: boolean | null;
+  useBranchPricing?: boolean | null;
+  useBranchVat?: boolean | null;
+  useBranchRF?: boolean | null;
+  useBranchInv?: boolean | null;
+  useCheck?: boolean | null;
+  defaultWarehouseId?: number | null;
 }
 
 export interface CreateBranchData {
@@ -31,6 +53,27 @@ export interface CreateBranchData {
   status?: boolean;
   series?: number;
   branchCode?: string;
+  /** الحقول الجديدة من API - كلها اختيارية في الواجهة */
+  companyId?: number | null;
+  openingDate?: string | null;
+  closingDate?: string | null;
+  closingPeriodId?: number | null;
+  defaultCashAccountId?: number | null;
+  defaultBankAccountId?: number | null;
+  defaultSalesAccountId?: number | null;
+  defaultPurchaseAccountId?: number | null;
+  inventoryAccountId?: number | null;
+  costOfSalesAccountId?: number | null;
+  expensesAccountId?: number | null;
+  taxAccountId?: number | null;
+  separateInventory?: boolean | null;
+  allowNegativeStock?: boolean | null;
+  useBranchPricing?: boolean | null;
+  useBranchVat?: boolean | null;
+  useBranchRF?: boolean | null;
+  useBranchInv?: boolean | null;
+  useCheck?: boolean | null;
+  defaultWarehouseId?: number | null;
 }
 
 export interface UpdateBranchData extends CreateBranchData {
@@ -80,6 +123,27 @@ export const branchesApi = {
       ...(data.phone && { phone: data.phone }),
       ...(data.branchCode && { branchCode: data.branchCode }),
     };
+    // الحقول الجديدة - نرسلها فقط إذا كانت محددة
+    if (data.companyId != null) payload.companyId = data.companyId;
+    if (data.openingDate != null) payload.openingDate = data.openingDate;
+    if (data.closingDate != null) payload.closingDate = data.closingDate;
+    if (data.closingPeriodId != null) payload.closingPeriodId = data.closingPeriodId;
+    if (data.defaultCashAccountId != null) payload.defaultCashAccountId = data.defaultCashAccountId;
+    if (data.defaultBankAccountId != null) payload.defaultBankAccountId = data.defaultBankAccountId;
+    if (data.defaultSalesAccountId != null) payload.defaultSalesAccountId = data.defaultSalesAccountId;
+    if (data.defaultPurchaseAccountId != null) payload.defaultPurchaseAccountId = data.defaultPurchaseAccountId;
+    if (data.inventoryAccountId != null) payload.inventoryAccountId = data.inventoryAccountId;
+    if (data.costOfSalesAccountId != null) payload.costOfSalesAccountId = data.costOfSalesAccountId;
+    if (data.expensesAccountId != null) payload.expensesAccountId = data.expensesAccountId;
+    if (data.taxAccountId != null) payload.taxAccountId = data.taxAccountId;
+    if (typeof data.separateInventory === 'boolean') payload.separateInventory = data.separateInventory;
+    if (typeof data.allowNegativeStock === 'boolean') payload.allowNegativeStock = data.allowNegativeStock;
+    if (typeof data.useBranchPricing === 'boolean') payload.useBranchPricing = data.useBranchPricing;
+    if (typeof data.useBranchVat === 'boolean') payload.useBranchVat = data.useBranchVat;
+    if (typeof data.useBranchRF === 'boolean') payload.useBranchRF = data.useBranchRF;
+    if (typeof data.useBranchInv === 'boolean') payload.useBranchInv = data.useBranchInv;
+    if (typeof data.useCheck === 'boolean') payload.useCheck = data.useCheck;
+    if (data.defaultWarehouseId != null) payload.defaultWarehouseId = data.defaultWarehouseId;
     if (data.numberDF) payload.numberof = data.numberDF;
     delete payload.numberDF;
     delete payload.numberOFF;
@@ -106,6 +170,27 @@ export const branchesApi = {
       ...(data.phone && { phone: data.phone }),
       ...(data.branchCode && { branchCode: data.branchCode }),
     };
+    // الحقول الجديدة - نرسلها فقط إذا كانت محددة
+    if (data.companyId != null) payload.companyId = data.companyId;
+    if (data.openingDate != null) payload.openingDate = data.openingDate;
+    if (data.closingDate != null) payload.closingDate = data.closingDate;
+    if (data.closingPeriodId != null) payload.closingPeriodId = data.closingPeriodId;
+    if (data.defaultCashAccountId != null) payload.defaultCashAccountId = data.defaultCashAccountId;
+    if (data.defaultBankAccountId != null) payload.defaultBankAccountId = data.defaultBankAccountId;
+    if (data.defaultSalesAccountId != null) payload.defaultSalesAccountId = data.defaultSalesAccountId;
+    if (data.defaultPurchaseAccountId != null) payload.defaultPurchaseAccountId = data.defaultPurchaseAccountId;
+    if (data.inventoryAccountId != null) payload.inventoryAccountId = data.inventoryAccountId;
+    if (data.costOfSalesAccountId != null) payload.costOfSalesAccountId = data.costOfSalesAccountId;
+    if (data.expensesAccountId != null) payload.expensesAccountId = data.expensesAccountId;
+    if (data.taxAccountId != null) payload.taxAccountId = data.taxAccountId;
+    if (typeof data.separateInventory === 'boolean') payload.separateInventory = data.separateInventory;
+    if (typeof data.allowNegativeStock === 'boolean') payload.allowNegativeStock = data.allowNegativeStock;
+    if (typeof data.useBranchPricing === 'boolean') payload.useBranchPricing = data.useBranchPricing;
+    if (typeof data.useBranchVat === 'boolean') payload.useBranchVat = data.useBranchVat;
+    if (typeof data.useBranchRF === 'boolean') payload.useBranchRF = data.useBranchRF;
+    if (typeof data.useBranchInv === 'boolean') payload.useBranchInv = data.useBranchInv;
+    if (typeof data.useCheck === 'boolean') payload.useCheck = data.useCheck;
+    if (data.defaultWarehouseId != null) payload.defaultWarehouseId = data.defaultWarehouseId;
     if (data.numberDF) payload.numberOf = data.numberDF;
     else if (data.numberof) payload.numberOf = data.numberof;
     delete payload.numberDF;

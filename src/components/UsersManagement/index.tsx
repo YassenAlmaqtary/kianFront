@@ -8,6 +8,7 @@ import { UsersTable } from './UsersTable';
 import { UserForm } from './UserForm';
 import { UserBranchRoleLinking } from '../UserBranchRoleLinking';
 import { ManagementLayout, managementErrorContent } from '../ui';
+import { getSectionTheme } from '../../styles/sectionTheme';
 
 type UsersTab = 'list' | 'link';
 
@@ -49,6 +50,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
   };
 
   const list = users ?? [];
+  const theme = getSectionTheme('settings');
 
   const tabs = (
     <div className="flex border-b border-slate-200 dark:border-slate-700 px-6">
@@ -57,8 +59,8 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
         onClick={() => setActiveTab('list')}
         className={`px-5 py-3 font-medium transition-colors ${
           activeTab === 'list'
-            ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
-            : isRTL ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+            ? `border-b-2 ${theme.tabActive}`
+            : isDarkMode ? theme.tabInactiveDark : theme.tabInactiveLight
         }`}
       >
         {isRTL ? 'قائمة المستخدمين' : 'Users List'}
@@ -68,8 +70,8 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
         onClick={() => setActiveTab('link')}
         className={`px-5 py-3 font-medium transition-colors ${
           activeTab === 'link'
-            ? 'border-b-2 border-blue-500 text-blue-600 dark:text-blue-400'
-            : isRTL ? 'text-slate-400 hover:text-slate-200' : 'text-slate-600 hover:text-slate-900'
+            ? `border-b-2 ${theme.tabActive}`
+            : isDarkMode ? theme.tabInactiveDark : theme.tabInactiveLight
         }`}
       >
         {isRTL ? 'ربط المستخدم بالفرع والدور' : 'User–Branch–Role Linking'}

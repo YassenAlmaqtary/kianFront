@@ -6,6 +6,7 @@ import type { ApiUser } from '../../lib/api';
 import type { Branch } from '../../lib/api';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { toast } from '../Toast';
+import { getSectionTheme } from '../../styles/sectionTheme';
 
 interface UserBranchRoleLinkingProps {
   language: 'ar' | 'en';
@@ -17,6 +18,7 @@ interface UserBranchRoleLinkingProps {
 
 export function UserBranchRoleLinking({ language, isDarkMode, users, branches: branchesProp }: UserBranchRoleLinkingProps) {
   const isRTL = language === 'ar';
+  const theme = getSectionTheme('settings');
   const [branches, setBranches] = useState<Branch[]>(branchesProp ?? []);
   const [branchesLoading, setBranchesLoading] = useState(false);
   const [roles, setRoles] = useState<Array<{ roleId: number; roleName: string }>>([]);
@@ -98,7 +100,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
   const canAdd = selectedUserId !== '' && formBranchId !== '' && formRoleId !== '';
 
   const handleAdd = useCallback(async () => {
-    if (!canAdd || selectedUserId === '') return;
+    if (!canAdd) return;
     const userId = Number(selectedUserId);
     const branchId = Number(formBranchId);
     const roleId = Number(formRoleId);
@@ -135,7 +137,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
   }, [toDelete, selectedUserId, loadAssignments, isRTL]);
 
   const cardClass = isDarkMode ? 'bg-slate-800/50 border-slate-700' : 'bg-white border-slate-200';
-  const inputClass = `w-full px-4 py-2.5 border rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:ring-2 focus:ring-fuchsia-500 focus:border-transparent ${
+  const inputClass = `w-full px-4 py-2.5 border rounded-xl bg-white dark:bg-slate-800 text-slate-900 dark:text-white ${theme.inputFocus} ${
     isDarkMode ? 'border-slate-600' : 'border-slate-300'
   }`;
 
@@ -144,7 +146,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
       {/* اختيار المستخدم */}
       <div className={`rounded-2xl border-2 ${cardClass} p-6`}>
         <h3 className={`font-bold text-lg mb-4 flex items-center gap-2 ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>
-          <User className="w-5 h-5 text-fuchsia-500" />
+          <User className={`w-5 h-5 ${theme.iconAccent}`} />
           {isRTL ? 'اختر المستخدم' : 'Select User'}
         </h3>
         <select
@@ -167,7 +169,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
           {/* إضافة ربط جديد */}
           <div className={`rounded-2xl border-2 ${cardClass} p-6`}>
             <h3 className={`font-bold text-lg mb-4 flex items-center gap-2 ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>
-              <Plus className="w-5 h-5 text-fuchsia-500" />
+              <Plus className={`w-5 h-5 ${theme.iconAccent}`} />
               {isRTL ? 'ربط جديد (فرع + دور)' : 'New link (branch + role)'}
             </h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
@@ -223,7 +225,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
                   id="isDefault"
                   checked={formIsDefault}
                   onChange={(e) => setFormIsDefault(e.target.checked)}
-                  className="w-4 h-4 rounded border-slate-300 text-fuchsia-500 focus:ring-fuchsia-500"
+                  className={`w-4 h-4 rounded border-slate-300 focus:ring-gray-500 ${theme.iconAccent}`}
                 />
                 <label htmlFor="isDefault" className={`text-sm ${isDarkMode ? 'text-slate-300' : 'text-slate-600'}`}>
                   {isRTL ? 'افتراضي' : 'Default'}
@@ -234,7 +236,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
                   type="button"
                   onClick={handleAdd}
                   disabled={!canAdd || saving}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-fuchsia-500 to-pink-500 text-white font-medium shadow-lg hover:opacity-90 disabled:opacity-50 transition-opacity"
+                  className={`flex items-center gap-2 px-5 py-2.5 rounded-xl text-white font-medium shadow-lg hover:opacity-90 disabled:opacity-50 transition-opacity ${theme.buttonPrimary} ${theme.buttonPrimaryHover}`}
                 >
                   <Link2 className="w-5 h-5" />
                   {saving ? (isRTL ? 'جاري...' : 'Saving...') : isRTL ? 'ربط' : 'Link'}
@@ -246,7 +248,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
           {/* قائمة الربط الحالية */}
           <div className={`rounded-2xl border-2 overflow-hidden ${cardClass}`}>
             <div className="p-4 border-b border-slate-200 dark:border-slate-700 flex items-center gap-2">
-              <Shield className="w-5 h-5 text-fuchsia-500" />
+              <Shield className={`w-5 h-5 ${theme.iconAccent}`} />
               <h3 className={`font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>
                 {isRTL ? 'الربط الحالي للمستخدم' : 'Current assignments'}
               </h3>
@@ -289,7 +291,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
                         <td className={`py-3 px-4 ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>{a.roleName}</td>
                         <td className="py-3 px-4 text-center">
                           {a.isDefault ? (
-                            <span className="inline-block px-2 py-0.5 rounded bg-fuchsia-500/20 text-fuchsia-600 dark:text-fuchsia-400 text-xs font-medium">
+                            <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${theme.badge}`}>
                               {isRTL ? 'نعم' : 'Yes'}
                             </span>
                           ) : (
