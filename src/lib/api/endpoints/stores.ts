@@ -56,6 +56,14 @@ export const storesApi = {
     return response.data;
   },
 
+  /** جلب المخازن المرتبطة بفرع معيّن */
+  async getByBranchId(branchId: number): Promise<Store[]> {
+    if (branchId == null || branchId === 0) return [];
+    const response = await apiRequest<StoreListResponse>(`/Stores/branch/${branchId}`);
+    if (!response.success || !response.data) return [];
+    return response.data;
+  },
+
   async create(data: CreateStoreData): Promise<Store> {
     const payload = {
       storeName: data.storeName.trim(),

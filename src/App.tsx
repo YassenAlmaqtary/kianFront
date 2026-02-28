@@ -47,6 +47,10 @@ import { ItemMovementManagement } from './components/ItemMovementManagement';
 import { NearExpiryManagement } from './components/NearExpiryManagement';
 import { InventoryMatchManagement } from './components/InventoryMatchManagement';
 import { InventoryCountManagement } from './components/InventoryCountManagement';
+import { InventoryTransferManagement } from './components/InventoryTransferManagement';
+import { InventoryIssueManagement } from './components/InventoryIssueManagement';
+import { InventoryTransferReceivingManagement } from './components/InventoryTransferReceivingManagement';
+import { InventorySupplyManagement } from './components/InventorySupplyManagement';
 import { PricingManagement } from './components/PricingManagement';
 import { ItemPoliciesManagement } from './components/ItemPoliciesManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
@@ -158,6 +162,10 @@ function MainApp() {
     showNearExpiryManagement, setShowNearExpiryManagement,
     showInventoryMatchManagement, setShowInventoryMatchManagement,
     showInventoryCountManagement, setShowInventoryCountManagement,
+    showInventoryTransferManagement, setShowInventoryTransferManagement,
+    showInventoryIssueManagement, setShowInventoryIssueManagement,
+    showInventoryTransferReceivingManagement, setShowInventoryTransferReceivingManagement,
+    showInventorySupplyManagement, setShowInventorySupplyManagement,
     showPricingManagement, setShowPricingManagement,
     showItemPoliciesManagement, setShowItemPoliciesManagement,
     showCostCentersManagement, setShowCostCentersManagement,
@@ -365,6 +373,12 @@ function MainApp() {
         { id: 'bc-print', icon: Printer, nameAr: 'طباعة', nameEn: 'Print' },
         { id: 'bc-scan', icon: Search, nameAr: 'مسح', nameEn: 'Scan' },
         { id: 'bc-reports', icon: BarChart3, nameAr: 'التقارير', nameEn: 'Reports' },
+      ],
+      'inventory-operations': [
+        { id: 'invop-receive-transfer', icon: PackageCheck, nameAr: 'استلام أمر التحويل', nameEn: 'Receive Transfer Order' },
+        { id: 'invop-transfer', icon: ArrowRightLeft, nameAr: 'تحويل مخزني', nameEn: 'Inventory Transfer' },
+        { id: 'invop-issue', icon: ArrowUp, nameAr: 'صرف مخزني', nameEn: 'Inventory Issue' },
+        { id: 'invop-receipt', icon: ArrowDown, nameAr: 'توريد مخزني', nameEn: 'Inventory Receipt' },
       ],
 
       // ===== التقارير والتحليلات =====
@@ -676,6 +690,7 @@ function MainApp() {
         { id: 'inventory-match', icon: ClipboardCheck, nameAr: 'مطابقة الأصناف المجرودة', nameEn: 'Matching Inventoried Items' },
         { id: 'item-pricing', icon: Tag, nameAr: 'تسعير الأصناف', nameEn: 'Item Pricing' },
         { id: 'item-policies', icon: Shield, nameAr: 'سياسة الأصناف', nameEn: 'Item Policies' },
+        { id: 'inventory-operations', icon: ArrowRightLeft, nameAr: 'العمليات المخزنية', nameEn: 'Inventory Operations' },
       ]
     },
     {
@@ -1536,6 +1551,22 @@ function MainApp() {
                             if (action.id === 'jr-reverse') {
                               setShowReverseEntryManagement(true);
                             }
+                            // شاشة التحويل المخزني ضمن العمليات المخزنية
+                            if (action.id === 'invop-transfer') {
+                              setShowInventoryTransferManagement(true);
+                            }
+                            // شاشة الصرف المخزني
+                            if (action.id === 'invop-issue') {
+                              setShowInventoryIssueManagement(true);
+                            }
+                            // شاشة استلام التحويلات المخزنية
+                            if (action.id === 'invop-receive-transfer') {
+                              setShowInventoryTransferReceivingManagement(true);
+                            }
+                            // شاشة التوريد المخزني
+                            if (action.id === 'invop-receipt') {
+                              setShowInventorySupplyManagement(true);
+                            }
                             // أقسام الصلاحيات والأدوار (لوحة تحكم نظام الصلاحيات)
                             if (action.id === 'perm-users') {
                               setShowUsersManagement(true);
@@ -1917,6 +1948,38 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowItemMovementManagement(false)}
+        />
+      )}
+
+      {showInventoryTransferManagement && (
+        <InventoryTransferManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowInventoryTransferManagement(false)}
+        />
+      )}
+
+      {showInventoryIssueManagement && (
+        <InventoryIssueManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowInventoryIssueManagement(false)}
+        />
+      )}
+
+      {showInventoryTransferReceivingManagement && (
+        <InventoryTransferReceivingManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowInventoryTransferReceivingManagement(false)}
+        />
+      )}
+
+      {showInventorySupplyManagement && (
+        <InventorySupplyManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowInventorySupplyManagement(false)}
         />
       )}
 

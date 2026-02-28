@@ -51,10 +51,10 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {})
                 .join('; ')
             : null;
         errorMessage =
+          errorsText ||
           (errorData as { error?: string }).error ||
           (errorData as { message?: string }).message ||
           (errorData as { title?: string }).title ||
-          errorsText ||
           errorMessage;
       } catch {
         const text = await response.text().catch(() => '');
