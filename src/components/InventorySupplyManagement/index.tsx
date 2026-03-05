@@ -1,20 +1,14 @@
-import React, { useMemo, useState, useCallback, useEffect } from 'react';
+import React, { useMemo, useState, useCallback, useEffect, useRef } from 'react';
 import {
   ArrowDown,
   Warehouse,
-  Building2,
-  Calendar,
-  DollarSign,
-  FileText,
-  Package,
+  Search,
   Trash2,
   Plus,
   Printer,
   Save,
   CheckCircle2,
-  XCircle,
   ClipboardList,
-  Truck,
   Loader2,
 } from 'lucide-react';
 import type { InventorySupplyLine } from '../../types/inventorySupply';
@@ -80,6 +74,9 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
   const [nextLineId, setNextLineId] = useState(1);
 
   const [selectedItemId, setSelectedItemId] = useState<number | ''>('');
+  const [itemSearchQuery, setItemSearchQuery] = useState<string>('');
+  const [itemDropdownOpen, setItemDropdownOpen] = useState<boolean>(false);
+  const itemDropdownRef = useRef<HTMLDivElement>(null);
   const [selectedUnitId, setSelectedUnitId] = useState<number | ''>('');
   const [quantity, setQuantity] = useState<string>('');
   const [price, setPrice] = useState<string>('');
@@ -99,6 +96,28 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
 
   const totalQuantity = useMemo(() => lines.reduce((sum, l) => sum + (Number.isFinite(l.quantity) ? l.quantity : 0), 0), [lines]);
   const totalAmount = useMemo(() => lines.reduce((sum, l) => sum + l.quantity * l.price, 0), [lines]);
+
+  /** أصناف مُصفّاة للبحث بالاسم أو الباركود (حد أقصى 50) */
+  const filteredProductsForItem = useMemo(() => {
+    const q = (itemSearchQuery ?? '').trim().toLowerCase();
+    if (!q) return products.slice(0, 50);
+    return products.filter(
+      (p) =>
+        (p.name ?? '').toLowerCase().includes(q) ||
+        (p.barcode ?? '').toLowerCase().includes(q)
+    ).slice(0, 50);
+  }, [products, itemSearchQuery]);
+
+  /** إغلاق قائمة الصنف عند النقر خارجها */
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (itemDropdownRef.current && !itemDropdownRef.current.contains(e.target as Node)) {
+        setItemDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const loadStoresByBranch = useCallback(async (branchIdValue: number | '') => {
     if (branchIdValue === '' || Number(branchIdValue) <= 0) {
@@ -309,6 +328,8 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
     setLines((prev) => [...prev, newLine]);
     setNextLineId((id) => id + 1);
     setSelectedItemId('');
+    setItemSearchQuery('');
+    setItemDropdownOpen(false);
     setSelectedUnitId('');
     setQuantity('');
     setPrice('');
@@ -595,14 +616,56 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
               <div className="p-4 sm:p-6 border-b border-gray-200 dark:border-slate-700">
                 <h3 className="text-base font-semibold text-gray-900 dark:text-white">{isRTL ? 'تفاصيل السند' : 'Document details (items)'}</h3>
                 <div className={`mt-4 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-6 gap-3 ${isRTL ? 'md:text-right' : ''}`}>
-                  <div>
-                    <label className={form.label(isRTL)}>{isRTL ? 'الصنف' : 'Item'}</label>
-                    <select value={selectedItemId} onChange={(e) => setSelectedItemId(e.target.value ? Number(e.target.value) : '')} disabled={!canEdit} className={form.select}>
-                      <option value="">{isRTL ? '-- اختر --' : '-- Select --'}</option>
-                      {products.map((p) => (
-                        <option key={p.id} value={p.id}>{p.name}</option>
-                      ))}
-                    </select>
+                  <div ref={itemDropdownRef} className="relative">
+                    <label className={form.label(isRTL)}>{isRTL ? 'الصنف (ابحث بالاسم أو الباركود)' : 'Item (search by name or barcode)'}</label>
+                    <div className="relative">
+                      <Search className={`absolute w-4 h-4 text-gray-400 top-1/2 -translate-y-1/2 z-10 ${isRTL ? 'right-3' : 'left-3'}`} />
+                      <input
+                        type="text"
+                        value={selectedItemId ? (products.find((p) => p.id === selectedItemId)?.name ?? '') : itemSearchQuery}
+                        onChange={(e) => {
+                          const v = e.target.value;
+                          setItemSearchQuery(v);
+                          if (selectedItemId) setSelectedItemId('');
+                          setItemDropdownOpen(true);
+                        }}
+                        onFocus={() => setItemDropdownOpen(true)}
+                        disabled={!canEdit}
+                        placeholder={isRTL ? ' اكتب للبحث أو اختر...' : ' Type to search or select...'}
+                        className={`${form.input} w-full ${isRTL ? 'pr-10 pl-3' : 'pl-10 pr-3'}`}
+                        autoComplete="off"
+                      />
+                      {itemDropdownOpen && canEdit && (
+                        <ul
+                          className="absolute z-20 w-full mt-1 max-h-56 overflow-y-auto rounded-lg border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-800 shadow-lg py-1"
+                          role="listbox"
+                        >
+                          {filteredProductsForItem.length === 0 ? (
+                            <li className="px-3 py-2 text-sm text-gray-500 dark:text-slate-400">
+                              {isRTL ? 'لا توجد نتائج' : 'No results'}
+                            </li>
+                          ) : (
+                            filteredProductsForItem.map((p) => (
+                              <li
+                                key={p.id}
+                                role="option"
+                                onClick={() => {
+                                  setSelectedItemId(p.id);
+                                  setItemSearchQuery('');
+                                  setItemDropdownOpen(false);
+                                }}
+                                className={`px-3 py-2 text-sm cursor-pointer hover:bg-rose-50 dark:hover:bg-slate-700 ${isRTL ? 'text-right' : 'text-left'}`}
+                              >
+                                <span className="font-medium text-gray-900 dark:text-white">{p.name}</span>
+                                {p.barcode && (
+                                  <span className="text-gray-500 dark:text-slate-400 mr-1 ml-1"> | {p.barcode}</span>
+                                )}
+                              </li>
+                            ))
+                          )}
+                        </ul>
+                      )}
+                    </div>
                   </div>
                   <div>
                     <label className={form.label(isRTL)}>{isRTL ? 'رقم الباركود' : 'Barcode'}</label>
