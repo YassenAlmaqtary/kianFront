@@ -70,27 +70,60 @@ export class ProductsService {
   private normalizeFormData(
     data: CreateInventoryProductData
   ): CreateInventoryProductData {
+    // نحافظ على جميع الحقول كما هي، مع تنظيف القيم الأساسية فقط
     return {
       productName: (data.productName ?? '').trim(),
+      proCode: (data.proCode ?? data.barcode ?? '').toString(),
+      productNameScientific: (data.productNameScientific ?? '').trim(),
       barcode: (data.barcode ?? '').trim(),
       minQty: data.minQty !== undefined ? Number(data.minQty) : 0,
       maxDiscount: data.maxDiscount !== undefined ? Number(data.maxDiscount) : 0,
-      isTax: data.isTax ?? 'غير خاضع للضريبة',
+      isTax: Boolean(data.isTax),
+      taxTypeId: data.taxTypeId !== undefined ? Number(data.taxTypeId) : undefined,
       groupId: data.groupId !== undefined ? Number(data.groupId) : 0,
-      mainUnitId: data.mainUnitId !== undefined ? Number(data.mainUnitId) : 0,
-      saleUnitId: data.saleUnitId !== undefined ? Number(data.saleUnitId) : 0,
-      buyUnitId: data.buyUnitId !== undefined ? Number(data.buyUnitId) : 0,
+      typeId: data.typeId !== undefined ? Number(data.typeId) : 1,
+      shelfsName: (data.shelfsName ?? '').trim(),
+      brandId: data.brandId !== undefined ? Number(data.brandId) : 0,
       hasExpiry: data.hasExpiry ?? false,
       warningExpiry:
         data.warningExpiry !== undefined ? Number(data.warningExpiry) : 0,
-      shelfsName: (data.shelfsName ?? '').trim(),
-      productNameScientific: (data.productNameScientific ?? '').trim(),
-      brandId: data.brandId !== undefined ? Number(data.brandId) : 0,
+      isBundled: data.isBundled ?? false,
+      useBatches: data.useBatches ?? false,
+      accountingPolicyId:
+        data.accountingPolicyId !== undefined
+          ? Number(data.accountingPolicyId)
+          : undefined,
+      defaultSalesPrice:
+        data.defaultSalesPrice !== undefined
+          ? Number(data.defaultSalesPrice)
+          : undefined,
+      minSalesPrice:
+        data.minSalesPrice !== undefined
+          ? Number(data.minSalesPrice)
+          : undefined,
+      currentCost:
+        data.currentCost !== undefined ? Number(data.currentCost) : undefined,
+      priceTaxInclusive:
+        data.priceTaxInclusive !== undefined
+          ? Boolean(data.priceTaxInclusive)
+          : undefined,
       status: data.status !== undefined ? data.status : true,
-      typeId: data.typeId !== undefined ? Number(data.typeId) : 1,
       createdUserId:
         data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
       productImage: data.productImage,
+      // نمرر المصفوفات كما هي بعد التأكد من عدم كونها undefined
+      units: data.units ?? [],
+      images: data.images ?? [],
+      alternatives: data.alternatives ?? [],
+      components: data.components ?? [],
+      openingBalance: data.openingBalance ?? null,
+      // نحتفظ بالحقول القديمة إن تم استخدامها في واجهة الإدخال
+      mainUnitId:
+        data.mainUnitId !== undefined ? Number(data.mainUnitId) : undefined,
+      saleUnitId:
+        data.saleUnitId !== undefined ? Number(data.saleUnitId) : undefined,
+      buyUnitId:
+        data.buyUnitId !== undefined ? Number(data.buyUnitId) : undefined,
     };
   }
 

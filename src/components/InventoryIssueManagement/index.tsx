@@ -21,12 +21,11 @@ import { overlay, modalCard, managementMaxWidth, contentPadding, tableCard, form
 import { ManagementHeader } from '../ui';
 import { toast } from '../Toast';
 import { useAuth } from '../../contexts/AuthContext';
-import { stockTransferApi, type StockTransferDto, type StockTransferDetailDto } from '../../lib/api/endpoints/stockTransfer';
+import { stockIssueApi, type StockIssueDto, type StockIssueDetailDto } from '../../lib/api/endpoints/stockIssue';
 import { branchesApi } from '../../lib/api/endpoints/branches';
 import { storesApi } from '../../lib/api/endpoints/stores';
 import { lookupsApi } from '../../lib/api/endpoints/lookups';
 import { currenciesApi } from '../../lib/api/endpoints/currencies';
-import { unitsApi } from '../../lib/api/endpoints/units';
 
 interface InventoryIssueManagementProps {
   language: 'ar' | 'en';
@@ -38,6 +37,7 @@ interface InventoryIssueManagementProps {
 interface IssueLineForm extends InventoryIssueLine {
   itemId: number;
   unitId: number;
+  batchNumber?: string;
 }
 
 function todayIso(): string {
@@ -53,24 +53,25 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
   const [posting, setPosting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [list, setList] = useState<StockTransferDto[]>([]);
+  const [list, setList] = useState<StockIssueDto[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [transfer, setTransfer] = useState<StockTransferDto | null>(null);
+  const [issue, setIssue] = useState<StockIssueDto | null>(null);
+  const [nextVoucherNumber, setNextVoucherNumber] = useState<string>('');
 
   const [branches, setBranches] = useState<Array<{ id: number; name: string }>>([]);
-  const [fromStores, setFromStores] = useState<Array<{ id: number; name: string }>>([]);
-  const [toStores, setToStores] = useState<Array<{ id: number; name: string }>>([]);
+  const [stores, setStores] = useState<Array<{ id: number; name: string }>>([]);
   const [currencies, setCurrencies] = useState<Array<{ id: number; name: string }>>([]);
+  const [issueTypes, setIssueTypes] = useState<Array<{ id: number; name: string }>>([]);
   const [products, setProducts] = useState<Array<{ id: number; name: string; barcode?: string }>>([]);
-  const [units, setUnits] = useState<Array<{ id: number; name: string }>>([]);
+  /** وحدات الصنف المختار (من API صرف مخزني - item-units) */
+  const [itemUnits, setItemUnits] = useState<Array<{ id: number; name: string }>>([]);
 
   const [date, setDate] = useState<string>(todayIso());
-  const [fromBranchId, setFromBranchId] = useState<number | ''>('');
-  const [fromStoreId, setFromStoreId] = useState<number | ''>('');
-  const [toBranchId, setToBranchId] = useState<number | ''>('');
-  const [toStoreId, setToStoreId] = useState<number | ''>('');
+  const [branchId, setBranchId] = useState<number | ''>('');
+  const [storeId, setStoreId] = useState<number | ''>('');
   const [currencyId, setCurrencyId] = useState<number | ''>('');
   const [exchangeRate, setExchangeRate] = useState<string>('1');
+  const [issueTypeId, setIssueTypeId] = useState<number | ''>('');
   const [reference, setReference] = useState<string>('');
   const [issueParty, setIssueParty] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -82,9 +83,13 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
   const [selectedUnitId, setSelectedUnitId] = useState<number | ''>('');
   const [quantity, setQuantity] = useState<string>('');
   const [price, setPrice] = useState<string>('');
+  const [lineExpiryDate, setLineExpiryDate] = useState<string>('');
+  const [lineBatchNumber, setLineBatchNumber] = useState<string>('');
+  const [lineLocation, setLineLocation] = useState<string>('');
+  const [lineNote, setLineNote] = useState<string>('');
 
-  const documentNumber = transfer?.transferNumber ?? (isRTL ? 'جديد' : 'New');
-  const isPosted = transfer != null && (transfer.status === 2 || (transfer.datePosted != null && transfer.datePosted !== ''));
+  const documentNumber = (issue?.issueNumber ?? nextVoucherNumber) || (isRTL ? 'جديد' : 'New');
+  const isPosted = issue != null && (issue.status === 2 || (issue.datePosted != null && issue.datePosted !== ''));
   const canEdit = !isPosted;
 
   const canAddLine = useMemo(
@@ -102,7 +107,7 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
     [lines],
   );
 
-  const loadStoresByBranch = useCallback(async (branchIdValue: number | '', setStores: (s: Array<{ id: number; name: string }>) => void, setStoreId: (v: number | '') => void) => {
+  const loadStoresByBranch = useCallback(async (branchIdValue: number | '') => {
     if (!branchIdValue || Number(branchIdValue) <= 0) {
       setStores([]);
       setStoreId('');
@@ -122,20 +127,18 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
 
   const loadLookups = useCallback(async () => {
     try {
-      const [branchRes, currRes, prodRes, unitRes] = await Promise.all([
+      const [branchRes, currRes, prodRes, typesRes] = await Promise.all([
         branchesApi.getAll().catch(() => []),
         currenciesApi.getAll().catch(() => []),
         lookupsApi.getProducts().catch(() => []),
-        unitsApi.getAll().catch(() => []),
+        stockIssueApi.getIssueTypes().catch(() => []),
       ]);
       setBranches(branchRes.map((b) => ({ id: b.branchId ?? b.id, name: b.branchName ?? '' })));
       setCurrencies(currRes.map((c) => ({ id: c.id, name: c.currencyName ?? c.currencyShorcut ?? '' })));
       setProducts(prodRes.map((p) => ({ id: p.id, name: p.name, barcode: p.barcode })));
-      setUnits(unitRes.map((u) => ({ id: u.unitId, name: u.unitName })));
-      if (branchRes.length > 0 && !fromBranchId) setFromBranchId(branchRes[0].branchId ?? branchRes[0].id);
-      if (branchRes.length > 0 && !toBranchId) setToBranchId(branchRes[0].branchId ?? branchRes[0].id);
+      setIssueTypes(typesRes.map((t) => ({ id: t.issueTypeId, name: t.issueTypeName })));
+      if (branchRes.length > 0 && !branchId) setBranchId(branchRes[0].branchId ?? branchRes[0].id);
       if (currRes.length > 0 && !currencyId) setCurrencyId(currRes[0].id);
-      if (unitRes.length > 0 && !selectedUnitId) setSelectedUnitId(unitRes[0].unitId);
     } catch (e) {
       console.error(e);
       setError(isRTL ? 'فشل تحميل القوائم' : 'Failed to load lookups');
@@ -144,7 +147,7 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
 
   const loadList = useCallback(async () => {
     try {
-      const data = await stockTransferApi.getAll();
+      const data = await stockIssueApi.getAll();
       setList(Array.isArray(data) ? data : []);
     } catch (e) {
       console.error(e);
@@ -155,11 +158,21 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
   const loadExchangeRateByCurrency = useCallback(async (id: number | '') => {
     if (!id || Number(id) <= 0) { setExchangeRate('1'); return; }
     try {
-      const data = await stockTransferApi.getExchangeRate(Number(id));
+      const data = await stockIssueApi.getExchangeRate(Number(id));
       if (data != null && Number.isFinite(data.exchangeRate)) setExchangeRate(String(data.exchangeRate));
     } catch (e) {
       console.error(e);
       setExchangeRate('1');
+    }
+  }, []);
+
+  const loadNextVoucherNumber = useCallback(async (branchIdValue: number | '') => {
+    if (!branchIdValue || Number(branchIdValue) <= 0) { setNextVoucherNumber(''); return; }
+    try {
+      const num = await stockIssueApi.getNextNumber(Number(branchIdValue));
+      setNextVoucherNumber(num ?? '');
+    } catch {
+      setNextVoucherNumber('');
     }
   }, []);
 
@@ -172,20 +185,36 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
   }, [loadLookups, loadList]);
 
   useEffect(() => {
-    loadStoresByBranch(fromBranchId, setFromStores, setFromStoreId);
-  }, [fromBranchId, loadStoresByBranch]);
-
-  useEffect(() => {
-    loadStoresByBranch(toBranchId, setToStores, setToStoreId);
-  }, [toBranchId, loadStoresByBranch]);
+    loadStoresByBranch(branchId);
+  }, [branchId, loadStoresByBranch]);
 
   useEffect(() => {
     loadExchangeRateByCurrency(currencyId);
   }, [currencyId, loadExchangeRateByCurrency]);
 
+  /** عند اختيار صنف: جلب وحدات الصنف من API الصرف المخزني */
+  useEffect(() => {
+    if (!selectedItemId || Number(selectedItemId) <= 0) {
+      setItemUnits([]);
+      setSelectedUnitId('');
+      return;
+    }
+    let cancelled = false;
+    stockIssueApi.getItemUnits(Number(selectedItemId)).then((arr) => {
+      if (cancelled) return;
+      setItemUnits(arr.map((u) => ({ id: u.unitId, name: u.unitName })));
+      setSelectedUnitId('');
+    });
+    return () => { cancelled = true; };
+  }, [selectedItemId]);
+
+  useEffect(() => {
+    if (selectedId == null) loadNextVoucherNumber(branchId);
+  }, [branchId, selectedId, loadNextVoucherNumber]);
+
   useEffect(() => {
     if (selectedId == null) {
-      setTransfer(null);
+      setIssue(null);
       setDate(todayIso());
       setExchangeRate('1');
       setReference('');
@@ -196,19 +225,19 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
       return;
     }
     setLoading(true);
-    stockTransferApi.getById(selectedId).then((r) => {
-      setTransfer(r ?? null);
+    stockIssueApi.getById(selectedId).then((r) => {
+      setIssue(r ?? null);
       if (r) {
-        setDate(r.transferDate?.slice(0, 10) ?? todayIso());
-        setFromBranchId(r.fromBranchId);
-        setFromStoreId(r.fromStoreId);
-        setToBranchId(r.toBranchId);
-        setToStoreId(r.toStoreId);
+        setDate(r.issueDate?.slice(0, 10) ?? todayIso());
+        setBranchId(r.branchId);
+        setStoreId(r.storeId);
         setCurrencyId(r.currencyId);
         setExchangeRate(String(r.exchangeRate ?? 1));
+        setIssueTypeId(r.issueTypeId ?? '');
         setReference(r.reference ?? '');
+        setIssueParty(r.issueToName ?? '');
         setNotes(r.notes ?? '');
-        const mapped: IssueLineForm[] = (r.details ?? []).map((d: StockTransferDetailDto, i: number) => ({
+        const mapped: IssueLineForm[] = (r.details ?? []).map((d: StockIssueDetailDto, i: number) => ({
           id: d.detailId || i + 1,
           itemId: d.itemId,
           unitId: d.unitId,
@@ -218,6 +247,10 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
           availableQuantity: d.availableQty ?? 0,
           quantity: d.quantity,
           price: d.price,
+          expiryDate: d.expiryDate ?? undefined,
+          location: d.locationName ?? undefined,
+          notes: d.note ?? undefined,
+          batchNumber: d.batchNumber ?? undefined,
         }));
         setLines(mapped);
         setNextLineId(mapped.length + 1);
@@ -229,7 +262,7 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
   const handleAddLine = () => {
     if (!canAddLine || !selectedItemId || !selectedUnitId) return;
     const product = products.find((p) => p.id === selectedItemId);
-    const unit = units.find((u) => u.id === selectedUnitId);
+    const unit = itemUnits.find((u) => u.id === selectedUnitId);
     const qty = Number(quantity);
     const pr = Number(price) || 0;
     const newLine: IssueLineForm = {
@@ -242,6 +275,10 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
       availableQuantity: 0,
       quantity: qty,
       price: pr,
+      expiryDate: lineExpiryDate || undefined,
+      location: lineLocation || undefined,
+      notes: lineNote || undefined,
+      batchNumber: lineBatchNumber || undefined,
     };
     setLines((prev) => [...prev, newLine]);
     setNextLineId((id) => id + 1);
@@ -249,6 +286,10 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
     setSelectedUnitId('');
     setQuantity('');
     setPrice('');
+    setLineExpiryDate('');
+    setLineBatchNumber('');
+    setLineLocation('');
+    setLineNote('');
   };
 
   const handleDeleteLine = (id: number) => {
@@ -257,16 +298,18 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
 
   const handleNew = useCallback(() => {
     setSelectedId(null);
-    setTransfer(null);
+    setIssue(null);
     setDate(todayIso());
     setExchangeRate('1');
+    setIssueTypeId('');
     setReference('');
     setIssueParty('');
     setNotes('');
     setLines([]);
     setNextLineId(1);
     setError(null);
-  }, []);
+    if (branchId) loadNextVoucherNumber(branchId);
+  }, [branchId, loadNextVoucherNumber]);
 
   const handleSave = async () => {
     if (lines.length === 0) {
@@ -275,11 +318,10 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
       return;
     }
     const missing: string[] = [];
-    if (!fromBranchId || Number(fromBranchId) <= 0) missing.push(isRTL ? 'الفرع (من)' : 'From Branch');
-    if (!fromStoreId || Number(fromStoreId) <= 0) missing.push(isRTL ? 'المخزن (من)' : 'From Store');
-    if (!toBranchId || Number(toBranchId) <= 0) missing.push(isRTL ? 'الفرع (إلى)' : 'To Branch');
-    if (!toStoreId || Number(toStoreId) <= 0) missing.push(isRTL ? 'المخزن (إلى)' : 'To Store');
+    if (!branchId || Number(branchId) <= 0) missing.push(isRTL ? 'الفرع' : 'Branch');
+    if (!storeId || Number(storeId) <= 0) missing.push(isRTL ? 'المخزن' : 'Store');
     if (!currencyId || Number(currencyId) <= 0) missing.push(isRTL ? 'العملة' : 'Currency');
+    if (!issueTypeId || Number(issueTypeId) <= 0) missing.push(isRTL ? 'نوع الصرف' : 'Issue type');
     if (missing.length > 0) {
       setError(isRTL ? `يجب اختيار: ${missing.join('، ')}` : `Required: ${missing.join(', ')}`);
       toast.warning(isRTL ? 'بيانات ناقصة' : 'Missing Data', isRTL ? `يجب اختيار: ${missing.join('، ')}` : `Please select: ${missing.join(', ')}`);
@@ -294,34 +336,45 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
     setSaving(true);
     setError(null);
     try {
+      let issueNumberToSend = nextVoucherNumber;
+      if (!issueNumberToSend && branchId) {
+        issueNumberToSend = await stockIssueApi.getNextNumber(Number(branchId));
+      }
+      if (!issueNumberToSend) {
+        setError(isRTL ? 'رقم السند غير متوفر. تأكد من اختيار الفرع ثم أعد المحاولة.' : 'Document number not available. Select branch and try again.');
+        setSaving(false);
+        return;
+      }
       const payload = {
-        transferDate: date,
-        fromBranchId: Number(fromBranchId),
-        fromStoreId: Number(fromStoreId),
-        toBranchId: Number(toBranchId),
-        toStoreId: Number(toStoreId),
+        issueNumber: issueNumberToSend,
+        issueDate: date,
+        branchId: Number(branchId),
+        storeId: Number(storeId),
+        issueToName: issueParty || '',
         currencyId: Number(currencyId),
         exchangeRate: Number(exchangeRate) || 1,
-        reference,
+        issueTypeId: Number(issueTypeId),
+        reference: reference || '',
+        notes: notes || '',
         userId,
         responsibleName: user?.full_name ?? '',
-        notes: issueParty ? `${isRTL ? 'جهة الصرف: ' : 'Issue to: '}${issueParty}${notes ? '\n' + notes : ''}` : notes,
+        totalAmount: totalAmount,
         details: lines.map((l) => ({
           itemId: l.itemId,
           unitId: l.unitId,
           quantity: l.quantity,
           price: l.price,
+          barcode: l.itemNumber || undefined,
+          batchNumber: l.batchNumber || undefined,
+          expiryDate: l.expiryDate || undefined,
+          locationName: l.location || undefined,
+          note: l.notes || undefined,
         })),
       };
-      if (transfer?.transferId) {
-        await stockTransferApi.update(transfer.transferId, payload);
-        if (selectedId === transfer.transferId) await loadList();
-      } else {
-        await stockTransferApi.create(payload);
-        await loadList();
-        handleNew();
-      }
-      toast.success(isRTL ? 'تم الحفظ' : 'Saved', isRTL ? 'تم حفظ سند التحويل بنجاح' : 'Transfer saved successfully');
+      await stockIssueApi.create(payload);
+      await loadList();
+      handleNew();
+      toast.success(isRTL ? 'تم الحفظ' : 'Saved', isRTL ? 'تم حفظ سند الصرف بنجاح' : 'Stock issue saved successfully');
     } catch (e) {
       setError(e instanceof Error ? e.message : (isRTL ? 'فشل الحفظ' : 'Save failed'));
       toast.error(isRTL ? 'فشل الحفظ' : 'Save failed', e instanceof Error ? e.message : '');
@@ -331,23 +384,46 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
   };
 
   const handlePost = async () => {
-    if (!transfer?.transferId) {
+    if (!issue?.issueId) {
       setError(isRTL ? 'احفظ السند أولاً ثم ترحيله' : 'Save the document first, then post');
       toast.warning(isRTL ? 'ترحيل' : 'Post', isRTL ? 'احفظ السند أولاً' : 'Save the document first');
+      return;
+    }
+    const userId = user?.id ? Number(user.id) : 0;
+    if (!userId) {
+      setError(isRTL ? 'يجب تسجيل الدخول لترحيل السند' : 'Please log in to post');
       return;
     }
     setPosting(true);
     setError(null);
     try {
-      await stockTransferApi.post(transfer.transferId);
+      await stockIssueApi.post(issue.issueId, userId);
       await loadList();
-      setTransfer(await stockTransferApi.getById(transfer.transferId) ?? null);
-      toast.success(isRTL ? 'تم الترحيل' : 'Posted', isRTL ? 'تم ترحيل السند بنجاح' : 'Transfer posted successfully');
+      setIssue(await stockIssueApi.getById(issue.issueId) ?? null);
+      toast.success(isRTL ? 'تم الترحيل' : 'Posted', isRTL ? 'تم ترحيل سند الصرف بنجاح' : 'Stock issue posted successfully');
     } catch (e) {
       setError(e instanceof Error ? e.message : (isRTL ? 'فشل الترحيل' : 'Post failed'));
       toast.error(isRTL ? 'فشل الترحيل' : 'Post failed', e instanceof Error ? e.message : '');
     } finally {
       setPosting(false);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!issue?.issueId) return;
+    if (!window.confirm(isRTL ? 'هل تريد حذف هذا السند؟' : 'Delete this voucher?')) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await stockIssueApi.delete(issue.issueId);
+      await loadList();
+      handleNew();
+      toast.success(isRTL ? 'تم الحذف' : 'Deleted', isRTL ? 'تم حذف السند' : 'Voucher deleted');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : (isRTL ? 'فشل الحذف' : 'Delete failed'));
+      toast.error(isRTL ? 'فشل الحذف' : 'Delete failed', e instanceof Error ? e.message : '');
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -399,24 +475,34 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
             </div>
           )}
           <div className={`${managementMaxWidth} mx-auto space-y-6`}>
-            <div className="flex flex-wrap items-center gap-3 px-2">
-              <span className="text-sm text-gray-600 dark:text-slate-400">{isRTL ? 'عرض سند موجود:' : 'View document:'}</span>
-              <select
-                value={selectedId ?? ''}
-                onChange={(e) => setSelectedId(e.target.value ? Number(e.target.value) : null)}
-                className={form.select + ' min-w-[200px]'}
-              >
-                <option value="">{isRTL ? '-- اختر سنداً للعرض --' : '-- Choose document --'}</option>
-                {list.map((t) => (
-                  <option key={t.transferId} value={t.transferId}>
-                    #{t.transferNumber} - {t.transferDate?.slice(0, 10)}
-                  </option>
-                ))}
-              </select>
-              <button type="button" onClick={handleNew} className={button.primary}>
+            <div className={`flex flex-wrap items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
+              <button type="button" onClick={handleNew} className={`${button.secondary} gap-2`}>
                 <Plus className="w-4 h-4" />
-                {isRTL ? 'سند جديد' : 'New document'}
+                {isRTL ? 'سند جديد' : 'New'}
               </button>
+              <div className="flex items-center gap-2">
+                <label className="text-sm font-medium text-gray-600 dark:text-slate-400 whitespace-nowrap">
+                  {isRTL ? 'عرض سند موجود:' : 'View existing document:'}
+                </label>
+                <select
+                  value={selectedId ?? ''}
+                  onChange={(e) => setSelectedId(e.target.value ? Number(e.target.value) : null)}
+                  className={form.select}
+                  style={{ minWidth: 240 }}
+                  disabled={list.length === 0}
+                >
+                  <option value="">
+                    {list.length === 0
+                      ? (isRTL ? 'لا توجد سندات (احفظ سنداً جديداً أولاً)' : 'No documents (save a new one first)')
+                      : (isRTL ? '-- اختر سنداً للعرض --' : '-- Select document to view --')}
+                  </option>
+                  {list.map((doc) => (
+                    <option key={doc.issueId} value={doc.issueId}>
+                      #{doc.issueNumber} - {doc.issueDate?.slice(0, 10)} {doc.issueToName ? `- ${doc.issueToName}` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {/* بيانات السند */}
@@ -431,8 +517,8 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                   </h2>
                   <p className="text-xs text-gray-500 dark:text-slate-400">
                     {isRTL
-                      ? 'املأ بيانات السند الأساسية (من فرع/مخزن، إلى فرع/مخزن، العملة) قبل إضافة تفاصيل الأصناف.'
-                      : 'Fill basic document information (from/to branch and store, currency) before adding item details.'}
+                      ? 'املأ بيانات السند الأساسية (الفرع، المخزن، العملة) قبل إضافة تفاصيل الأصناف.'
+                      : 'Fill basic document information (branch, store, currency) before adding item details.'}
                   </p>
                 </div>
               </div>
@@ -450,8 +536,40 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                   </div>
                 </div>
                 <div>
-                  <label className={form.label(isRTL)}>{isRTL ? 'الفرع (من)' : 'From Branch'}</label>
-                  <select value={fromBranchId} onChange={(e) => setFromBranchId(e.target.value ? Number(e.target.value) : '')} disabled={!canEdit} className={form.select}>
+                  <label className={form.label(isRTL)}>{isRTL ? 'الحالة' : 'Status'}</label>
+                  <input
+                    type="text"
+                    readOnly
+                    value={isPosted ? (isRTL ? 'مرحّل' : 'Posted') : (isRTL ? 'مسودة' : 'Draft')}
+                    className={`${form.input} bg-gray-100 dark:bg-slate-700`}
+                  />
+                </div>
+                <div>
+                  <label className={form.label(isRTL)}>{isRTL ? 'نوع الصرف المخزني' : 'Issue type'}</label>
+                  <select
+                    value={issueTypeId}
+                    onChange={(e) => setIssueTypeId(e.target.value ? Number(e.target.value) : '')}
+                    disabled={!canEdit}
+                    className={form.select}
+                  >
+                    <option value="">{isRTL ? '- اختر نوع الصرف -' : '- Select issue type -'}</option>
+                    {issueTypes.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={form.label(isRTL)}>{isRTL ? 'الفرع' : 'Branch'}</label>
+                  <select
+                    value={branchId}
+                    onChange={(e) => {
+                      const value = e.target.value ? Number(e.target.value) : '';
+                      setBranchId(value as number | '');
+                      loadStoresByBranch(value as number | '');
+                    }}
+                    disabled={!canEdit}
+                    className={form.select}
+                  >
                     <option value="">{isRTL ? '- اختر -' : '- Select -'}</option>
                     {branches.map((b) => (
                       <option key={b.id} value={b.id}>{b.name}</option>
@@ -459,28 +577,15 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                   </select>
                 </div>
                 <div>
-                  <label className={form.label(isRTL)}>{isRTL ? 'المخزن (من)' : 'From Store'}</label>
-                  <select value={fromStoreId} onChange={(e) => setFromStoreId(e.target.value ? Number(e.target.value) : '')} disabled={!canEdit} className={form.select}>
+                  <label className={form.label(isRTL)}>{isRTL ? 'المخزن' : 'Store'}</label>
+                  <select
+                    value={storeId}
+                    onChange={(e) => setStoreId(e.target.value ? Number(e.target.value) : '')}
+                    disabled={!canEdit}
+                    className={form.select}
+                  >
                     <option value="">{isRTL ? '- اختر -' : '- Select -'}</option>
-                    {fromStores.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={form.label(isRTL)}>{isRTL ? 'الفرع (إلى)' : 'To Branch'}</label>
-                  <select value={toBranchId} onChange={(e) => setToBranchId(e.target.value ? Number(e.target.value) : '')} disabled={!canEdit} className={form.select}>
-                    <option value="">{isRTL ? '- اختر -' : '- Select -'}</option>
-                    {branches.map((b) => (
-                      <option key={b.id} value={b.id}>{b.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={form.label(isRTL)}>{isRTL ? 'المخزن (إلى)' : 'To Store'}</label>
-                  <select value={toStoreId} onChange={(e) => setToStoreId(e.target.value ? Number(e.target.value) : '')} disabled={!canEdit} className={form.select}>
-                    <option value="">{isRTL ? '- اختر -' : '- Select -'}</option>
-                    {toStores.map((s) => (
+                    {stores.map((s) => (
                       <option key={s.id} value={s.id}>{s.name}</option>
                     ))}
                   </select>
@@ -536,8 +641,8 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                   </div>
                 </div>
 
-                {/* سطر إدخال صنف جديد */}
-                <div className={`mt-4 grid grid-cols-1 md:grid-cols-5 gap-3 ${isRTL ? 'md:text-right' : ''}`}>
+                {/* سطر إدخال صنف جديد - الصف الأول */}
+                <div className={`mt-4 grid grid-cols-1 md:grid-cols-6 gap-3 ${isRTL ? 'md:text-right' : ''}`}>
                   <div className="md:col-span-2">
                     <label className={form.label(isRTL)}>{isRTL ? 'الصنف' : 'Item'}</label>
                     <select value={selectedItemId} onChange={(e) => setSelectedItemId(e.target.value ? Number(e.target.value) : '')} disabled={!canEdit} className={form.select}>
@@ -548,10 +653,31 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                     </select>
                   </div>
                   <div>
+                    <label className={form.label(isRTL)}>{isRTL ? 'رقم الباركود' : 'Barcode'}</label>
+                    <input
+                      type="text"
+                      readOnly
+                      value={selectedItemId ? (products.find((p) => p.id === selectedItemId)?.barcode ?? '') : ''}
+                      placeholder={isRTL ? 'يظهر عند اختيار الصنف' : 'Shows when item selected'}
+                      className={`${form.input} bg-gray-100 dark:bg-slate-700`}
+                    />
+                  </div>
+                  <div>
                     <label className={form.label(isRTL)}>{isRTL ? 'الوحدة' : 'Unit'}</label>
-                    <select value={selectedUnitId} onChange={(e) => setSelectedUnitId(e.target.value ? Number(e.target.value) : '')} disabled={!canEdit} className={form.select}>
-                      <option value="">{isRTL ? '-- اختر --' : '-- Select --'}</option>
-                      {units.map((u) => (
+                    <select
+                      value={selectedUnitId}
+                      onChange={(e) => setSelectedUnitId(e.target.value ? Number(e.target.value) : '')}
+                      disabled={!canEdit || !selectedItemId}
+                      className={form.select}
+                    >
+                      <option value="">
+                        {!selectedItemId
+                          ? (isRTL ? '-- اختر صنفاً أولاً --' : '-- Select item first --')
+                          : itemUnits.length === 0
+                            ? (isRTL ? 'جاري التحميل...' : 'Loading...')
+                            : (isRTL ? '-- اختر --' : '-- Select --')}
+                      </option>
+                      {itemUnits.map((u) => (
                         <option key={u.id} value={u.id}>{u.name}</option>
                       ))}
                     </select>
@@ -563,6 +689,25 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                   <div>
                     <label className={form.label(isRTL)}>{isRTL ? 'السعر' : 'Price'}</label>
                     <input type="number" min={0} step="0.01" value={price} onChange={(e) => setPrice(e.target.value)} disabled={!canEdit} className={form.input} />
+                  </div>
+                </div>
+                {/* الصف الثاني: تاريخ الانتهاء، التشغيلة، الموقع، الملاحظات، زر الإضافة */}
+                <div className={`mt-3 grid grid-cols-1 md:grid-cols-5 gap-3 ${isRTL ? 'md:text-right' : ''}`}>
+                  <div>
+                    <label className={form.label(isRTL)}>{isRTL ? 'تاريخ الانتهاء' : 'Expiry date'}</label>
+                    <input type="date" value={lineExpiryDate} onChange={(e) => setLineExpiryDate(e.target.value)} disabled={!canEdit} className={form.input} />
+                  </div>
+                  <div>
+                    <label className={form.label(isRTL)}>{isRTL ? 'التشغيلة' : 'Batch no.'}</label>
+                    <input type="text" value={lineBatchNumber} onChange={(e) => setLineBatchNumber(e.target.value)} disabled={!canEdit} className={form.input} placeholder={isRTL ? 'رقم التشغيلة' : 'Batch number'} />
+                  </div>
+                  <div>
+                    <label className={form.label(isRTL)}>{isRTL ? 'الموقع' : 'Location'}</label>
+                    <input type="text" value={lineLocation} onChange={(e) => setLineLocation(e.target.value)} disabled={!canEdit} className={form.input} placeholder={isRTL ? 'الموقع في المخزن' : 'Storage location'} />
+                  </div>
+                  <div>
+                    <label className={form.label(isRTL)}>{isRTL ? 'ملاحظات السطر' : 'Line notes'}</label>
+                    <input type="text" value={lineNote} onChange={(e) => setLineNote(e.target.value)} disabled={!canEdit} className={form.input} placeholder={isRTL ? 'ملاحظات للصنف' : 'Notes for this line'} />
                   </div>
                   <div className="flex items-end">
                     <button type="button" onClick={handleAddLine} disabled={!canAddLine} className={`${button.primary} w-full justify-center`}>
@@ -607,6 +752,18 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                           <th className="px-4 py-3 text-right font-semibold text-gray-700 dark:text-gray-300">
                             {isRTL ? 'الإجمالي' : 'Amount'}
                           </th>
+                          <th className="px-4 py-3 text-right font-semibold text-gray-700 dark:text-gray-300">
+                            {isRTL ? 'تاريخ الانتهاء' : 'Expiry'}
+                          </th>
+                          <th className="px-4 py-3 text-right font-semibold text-gray-700 dark:text-gray-300">
+                            {isRTL ? 'التشغيلة' : 'Batch'}
+                          </th>
+                          <th className="px-4 py-3 text-right font-semibold text-gray-700 dark:text-gray-300">
+                            {isRTL ? 'الموقع' : 'Location'}
+                          </th>
+                          <th className="px-4 py-3 text-right font-semibold text-gray-700 dark:text-gray-300">
+                            {isRTL ? 'ملاحظات' : 'Notes'}
+                          </th>
                           {canEdit && (
                             <th className="px-4 py-3 text-center font-semibold text-gray-700 dark:text-gray-300">
                               {isRTL ? 'مسح' : 'Delete'}
@@ -643,6 +800,18 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                             </td>
                             <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
                               {(line.quantity * line.price).toFixed(2)}
+                            </td>
+                            <td className="px-4 py-3 text-gray-600 dark:text-gray-400">
+                              {line.expiryDate ? line.expiryDate.slice(0, 10) : '—'}
+                            </td>
+                            <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                              {line.batchNumber ?? '—'}
+                            </td>
+                            <td className="px-4 py-3 text-gray-700 dark:text-gray-300">
+                              {line.location ?? '—'}
+                            </td>
+                            <td className="px-4 py-3 text-gray-600 dark:text-gray-400 max-w-[120px] truncate" title={line.notes}>
+                              {line.notes ?? '—'}
                             </td>
                             {canEdit && (
                               <td className="px-4 py-3 text-center">
@@ -718,6 +887,12 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
                     {posting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
                     <span>{posting ? (isRTL ? 'جاري الترحيل...' : 'Posting...') : (isRTL ? 'ترحيل' : 'Post')}</span>
                   </button>
+                  {issue?.issueId && canEdit && (
+                    <button type="button" onClick={handleDelete} disabled={saving} className="btn border border-red-300 text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/30 px-4 py-2 rounded-lg inline-flex items-center gap-2">
+                      <Trash2 className="w-4 h-4" />
+                      <span>{isRTL ? 'حذف' : 'Delete'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>

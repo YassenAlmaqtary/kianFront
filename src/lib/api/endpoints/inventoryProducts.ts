@@ -29,35 +29,101 @@ export interface InventoryProduct {
   typeId: number;
   createdUserId: number;
   productImage?: string | null;
+  /** صور المنتج */
+  images?: ProductImageInput[];
   /** صنف مجمع */
   isBundled?: boolean;
   /** نظام تشغيلات (Batches) */
   useBatches?: boolean;
 }
 
+export interface ProductUnitInput {
+  unitId: number;
+  unitName?: string;
+  conversionFactor: number;
+  isBaseUnit: boolean;
+  isPurchasingUnit: boolean;
+  isSalesUnit: boolean;
+  barcode?: string;
+}
+
+export interface ProductImageInput {
+  imagePath: string;
+  isMainImage: boolean;
+  sortOrder: number;
+  imageType: string;
+}
+
+export interface ProductAlternativeInput {
+  productId: number;
+  alternativeProductId: number;
+  alternativeType: number;
+  priority: number;
+  isActive: boolean;
+  notes?: string;
+}
+
+export interface ProductComponentInput {
+  childProductId: number;
+  quantity: number;
+  unitId: number;
+}
+
+export interface ProductOpeningBalanceInput {
+  storeId: number;
+  quantity: number;
+  buyPrice: number;
+  salePrice: number;
+  expiryDate?: string;
+  currencyId: number;
+  currencyValue: number;
+}
+
 export interface CreateInventoryProductData {
   productName: string;
+  /** كود الصنف الداخلي في الـ API الجديد */
+  proCode?: string;
+  productNameScientific?: string;
   barcode: string;
   minQty: number;
   maxDiscount: number;
-  isTax: string;
+  /** في الـ API الجديد حقل منطقي مع نوع ضريبة منفصل */
+  isTax: boolean;
+  taxTypeId?: number;
   groupId: number;
-  mainUnitId: number;
-  saleUnitId: number;
-  buyUnitId: number;
+  typeId: number;
+  shelfsName?: string;
+  brandId: number;
+  /** نظام الوحدات الجديد */
+  units: ProductUnitInput[];
   hasExpiry: boolean;
   warningExpiry: number;
-  shelfsName?: string;
-  productNameScientific?: string;
-  brandId: number;
-  status: boolean;
-  typeId: number;
-  createdUserId: number;
-  productImage?: string;
-  /** صنف مجمع */
+  /** إعدادات الحزم والتشغيلات */
   isBundled?: boolean;
-  /** نظام تشغيلات (Batches) */
   useBatches?: boolean;
+  accountingPolicyId?: number;
+  defaultSalesPrice?: number;
+  minSalesPrice?: number;
+  currentCost?: number;
+  priceTaxInclusive?: boolean;
+  status: boolean;
+  createdUserId: number;
+  /** صورة رئيسية + صور إضافية */
+  productImage?: string;
+  images?: ProductImageInput[];
+  /** أصناف بديلة */
+  alternatives?: ProductAlternativeInput[];
+  /** مكوّنات الصنف المجمع */
+  components?: ProductComponentInput[];
+  /** رصيد افتتاحي اختياري */
+  openingBalance?: ProductOpeningBalanceInput | null;
+  /**
+   * الحقول التالية تستخدم داخلياً في الواجهة القديمة
+   * وسيتم تحويلها إلى الوحدات الجديدة عند الإرسال
+   */
+  mainUnitId?: number;
+  saleUnitId?: number;
+  buyUnitId?: number;
 }
 
 interface ProductListResponse {
@@ -105,27 +171,86 @@ export const inventoryProductsApi = {
   },
 
   async create(data: CreateInventoryProductData): Promise<InventoryProduct> {
+    const n = (v: unknown, def = 0) => {
+      const x = Number(v);
+      return Number.isFinite(x) ? x : def;
+    };
     const payload: Record<string, unknown> = {
       productName: (data.productName?.trim() || '').toString(),
-      barcode: (data.barcode?.trim() || '').toString(),
-      minQty: data.minQty !== undefined ? Number(data.minQty) : 0,
-      maxDiscount: data.maxDiscount !== undefined ? Number(data.maxDiscount) : 0,
-      isTax: (data.isTax || 'غير خاضع للضريبة').toString(),
-      groupId: data.groupId !== undefined ? Number(data.groupId) : 0,
-      mainUnitId: data.mainUnitId !== undefined ? Number(data.mainUnitId) : 0,
-      saleUnitId: data.saleUnitId !== undefined ? Number(data.saleUnitId) : 0,
-      buyUnitId: data.buyUnitId !== undefined ? Number(data.buyUnitId) : 0,
-      hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
-      warningExpiry: data.warningExpiry !== undefined ? Number(data.warningExpiry) : 0,
-      shelfsName: (data.shelfsName?.trim() || '').toString(),
       productNameScientific: (data.productNameScientific?.trim() || '').toString(),
-      brandId: data.brandId !== undefined ? Number(data.brandId) : 0,
+      proCode: (data.proCode ?? data.barcode ?? '').toString(),
+      minQty: Math.max(0, n(data.minQty)),
+      maxDiscount: Math.min(100, Math.max(0, n(data.maxDiscount))),
+      isTax: data.isTax !== undefined ? Boolean(data.isTax) : false,
+      taxTypeId: n(data.taxTypeId),
+      groupId: n(data.groupId),
+      typeId: n(data.typeId, 1),
+      shelfsName: (data.shelfsName?.trim() || '').toString(),
+      brandId: n(data.brandId),
+      units: (data.units ?? []).map((u) => ({
+        unitId: n(u.unitId),
+        unitName: u.unitName,
+        conversionFactor: Math.max(0.0001, n(u.conversionFactor, 1)),
+        isBaseUnit: Boolean(u.isBaseUnit),
+        isPurchasingUnit: Boolean(u.isPurchasingUnit),
+        isSalesUnit: Boolean(u.isSalesUnit),
+        barcode: u.barcode,
+      })),
+      hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
+      warningExpiry: Math.max(0, n(data.warningExpiry)),
+      isBundle: data.isBundled !== undefined ? Boolean(data.isBundled) : false,
+      isBatchManaged:
+        data.useBatches !== undefined ? Boolean(data.useBatches) : false,
+      accountingPolicyId: n(data.accountingPolicyId),
+      defaultSalesPrice: Math.max(0, n(data.defaultSalesPrice)),
+      minSalesPrice: Math.max(0, n(data.minSalesPrice)),
+      currentCost: Math.max(0, n(data.currentCost)),
+      priceTaxInclusive:
+        data.priceTaxInclusive !== undefined
+          ? Boolean(data.priceTaxInclusive)
+          : true,
       status: data.status !== undefined ? Boolean(data.status) : true,
-      typeId: data.typeId !== undefined ? Number(data.typeId) : 0,
-      createdUserId: data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
+      createdUserId:
+        data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
       productImage: data.productImage || null,
-      isBundled: data.isBundled !== undefined ? Boolean(data.isBundled) : false,
-      useBatches: data.useBatches !== undefined ? Boolean(data.useBatches) : false,
+      mainUnitId: (data.units ?? []).find((u) => u.isBaseUnit)?.unitId ?? data.mainUnitId ?? 0,
+      saleUnitId: (data.units ?? []).find((u) => u.isSalesUnit)?.unitId ?? data.saleUnitId ?? (data.units ?? [])[0]?.unitId ?? 0,
+      buyUnitId: (data.units ?? []).find((u) => u.isPurchasingUnit)?.unitId ?? data.buyUnitId ?? (data.units ?? [])[0]?.unitId ?? 0,
+      images: (data.images ?? []).map((img) => ({
+        imagePath: img.imagePath,
+        isMainImage: Boolean(img.isMainImage),
+        sortOrder: Number(img.sortOrder ?? 0),
+        imageType: img.imageType,
+      })),
+      alternatives: (data.alternatives ?? []).map((alt) => ({
+        productId: Number(alt.productId),
+        alternativeProductId: Number(alt.alternativeProductId),
+        alternativeType: Number(alt.alternativeType),
+        priority: Number(alt.priority),
+        isActive: Boolean(alt.isActive),
+        notes: alt.notes,
+      })),
+      components: (data.components ?? []).map((c) => ({
+        childProductId: Number(c.childProductId),
+        quantity: Number(c.quantity),
+        unitId: Number(c.unitId),
+      })),
+      openingBalance: (() => {
+        const ob = data.openingBalance;
+        if (!ob) return null;
+        const storeId = Number(ob.storeId ?? 0);
+        const quantity = Number(ob.quantity ?? 0);
+        if (storeId === 0 && quantity === 0) return null;
+        return {
+          storeId,
+          quantity,
+          buyPrice: Number(ob.buyPrice ?? 0),
+          salePrice: Number(ob.salePrice ?? 0),
+          expiryDate: ob.expiryDate,
+          currencyId: Number(ob.currencyId ?? 0),
+          currencyValue: Number(ob.currencyValue ?? 0),
+        };
+      })(),
     };
 
     if (!(payload.productName as string) || (payload.productName as string).trim() === '') {
@@ -149,27 +274,86 @@ export const inventoryProductsApi = {
       throw new Error('معرف المنتج مطلوب للتحديث');
     }
 
+    const n = (v: unknown, def = 0) => {
+      const x = Number(v);
+      return Number.isFinite(x) ? x : def;
+    };
     const payload: Record<string, unknown> = {
       productName: (data.productName?.trim() || '').toString(),
-      barcode: (data.barcode?.trim() || '').toString(),
-      minQty: data.minQty !== undefined ? Number(data.minQty) : 0,
-      maxDiscount: data.maxDiscount !== undefined ? Number(data.maxDiscount) : 0,
-      isTax: (data.isTax || 'غير خاضع للضريبة').toString(),
-      groupId: data.groupId !== undefined ? Number(data.groupId) : 0,
-      mainUnitId: data.mainUnitId !== undefined ? Number(data.mainUnitId) : 0,
-      saleUnitId: data.saleUnitId !== undefined ? Number(data.saleUnitId) : 0,
-      buyUnitId: data.buyUnitId !== undefined ? Number(data.buyUnitId) : 0,
-      hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
-      warningExpiry: data.warningExpiry !== undefined ? Number(data.warningExpiry) : 0,
-      shelfsName: (data.shelfsName?.trim() || '').toString(),
       productNameScientific: (data.productNameScientific?.trim() || '').toString(),
-      brandId: data.brandId !== undefined ? Number(data.brandId) : 0,
+      proCode: (data.proCode ?? data.barcode ?? '').toString(),
+      minQty: Math.max(0, n(data.minQty)),
+      maxDiscount: Math.min(100, Math.max(0, n(data.maxDiscount))),
+      isTax: data.isTax !== undefined ? Boolean(data.isTax) : false,
+      taxTypeId: n(data.taxTypeId),
+      groupId: n(data.groupId),
+      typeId: n(data.typeId, 1),
+      shelfsName: (data.shelfsName?.trim() || '').toString(),
+      brandId: n(data.brandId),
+      units: (data.units ?? []).map((u) => ({
+        unitId: n(u.unitId),
+        unitName: u.unitName,
+        conversionFactor: Math.max(0.0001, n(u.conversionFactor, 1)),
+        isBaseUnit: Boolean(u.isBaseUnit),
+        isPurchasingUnit: Boolean(u.isPurchasingUnit),
+        isSalesUnit: Boolean(u.isSalesUnit),
+        barcode: u.barcode,
+      })),
+      hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
+      warningExpiry: Math.max(0, n(data.warningExpiry)),
+      isBundle: data.isBundled !== undefined ? Boolean(data.isBundled) : false,
+      isBatchManaged:
+        data.useBatches !== undefined ? Boolean(data.useBatches) : false,
+      accountingPolicyId: n(data.accountingPolicyId),
+      defaultSalesPrice: Math.max(0, n(data.defaultSalesPrice)),
+      minSalesPrice: Math.max(0, n(data.minSalesPrice)),
+      currentCost: Math.max(0, n(data.currentCost)),
+      priceTaxInclusive:
+        data.priceTaxInclusive !== undefined
+          ? Boolean(data.priceTaxInclusive)
+          : true,
       status: data.status !== undefined ? Boolean(data.status) : true,
-      typeId: data.typeId !== undefined ? Number(data.typeId) : 0,
-      createdUserId: data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
+      createdUserId:
+        data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
       productImage: data.productImage || null,
-      isBundled: data.isBundled !== undefined ? Boolean(data.isBundled) : false,
-      useBatches: data.useBatches !== undefined ? Boolean(data.useBatches) : false,
+      mainUnitId: (data.units ?? []).find((u) => u.isBaseUnit)?.unitId ?? data.mainUnitId ?? 0,
+      saleUnitId: (data.units ?? []).find((u) => u.isSalesUnit)?.unitId ?? data.saleUnitId ?? (data.units ?? [])[0]?.unitId ?? 0,
+      buyUnitId: (data.units ?? []).find((u) => u.isPurchasingUnit)?.unitId ?? data.buyUnitId ?? (data.units ?? [])[0]?.unitId ?? 0,
+      images: (data.images ?? []).map((img) => ({
+        imagePath: img.imagePath,
+        isMainImage: Boolean(img.isMainImage),
+        sortOrder: Number(img.sortOrder ?? 0),
+        imageType: img.imageType,
+      })),
+      alternatives: (data.alternatives ?? []).map((alt) => ({
+        productId: Number(alt.productId),
+        alternativeProductId: Number(alt.alternativeProductId),
+        alternativeType: Number(alt.alternativeType),
+        priority: Number(alt.priority),
+        isActive: Boolean(alt.isActive),
+        notes: alt.notes,
+      })),
+      components: (data.components ?? []).map((c) => ({
+        childProductId: Number(c.childProductId),
+        quantity: Number(c.quantity),
+        unitId: Number(c.unitId),
+      })),
+      openingBalance: (() => {
+        const ob = data.openingBalance;
+        if (!ob) return null;
+        const storeId = Number(ob.storeId ?? 0);
+        const quantity = Number(ob.quantity ?? 0);
+        if (storeId === 0 && quantity === 0) return null;
+        return {
+          storeId,
+          quantity,
+          buyPrice: Number(ob.buyPrice ?? 0),
+          salePrice: Number(ob.salePrice ?? 0),
+          expiryDate: ob.expiryDate,
+          currencyId: Number(ob.currencyId ?? 0),
+          currencyValue: Number(ob.currencyValue ?? 0),
+        };
+      })(),
     };
 
     if (!(payload.productName as string) || (payload.productName as string).trim() === '') {

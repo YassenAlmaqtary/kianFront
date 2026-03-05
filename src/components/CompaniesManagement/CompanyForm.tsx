@@ -103,10 +103,12 @@ export function CompanyForm({ isOpen, editingCompany, language, saving, error, o
           </FormField>
           <FormField label={isRTL ? 'الموقع الإلكتروني' : 'Website Address'} isRTL={isRTL}>
             <input
-              type="url"
+              type="text"
+              inputMode="url"
+              autoComplete="url"
               value={formData.websiteAddress ?? ''}
-              onChange={(e) => setFormData({ ...formData, websiteAddress: e.target.value })}
-              placeholder={isRTL ? 'مثال: www.kayan.com' : 'Example: www.kayan.com'}
+              onChange={(e) => setFormData({ ...formData, websiteAddress: e.target.value.trim() })}
+              placeholder={isRTL ? 'مثال: www.kayan.com أو https://example.com' : 'Example: www.kayan.com or https://example.com'}
               className={form.input}
             />
           </FormField>

@@ -56,11 +56,13 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
   const [list, setList] = useState<StockReceivingDto[]>([]);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [receiving, setReceiving] = useState<StockReceivingDto | null>(null);
+  const [nextVoucherNumber, setNextVoucherNumber] = useState<string>('');
 
   const [branches, setBranches] = useState<Array<{ id: number; name: string }>>([]);
   const [stores, setStores] = useState<Array<{ id: number; name: string }>>([]);
   const [suppliers, setSuppliers] = useState<Array<{ id: number; name: string }>>([]);
   const [currencies, setCurrencies] = useState<Array<{ id: number; name: string }>>([]);
+  const [receivingTypes, setReceivingTypes] = useState<Array<{ id: number; name: string }>>([]);
   const [products, setProducts] = useState<Array<{ id: number; name: string; barcode?: string }>>([]);
   const [itemUnits, setItemUnits] = useState<Array<{ id: number; name: string }>>([]);
 
@@ -70,6 +72,7 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
   const [supplierId, setSupplierId] = useState<number | ''>('');
   const [currencyId, setCurrencyId] = useState<number | ''>('');
   const [exchangeRate, setExchangeRate] = useState<string>('1');
+  const [receivingTypeId, setReceivingTypeId] = useState<number | '' | null>('');
   const [reference, setReference] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
 
@@ -85,7 +88,7 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
   const [locationName, setLocationName] = useState<string>('');
   const [lineNotes, setLineNotes] = useState<string>('');
 
-  const documentNumber = receiving?.receivingNumber ?? (isRTL ? 'جديد' : 'New');
+  const documentNumber = (receiving?.receivingNumber ?? nextVoucherNumber) || (isRTL ? 'جديد' : 'New');
   const isPosted = receiving != null && (receiving.status === 2 || (receiving.datePosted != null && receiving.datePosted !== ''));
   const canEdit = !isPosted;
 
@@ -121,16 +124,18 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
 
   const loadLookups = useCallback(async () => {
     try {
-      const [branchRes, supRes, currRes, prodRes] = await Promise.all([
+      const [branchRes, supRes, currRes, prodRes, typesRes] = await Promise.all([
         branchesApi.getAll().catch(() => []),
         lookupsApi.getSuppliers().catch(() => []),
         currenciesApi.getAll().catch(() => []),
         lookupsApi.getProducts().catch(() => []),
+        stockReceivingApi.getReceivingTypes().catch(() => []),
       ]);
       setBranches(branchRes.map((b) => ({ id: b.branchId ?? b.id, name: b.branchName ?? '' })));
       setSuppliers(supRes.map((s) => ({ id: s.id, name: s.name })));
       setCurrencies(currRes.map((c) => ({ id: c.id, name: c.currencyName ?? c.currencyShorcut ?? '' })));
       setProducts(prodRes.map((p) => ({ id: p.id, name: p.name, barcode: p.barcode })));
+      setReceivingTypes(typesRes.map((t) => ({ id: t.receivingTypeId, name: t.receivingTypeName })));
       if (branchRes.length > 0 && !branchId) setBranchId(branchRes[0].branchId ?? branchRes[0].id);
       if (currRes.length > 0 && !currencyId) setCurrencyId(currRes[0].id);
     } catch (e) {
@@ -146,6 +151,19 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
     } catch (e) {
       console.error(e);
       setList([]);
+    }
+  }, []);
+
+  const loadNextVoucherNumber = useCallback(async (branchIdValue: number | '') => {
+    if (!branchIdValue || Number(branchIdValue) <= 0) {
+      setNextVoucherNumber('');
+      return;
+    }
+    try {
+      const num = await stockReceivingApi.getNextNumber(Number(branchIdValue));
+      setNextVoucherNumber(num ?? '');
+    } catch {
+      setNextVoucherNumber('');
     }
   }, []);
 
@@ -209,10 +227,15 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
   }, [currencyId, loadExchangeRateByCurrency]);
 
   useEffect(() => {
+    if (selectedId == null) loadNextVoucherNumber(branchId);
+  }, [branchId, selectedId, loadNextVoucherNumber]);
+
+  useEffect(() => {
     if (selectedId == null) {
       setReceiving(null);
       setDate(todayIso());
       setExchangeRate('1');
+      setReceivingTypeId('');
       setReference('');
       setNotes('');
       setLines([]);
@@ -229,6 +252,7 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
         setSupplierId(r.supplierId);
         setCurrencyId(r.currencyId);
         setExchangeRate(String(r.exchangeRate ?? 1));
+        setReceivingTypeId(r.receivingTypeId ?? '');
         setReference(r.reference ?? '');
         setNotes(r.notes ?? '');
         const mapped: SupplyLineForm[] = (r.details ?? []).map((d: StockReceivingDetailDto, i: number) => ({
@@ -303,12 +327,14 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
     setReceiving(null);
     setDate(todayIso());
     setExchangeRate('1');
+    setReceivingTypeId('');
     setReference('');
     setNotes('');
     setLines([]);
     setNextLineId(1);
     setError(null);
-  }, []);
+    if (branchId) loadNextVoucherNumber(branchId);
+  }, [branchId, loadNextVoucherNumber]);
 
   const handleSave = async () => {
     if (lines.length === 0) {
@@ -334,13 +360,24 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
     setSaving(true);
     setError(null);
     try {
+      let receivingNumberToSend = nextVoucherNumber;
+      if (!receivingNumberToSend && branchId) {
+        receivingNumberToSend = await stockReceivingApi.getNextNumber(Number(branchId));
+      }
+      if (!receiving?.receivingId && !receivingNumberToSend) {
+        setError(isRTL ? 'رقم السند غير متوفر. تأكد من اختيار الفرع ثم أعد المحاولة.' : 'Document number not available. Select branch and try again.');
+        setSaving(false);
+        return;
+      }
       const payload = {
+        receivingNumber: receiving?.receivingId ? receiving.receivingNumber : receivingNumberToSend,
         receivingDate: date,
         branchId: Number(branchId) || 0,
         storeId: Number(storeId) || 0,
         supplierId: Number(supplierId) || 0,
         currencyId: Number(currencyId) || 0,
         exchangeRate: Number(exchangeRate) || 1,
+        receivingTypeId: receivingTypeId !== '' && receivingTypeId != null ? Number(receivingTypeId) : null,
         reference,
         notes,
         userId,
@@ -357,13 +394,16 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
       if (receiving?.receivingId) {
         await stockReceivingApi.update(receiving.receivingId, payload);
         if (selectedId === receiving.receivingId) await loadList();
+        toast.success(isRTL ? 'تم الحفظ' : 'Saved', isRTL ? 'تم تحديث سند التوريد بنجاح' : 'Receiving document updated successfully');
       } else {
         await stockReceivingApi.create(payload);
         await loadList();
         handleNew();
+        toast.success(isRTL ? 'تم الحفظ' : 'Saved', isRTL ? 'تم حفظ سند التوريد بنجاح' : 'Receiving document saved successfully');
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : (isRTL ? 'فشل الحفظ' : 'Save failed'));
+      toast.error(isRTL ? 'فشل الحفظ' : 'Save failed', e instanceof Error ? e.message : '');
     } finally {
       setSaving(false);
     }
@@ -521,6 +561,20 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
                 <div>
                   <label className={form.label(isRTL)}>{isRTL ? 'سعر الصرف' : 'Exchange rate'}</label>
                   <input type="text" readOnly value={exchangeRate} className={`${form.input} bg-gray-50 dark:bg-slate-700`} />
+                </div>
+                <div>
+                  <label className={form.label(isRTL)}>{isRTL ? 'نوع التوريد المخزني' : 'Receiving type'}</label>
+                  <select
+                    value={receivingTypeId === null || receivingTypeId === '' ? '' : receivingTypeId}
+                    onChange={(e) => setReceivingTypeId(e.target.value ? Number(e.target.value) : '')}
+                    disabled={!canEdit}
+                    className={form.select}
+                  >
+                    <option value="">{isRTL ? '- اختر نوع التوريد -' : '- Select receiving type -'}</option>
+                    {receivingTypes.map((t) => (
+                      <option key={t.id} value={t.id}>{t.name}</option>
+                    ))}
+                  </select>
                 </div>
                 <div>
                   <label className={form.label(isRTL)}>{isRTL ? 'الإجمالي' : 'Total'}</label>

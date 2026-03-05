@@ -44,6 +44,8 @@ export interface StockReceivingDto {
   currencyName: string | null;
   exchangeRate: number;
   reference: string;
+  receivingTypeId: number | null;
+  receivingTypeName: string | null;
   status: number;
   userId: number;
   responsibleName: string;
@@ -53,6 +55,12 @@ export interface StockReceivingDto {
   notes: string;
   totalAmount: number;
   details: StockReceivingDetailDto[];
+}
+
+/** نوع توريد مخزني - GET /StockReceivingTypes */
+export interface StockReceivingTypeDto {
+  receivingTypeId: number;
+  receivingTypeName: string;
 }
 
 /** استجابة قائمة (قد تكون { data: T[] } أو مصفوفة مباشرة) */
@@ -73,6 +81,7 @@ export interface StockReceivingCreateDto {
   currencyId: number;
   exchangeRate: number;
   reference?: string;
+  receivingTypeId?: number | null;
   notes?: string;
   totalAmount?: number;
   userId?: number;
@@ -111,7 +120,26 @@ export interface ExchangeRateDto {
   exchangeRate: number;
 }
 
+/** استجابة رقم السند التالي - GET /StockReceiving/next-number?branchId= */
+export interface NextVoucherNumberDto {
+  voucherNumber: string;
+}
+
 export const stockReceivingApi = {
+  /** جلب رقم السند التالي - GET /StockReceiving/next-number?branchId= */
+  async getNextNumber(branchId: number): Promise<string> {
+    if (!branchId || branchId <= 0) return '';
+    try {
+      const res = await apiRequest<{ success?: boolean; data?: NextVoucherNumberDto }>(
+        `/StockReceiving/next-number?branchId=${branchId}`
+      );
+      const data = (res as { data?: NextVoucherNumberDto }).data;
+      return data?.voucherNumber ?? '';
+    } catch {
+      return '';
+    }
+  },
+
   /** جلب سعر الصرف حسب العملة - GET /StockReceiving/exchange-rate/{currencyId} */
   async getExchangeRate(currencyId: number): Promise<ExchangeRateDto | null> {
     if (!currencyId || currencyId <= 0) return null;
@@ -121,6 +149,17 @@ export const stockReceivingApi = {
       return data ?? null;
     } catch {
       return null;
+    }
+  },
+
+  /** جلب أنواع التوريد المخزني - GET /StockReceivingTypes */
+  async getReceivingTypes(): Promise<StockReceivingTypeDto[]> {
+    try {
+      const res = await apiRequest<StockReceivingTypeDto[] | { data?: StockReceivingTypeDto[] }>('/StockReceivingTypes');
+      if (Array.isArray(res)) return res;
+      return (res as { data?: StockReceivingTypeDto[] }).data ?? [];
+    } catch {
+      return [];
     }
   },
 
@@ -163,9 +202,37 @@ export const stockReceivingApi = {
     const computedTotal =
       payload.totalAmount ??
       payload.details.reduce((sum, d) => sum + d.quantity * d.price, 0);
-    const body = {
+    const body: {
+      receivingId: number;
+      receivingNumber: string;
+      receivingDate: string;
+      branchId: number;
+      storeId: number;
+      supplierId: number;
+      currencyId: number;
+      exchangeRate: number;
+      reference: string;
+      receivingTypeId?: number | null;
+      notes: string;
+      totalAmount: number;
+      userId: number;
+      details: {
+        itemId: number;
+        unitId: number;
+        quantity: number;
+        price: number;
+        batchNumber: string | null;
+        expiryDate: string | null;
+        locationName: string;
+        notes: string;
+      }[];
+    } = {
       receivingId: payload.receivingId ?? 0,
-      receivingNumber: payload.receivingNumber ?? '0',
+      // رقم سند مؤقت وفريد لتجاوز مشكلة UNIQUE KEY، يمكن للنظام استبداله لاحقاً
+      receivingNumber:
+        (payload.receivingNumber && payload.receivingNumber.trim() !== '')
+          ? payload.receivingNumber
+          : `${Date.now()}`,
       receivingDate: payload.receivingDate,
       branchId: payload.branchId,
       storeId: payload.storeId,
@@ -173,6 +240,7 @@ export const stockReceivingApi = {
       currencyId: payload.currencyId,
       exchangeRate: payload.exchangeRate,
       reference: payload.reference ?? '',
+      receivingTypeId: payload.receivingTypeId ?? null,
       notes: payload.notes ?? '',
       totalAmount: computedTotal,
       userId: payload.userId ?? 0,
@@ -210,6 +278,7 @@ export const stockReceivingApi = {
       currencyId: payload.currencyId,
       exchangeRate: payload.exchangeRate,
       reference: payload.reference ?? '',
+      receivingTypeId: payload.receivingTypeId ?? null,
       notes: payload.notes ?? '',
       totalAmount: computedTotal,
       userId: payload.userId ?? 0,

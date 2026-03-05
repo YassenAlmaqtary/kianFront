@@ -1,9 +1,9 @@
 import React, { useEffect, useState, useRef } from 'react';
 import {
   Loader2,
-  Image as ImageIcon,
   Upload,
   Trash,
+  Star,
 } from 'lucide-react';
 import type {
   InventoryProduct,
@@ -34,25 +34,38 @@ const defaultFormData = (
   createdUserId: number
 ): CreateInventoryProductData => ({
   productName: '',
+  productNameScientific: '',
+  proCode: '',
   barcode: '',
   minQty: 0,
   maxDiscount: 0,
-  isTax: 'غير خاضع للضريبة',
+  isTax: false,
+  taxTypeId: 0,
   groupId: 0,
+  typeId: 1,
+  shelfsName: '',
+  brandId: 0,
+  // سنبني مصفوفة الوحدات من الاختيارات الأساسية
+  units: [],
+  hasExpiry: false,
+  warningExpiry: 0,
+  isBundled: false,
+  useBatches: false,
+  accountingPolicyId: 0,
+  defaultSalesPrice: 0,
+  minSalesPrice: 0,
+  currentCost: 0,
+  priceTaxInclusive: true,
+  status: true,
+  createdUserId,
+  productImage: undefined,
+  images: [],
+  alternatives: [],
+  components: [],
+  openingBalance: null,
   mainUnitId: 0,
   saleUnitId: 0,
   buyUnitId: 0,
-  hasExpiry: false,
-  warningExpiry: 0,
-  shelfsName: '',
-  productNameScientific: '',
-  brandId: 0,
-  status: true,
-  typeId: 1,
-  createdUserId,
-  productImage: undefined,
-  isBundled: false,
-  useBatches: false,
 });
 
 type FormTab = 'basic' | 'classification' | 'units' | 'image' | 'extra';
@@ -73,7 +86,6 @@ export function ProductForm({
 }: ProductFormProps) {
   const isRTL = language === 'ar';
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [productImage, setProductImage] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<FormTab>('basic');
   const [formData, setFormData] = useState<CreateInventoryProductData>(
     defaultFormData(createdUserId)
@@ -84,31 +96,64 @@ export function ProductForm({
   useEffect(() => {
     if (!isOpen) return;
     if (editingProduct) {
-      setProductImage(editingProduct.productImage ?? null);
+      const prod = editingProduct as InventoryProduct & { images?: { imagePath: string; isMainImage: boolean; sortOrder: number; imageType: string }[] };
+      const existingImages =
+        (prod.images?.length ?? 0) > 0
+          ? prod.images!.map((img, i) => ({
+              imagePath: img.imagePath,
+              isMainImage: img.isMainImage ?? i === 0,
+              sortOrder: img.sortOrder ?? i,
+              imageType: img.imageType ?? 'gallery',
+            }))
+          : editingProduct.productImage
+            ? [
+                {
+                  imagePath: editingProduct.productImage,
+                  isMainImage: true,
+                  sortOrder: 0,
+                  imageType: 'main',
+                },
+              ]
+            : [];
       setFormData({
         productName: editingProduct.productName,
+        productNameScientific: editingProduct.productNameScientific ?? '',
+        proCode: editingProduct.barcode ?? '',
         barcode: editingProduct.barcode,
         minQty: editingProduct.minQty ?? 0,
         maxDiscount: editingProduct.maxDiscount ?? 0,
-        isTax: editingProduct.isTax ?? 'غير خاضع للضريبة',
+        isTax: !!editingProduct.isTax,
+        taxTypeId: 0,
         groupId: editingProduct.groupId,
+        typeId: editingProduct.typeId ?? 1,
+        shelfsName: editingProduct.shelfsName ?? '',
+        brandId: editingProduct.brandId,
+        units: [],
+        hasExpiry: editingProduct.hasExpiry ?? false,
+        warningExpiry: editingProduct.warningExpiry ?? 0,
+        isBundled: editingProduct.isBundled ?? false,
+        useBatches: editingProduct.useBatches ?? false,
+        accountingPolicyId: 0,
+        defaultSalesPrice: 0,
+        minSalesPrice: 0,
+        currentCost: 0,
+        priceTaxInclusive: true,
+        status: editingProduct.status,
+        createdUserId: editingProduct.createdUserId ?? createdUserId,
+        productImage:
+          existingImages.find((i) => i.isMainImage)?.imagePath ??
+          existingImages[0]?.imagePath ??
+          editingProduct.productImage ??
+          undefined,
+        images: existingImages,
+        alternatives: [],
+        components: [],
+        openingBalance: null,
         mainUnitId: editingProduct.mainUnitId,
         saleUnitId: editingProduct.saleUnitId,
         buyUnitId: editingProduct.buyUnitId,
-        hasExpiry: editingProduct.hasExpiry ?? false,
-        warningExpiry: editingProduct.warningExpiry ?? 0,
-        shelfsName: editingProduct.shelfsName ?? '',
-        productNameScientific: editingProduct.productNameScientific ?? '',
-        brandId: editingProduct.brandId,
-        status: editingProduct.status,
-        typeId: editingProduct.typeId ?? 1,
-        createdUserId: editingProduct.createdUserId ?? createdUserId,
-        productImage: editingProduct.productImage ?? undefined,
-        isBundled: editingProduct.isBundled ?? false,
-        useBatches: editingProduct.useBatches ?? false,
       });
     } else {
-      setProductImage(null);
       setFormData(defaultFormData(createdUserId));
     }
     setActiveTab('basic');
@@ -116,27 +161,137 @@ export function ProductForm({
   }, [editingProduct, isOpen, createdUserId]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        const base64 = reader.result as string;
-        setProductImage(base64);
-        setFormData((prev) => ({ ...prev, productImage: base64 }));
-      };
-      reader.readAsDataURL(file);
-    }
+    const files = Array.from(e.target.files ?? []);
+    if (!files.length) return;
+    const currentImages = formData.images ?? [];
+    const hasMain = currentImages.some((i) => i.isMainImage);
+
+    Promise.all(
+      files.map(
+        (file) =>
+          new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onloadend = () => resolve(reader.result as string);
+            reader.readAsDataURL(file);
+          })
+      )
+    ).then((base64List) => {
+      const newImages = base64List.map((imagePath, i) => ({
+        imagePath,
+        isMainImage: !hasMain && currentImages.length === 0 && i === 0,
+        sortOrder: currentImages.length + i,
+        imageType:
+          !hasMain && currentImages.length === 0 && i === 0 ? 'main' : 'gallery',
+      }));
+      const images = [...currentImages, ...newImages];
+      const mainImg = images.find((i) => i.isMainImage) ?? images[0];
+      setFormData((prev) => ({
+        ...prev,
+        productImage: mainImg?.imagePath,
+        images,
+      }));
+    });
+    if (fileInputRef.current) fileInputRef.current.value = '';
   };
 
-  const handleImageRemove = () => {
-    setProductImage(null);
-    setFormData((prev) => ({ ...prev, productImage: undefined }));
-    if (fileInputRef.current) fileInputRef.current.value = '';
+  const handleImageRemove = (index: number) => {
+    setFormData((prev) => {
+      const images = (prev.images ?? []).filter((_, i) => i !== index);
+      const wasMain = (prev.images ?? [])[index]?.isMainImage;
+      if (wasMain && images.length > 0) {
+        images[0].isMainImage = true;
+        images[0].imageType = 'main';
+      }
+      images.forEach((img, i) => {
+        img.sortOrder = i;
+      });
+      const mainImg = images.find((i) => i.isMainImage) ?? images[0];
+      return {
+        ...prev,
+        productImage: mainImg?.imagePath,
+        images,
+      };
+    });
+  };
+
+  const handleSetMainImage = (index: number) => {
+    setFormData((prev) => {
+      const images = (prev.images ?? []).map((img, i) => ({
+        ...img,
+        isMainImage: i === index,
+        imageType: i === index ? 'main' : 'gallery',
+      }));
+      return {
+        ...prev,
+        productImage: images[index]?.imagePath,
+        images,
+      };
+    });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSubmit(formData);
+    const mainId = formData.mainUnitId ?? 0;
+    const buyId = formData.buyUnitId ?? 0;
+    const saleId = formData.saleUnitId ?? 0;
+
+    // بناء مصفوفة الوحدات مع ضمان وجود وحدة شراء ووحدة بيع (الـ API يتطلبها)
+    const unitEntries: { unitId: number; conversionFactor: number; isBaseUnit: boolean; isPurchasingUnit: boolean; isSalesUnit: boolean; unitName: string; barcode?: string }[] = [];
+    const seen = new Set<number>();
+
+    if (mainId) {
+      const mainUnit = units.find((u) => u.unitId === mainId);
+      const isBuy = buyId === mainId || !buyId;
+      const isSale = saleId === mainId || !saleId;
+      unitEntries.push({
+        unitId: mainId,
+        conversionFactor: 1,
+        isBaseUnit: true,
+        isPurchasingUnit: isBuy,
+        isSalesUnit: isSale,
+        unitName: mainUnit?.unitName ?? '',
+        barcode: formData.barcode || undefined,
+      });
+      seen.add(mainId);
+    }
+    if (buyId && !seen.has(buyId)) {
+      const buyUnit = units.find((u) => u.unitId === buyId);
+      unitEntries.push({
+        unitId: buyId,
+        conversionFactor: 1,
+        isBaseUnit: false,
+        isPurchasingUnit: true,
+        isSalesUnit: saleId === buyId,
+        unitName: buyUnit?.unitName ?? '',
+        barcode: undefined,
+      });
+      seen.add(buyId);
+    }
+    if (saleId && !seen.has(saleId)) {
+      const saleUnit = units.find((u) => u.unitId === saleId);
+      unitEntries.push({
+        unitId: saleId,
+        conversionFactor: 1,
+        isBaseUnit: false,
+        isPurchasingUnit: false,
+        isSalesUnit: true,
+        unitName: saleUnit?.unitName ?? '',
+        barcode: undefined,
+      });
+    }
+
+    const unitsArray = unitEntries;
+
+    const images = formData.images ?? [];
+    const mainImg = images.find((i) => i.isMainImage) ?? images[0];
+    const submitData: CreateInventoryProductData = {
+      ...formData,
+      units: unitsArray,
+      productImage: mainImg?.imagePath ?? formData.productImage,
+      images,
+    };
+
+    onSubmit(submitData);
   };
 
   if (!isOpen) return null;
@@ -366,15 +521,24 @@ export function ProductForm({
               </select>
             </div>
             <div>
-              <label className={labelClass}>{isRTL ? 'الضريبة' : 'Tax'}</label>
-              <select
-                value={formData.isTax}
-                onChange={(e) => setFormData((prev) => ({ ...prev, isTax: e.target.value }))}
-                className={selectClass}
-              >
-                <option value="غير خاضع للضريبة">{isRTL ? 'غير خاضع للضريبة' : 'Not Taxable'}</option>
-                <option value="خاضع للضريبة">{isRTL ? 'خاضع للضريبة' : 'Taxable'}</option>
-              </select>
+              <label className={labelClass}>{isRTL ? 'خاضع للضريبة' : 'Is Taxable'}</label>
+              <div className={`flex items-center gap-3 ${isRTL ? 'flex-row-reverse justify-end' : ''}`}>
+                <input
+                  type="checkbox"
+                  id="isTax"
+                  checked={formData.isTax}
+                  onChange={(e) =>
+                    setFormData((prev) => ({ ...prev, isTax: e.target.checked }))
+                  }
+                  className="w-5 h-5 text-rose-600 border-gray-300 rounded focus:ring-rose-500"
+                />
+                <label
+                  htmlFor="isTax"
+                  className="text-sm font-medium text-gray-700 dark:text-slate-200"
+                >
+                  {isRTL ? 'الصنف خاضع للضريبة' : 'Item is taxable'}
+                </label>
+              </div>
             </div>
           </div>
           <div className="space-y-4 border-t border-gray-200 dark:border-slate-700 pt-4">
@@ -508,8 +672,10 @@ export function ProductForm({
               </div>
               <div>
                 <label className={labelClass}>
-                  {isRTL ? 'وحدة البيع' : 'Sale Unit'}{' '}
-                  <span className="text-red-500">*</span>
+                  {isRTL ? 'وحدة البيع' : 'Sale Unit'}
+                  <span className="text-gray-400 text-xs mr-1">
+                    ({isRTL ? 'إن لم تختر تُستخدم الوحدة الكبرى' : 'optional, defaults to main'})
+                  </span>
                 </label>
                 {loadingLookups ? (
                   <div className="flex items-center gap-2 px-4 py-2 border border-gray-300 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800">
@@ -520,7 +686,6 @@ export function ProductForm({
                   </div>
                 ) : (
                   <select
-                    required
                     value={formData.saleUnitId}
                     onChange={(e) =>
                       setFormData((prev) => ({
@@ -560,19 +725,22 @@ export function ProductForm({
               </div>
               <div>
                 <label className={labelClass}>
-                  {isRTL ? 'الخصم المسموح' : 'Allowed Discount (%)'}
+                  {isRTL ? 'الخصم المسموح (%)' : 'Allowed Discount (%)'}
                 </label>
                 <input
                   type="number"
                   min={0}
                   max={100}
+                  step={1}
                   value={formData.maxDiscount}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      maxDiscount: Number(e.target.value) || 0,
-                    }))
-                  }
+                  onChange={(e) => {
+                    const v = Number(e.target.value);
+                    const safe = Number.isFinite(v)
+                      ? Math.min(100, Math.max(0, v))
+                      : 0;
+                    setFormData((prev) => ({ ...prev, maxDiscount: safe }));
+                  }}
+                  placeholder="0"
                   className={inputClass}
                 />
               </div>
@@ -580,67 +748,383 @@ export function ProductForm({
           </div>
           )}
 
-          {/* Tab: صورة المنتج */}
+          {/* Tab: صور المنتج */}
           {activeTab === 'image' && (
           <div className="space-y-6">
           <h4 className={sectionTitleClass}>
-              {isRTL ? 'صورة المنتج الرئيسية' : 'Main Product Image'}
+              {isRTL ? 'صور المنتج' : 'Product Images'}
             </h4>
-            <div className={`flex flex-col items-center gap-4 ${isRTL ? 'text-right' : ''}`}>
-              {productImage ? (
-                <div className="relative">
+            <p className="text-sm text-gray-500 dark:text-slate-400">
+              {isRTL
+                ? 'يمكنك رفع أكثر من صورة وتعيين إحداها كصورة رئيسية'
+                : 'You can upload multiple images and set one as main'}
+            </p>
+            <div className={`grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 ${isRTL ? 'place-items-start' : ''}`}>
+              {(formData.images ?? []).map((img, index) => (
+                <div
+                  key={index}
+                  className="relative group rounded-lg overflow-hidden border-2 border-gray-300 dark:border-slate-700"
+                >
                   <img
-                    src={productImage}
-                    alt="Product"
-                    className="w-48 h-48 object-cover rounded-lg border-2 border-gray-300 dark:border-slate-700"
+                    src={img.imagePath}
+                    alt={`${index + 1}`}
+                    className="w-full aspect-square object-cover"
                   />
-                  <button
-                    type="button"
-                    onClick={handleImageRemove}
-                    className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full hover:bg-red-600 transition-colors"
+                  {img.isMainImage && (
+                    <span
+                      className={`absolute top-1 left-1 px-2 py-0.5 text-xs font-medium bg-amber-500 text-white rounded ${
+                        isRTL ? 'right-1 left-auto' : ''
+                      }`}
+                    >
+                      {isRTL ? 'رئيسية' : 'Main'}
+                    </span>
+                  )}
+                  <div
+                    className={`absolute bottom-1 right-1 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity ${
+                      isRTL ? 'right-auto left-1 flex-row-reverse' : ''
+                    }`}
                   >
-                    <Trash className="w-4 h-4" />
-                  </button>
-                </div>
-              ) : (
-                <div className="w-48 h-48 border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg flex items-center justify-center bg-gray-50 dark:bg-slate-800">
-                  <div className="text-center">
-                    <ImageIcon className="w-12 h-12 text-gray-400 mx-auto mb-2" />
-                    <p className="text-sm text-gray-500">
-                      {isRTL ? 'لا توجد صورة' : 'No image'}
-                    </p>
+                    {!img.isMainImage && (
+                      <button
+                        type="button"
+                        onClick={() => handleSetMainImage(index)}
+                        className="p-1.5 bg-amber-500 text-white rounded-lg hover:bg-amber-600"
+                        title={isRTL ? 'تعيين كرئيسية' : 'Set as main'}
+                      >
+                        <Star className="w-4 h-4" />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => handleImageRemove(index)}
+                      className="p-1.5 bg-red-500 text-white rounded-lg hover:bg-red-600"
+                      title={isRTL ? 'حذف' : 'Remove'}
+                    >
+                      <Trash className="w-4 h-4" />
+                    </button>
                   </div>
                 </div>
-              )}
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                className="hidden"
-                id="productImage"
-              />
+              ))}
               <label
                 htmlFor="productImage"
-                className="flex items-center gap-2 px-6 py-3 bg-rose-500 text-white rounded-lg hover:bg-rose-600 transition-colors cursor-pointer"
+                className="flex flex-col items-center justify-center gap-2 w-full aspect-square border-2 border-dashed border-gray-300 dark:border-slate-700 rounded-lg bg-gray-50 dark:bg-slate-800 hover:bg-gray-100 dark:hover:bg-slate-700 cursor-pointer transition-colors"
               >
-                <Upload className="w-5 h-5" />
-                <span>{isRTL ? 'اختر صورة' : 'Choose Image'}</span>
+                <Upload className="w-10 h-10 text-gray-400" />
+                <span className="text-sm text-gray-500">
+                  {isRTL ? 'إضافة صورة' : 'Add image'}
+                </span>
               </label>
             </div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              multiple
+              onChange={handleImageUpload}
+              className="hidden"
+              id="productImage"
+            />
+            {(formData.images ?? []).length === 0 && (
+              <p className="text-sm text-gray-400 dark:text-slate-500">
+                {isRTL ? 'لم يتم رفع أي صور بعد' : 'No images uploaded yet'}
+              </p>
+            )}
           </div>
           )}
 
-          {/* Tab: المزيد - placeholders للأرصدة الافتتاحية، الأصناف البديلة، البيانات المالية، الربط المحاسبي */}
+          {/* Tab: المزيد - إعدادات مالية ورصيد افتتاحي لتوافق API المنتجات الجديد */}
           {activeTab === 'extra' && (
           <div className="space-y-6">
-            <div className="rounded-xl border border-dashed border-gray-300 dark:border-slate-600 p-8 text-center">
-              <p className="text-gray-500 dark:text-slate-400 mb-2">
-                {isRTL ? 'الوحدات التفصيلية، الأرصدة الافتتاحية، الأصناف البديلة، البيانات المالية، الربط المحاسبي' : 'Detailed units, opening balances, alternative items, financial data, accounting link'}
-              </p>
-              <p className="text-sm text-gray-400 dark:text-slate-500">
-                {isRTL ? 'ستُضاف في تحديثات لاحقة.' : 'Coming in a future update.'}
-              </p>
+            <h4 className={sectionTitleClass}>
+              {isRTL ? 'البيانات المالية والربط المحاسبي' : 'Financial & Accounting'}
+            </h4>
+            <div
+              className={`grid grid-cols-1 md:grid-cols-3 gap-4 ${
+                isRTL ? 'md:grid-flow-dense' : ''
+              }`}
+              style={isRTL ? { direction: 'rtl' } : undefined}
+            >
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'سياسة التكلفة' : 'Accounting Policy'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.accountingPolicyId ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      accountingPolicyId: Number(e.target.value) || 0,
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'سعر البيع الافتراضي' : 'Default Sales Price'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.defaultSalesPrice ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      defaultSalesPrice: Number(e.target.value) || 0,
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'أقل سعر بيع' : 'Minimum Sales Price'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.minSalesPrice ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      minSalesPrice: Number(e.target.value) || 0,
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'التكلفة الحالية' : 'Current Cost'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.currentCost ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      currentCost: Number(e.target.value) || 0,
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div className="flex items-center gap-3">
+                <input
+                  type="checkbox"
+                  id="priceTaxInclusive"
+                  checked={formData.priceTaxInclusive ?? true}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      priceTaxInclusive: e.target.checked,
+                    }))
+                  }
+                  className="w-5 h-5 text-rose-600 border-gray-300 rounded focus:ring-rose-500"
+                />
+                <label
+                  htmlFor="priceTaxInclusive"
+                  className="text-sm font-medium text-gray-700 dark:text-slate-200"
+                >
+                  {isRTL ? 'الأسعار شاملة للضريبة' : 'Prices include tax'}
+                </label>
+              </div>
+            </div>
+
+            <h4 className={sectionTitleClass}>
+              {isRTL ? 'الرصيد الافتتاحي' : 'Opening Balance'}
+            </h4>
+            <div
+              className={`grid grid-cols-1 md:grid-cols-3 gap-4 ${
+                isRTL ? 'md:grid-flow-dense' : ''
+              }`}
+              style={isRTL ? { direction: 'rtl' } : undefined}
+            >
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'المخزن' : 'Store Id'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.openingBalance?.storeId ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      openingBalance: {
+                        storeId: Number(e.target.value) || 0,
+                        quantity: prev.openingBalance?.quantity ?? 0,
+                        buyPrice: prev.openingBalance?.buyPrice ?? 0,
+                        salePrice: prev.openingBalance?.salePrice ?? 0,
+                        expiryDate: prev.openingBalance?.expiryDate,
+                        currencyId: prev.openingBalance?.currencyId ?? 0,
+                        currencyValue: prev.openingBalance?.currencyValue ?? 0,
+                      },
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'الكمية' : 'Quantity'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.001"
+                  value={formData.openingBalance?.quantity ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      openingBalance: {
+                        storeId: prev.openingBalance?.storeId ?? 0,
+                        quantity: Number(e.target.value) || 0,
+                        buyPrice: prev.openingBalance?.buyPrice ?? 0,
+                        salePrice: prev.openingBalance?.salePrice ?? 0,
+                        expiryDate: prev.openingBalance?.expiryDate,
+                        currencyId: prev.openingBalance?.currencyId ?? 0,
+                        currencyValue: prev.openingBalance?.currencyValue ?? 0,
+                      },
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'سعر الشراء' : 'Buy Price'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.openingBalance?.buyPrice ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      openingBalance: {
+                        storeId: prev.openingBalance?.storeId ?? 0,
+                        quantity: prev.openingBalance?.quantity ?? 0,
+                        buyPrice: Number(e.target.value) || 0,
+                        salePrice: prev.openingBalance?.salePrice ?? 0,
+                        expiryDate: prev.openingBalance?.expiryDate,
+                        currencyId: prev.openingBalance?.currencyId ?? 0,
+                        currencyValue: prev.openingBalance?.currencyValue ?? 0,
+                      },
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'سعر البيع' : 'Sale Price'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.openingBalance?.salePrice ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      openingBalance: {
+                        storeId: prev.openingBalance?.storeId ?? 0,
+                        quantity: prev.openingBalance?.quantity ?? 0,
+                        buyPrice: prev.openingBalance?.buyPrice ?? 0,
+                        salePrice: Number(e.target.value) || 0,
+                        expiryDate: prev.openingBalance?.expiryDate,
+                        currencyId: prev.openingBalance?.currencyId ?? 0,
+                        currencyValue: prev.openingBalance?.currencyValue ?? 0,
+                      },
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'تاريخ انتهاء' : 'Expiry Date'}
+                </label>
+                <input
+                  type="date"
+                  value={
+                    formData.openingBalance?.expiryDate
+                      ? formData.openingBalance.expiryDate.substring(0, 10)
+                      : ''
+                  }
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      openingBalance: {
+                        storeId: prev.openingBalance?.storeId ?? 0,
+                        quantity: prev.openingBalance?.quantity ?? 0,
+                        buyPrice: prev.openingBalance?.buyPrice ?? 0,
+                        salePrice: prev.openingBalance?.salePrice ?? 0,
+                        expiryDate: e.target.value
+                          ? `${e.target.value}T00:00:00.000Z`
+                          : undefined,
+                        currencyId: prev.openingBalance?.currencyId ?? 0,
+                        currencyValue: prev.openingBalance?.currencyValue ?? 0,
+                      },
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'العملة' : 'Currency Id'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  value={formData.openingBalance?.currencyId ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      openingBalance: {
+                        storeId: prev.openingBalance?.storeId ?? 0,
+                        quantity: prev.openingBalance?.quantity ?? 0,
+                        buyPrice: prev.openingBalance?.buyPrice ?? 0,
+                        salePrice: prev.openingBalance?.salePrice ?? 0,
+                        expiryDate: prev.openingBalance?.expiryDate,
+                        currencyId: Number(e.target.value) || 0,
+                        currencyValue: prev.openingBalance?.currencyValue ?? 0,
+                      },
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label className={labelClass}>
+                  {isRTL ? 'قيمة العملة' : 'Currency Value'}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  step="0.0001"
+                  value={formData.openingBalance?.currencyValue ?? 0}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      openingBalance: {
+                        storeId: prev.openingBalance?.storeId ?? 0,
+                        quantity: prev.openingBalance?.quantity ?? 0,
+                        buyPrice: prev.openingBalance?.buyPrice ?? 0,
+                        salePrice: prev.openingBalance?.salePrice ?? 0,
+                        expiryDate: prev.openingBalance?.expiryDate,
+                        currencyId: prev.openingBalance?.currencyId ?? 0,
+                        currencyValue: Number(e.target.value) || 0,
+                      },
+                    }))
+                  }
+                  className={inputClass}
+                />
+              </div>
             </div>
           </div>
           )}
