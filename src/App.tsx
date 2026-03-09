@@ -2,6 +2,9 @@ import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, ChevronRight, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag, Key, Monitor } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { PermissionsProvider, usePermissions } from './contexts/PermissionsContext';
+import { getModuleKey } from './config/permissionKeys';
+import { PERMISSIONS } from './config/permissionKeys';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Login } from './components/Login';
 import { AdvancedDashboard } from './components/AdvancedDashboard';
@@ -609,6 +612,19 @@ function MainApp() {
       ]
     },
     {
+      id: 'permissions-hr',
+      icon: Shield,
+      nameAr: 'الصلاحيات والأدوار',
+      nameEn: 'Permissions & Roles',
+      color: 'from-fuchsia-500 to-pink-500',
+      subItems: [
+        { id: 'perm-users', icon: Users, nameAr: 'إدارة المستخدمين', nameEn: 'User Management' },
+        { id: 'perm-roles', icon: Shield, nameAr: 'إدارة الأدوار', nameEn: 'Role Management' },
+        { id: 'perm-types', icon: Key, nameAr: 'إدارة أنواع الصلاحيات', nameEn: 'Permissions Types Management' },
+        { id: 'perm-screens', icon: Monitor, nameAr: 'إدارة الشاشات', nameEn: 'Screens Management' },
+      ]
+    },
+    {
       id: 'settings',
       icon: Settings,
       nameAr: 'الإعدادات المتقدمة',
@@ -883,7 +899,24 @@ function MainApp() {
 
   ];
 
-  const currentMenuSection = mainMenu.find(m => m.id === currentSection);
+  const { hasPermission } = usePermissions();
+  const filteredMainMenu = React.useMemo(() => {
+    return mainMenu
+      .map((section) => {
+        const sectionKey = getModuleKey(section.id);
+        const hasSectionPerm = hasPermission(sectionKey, PERMISSIONS.VIEW);
+        const hasAnySubPerm = section.subItems.some((sub) =>
+          hasPermission(getModuleKey(sub.id), PERMISSIONS.VIEW)
+        );
+        if (hasSectionPerm || hasAnySubPerm) {
+          return { ...section, subItems: section.subItems };
+        }
+        return { ...section, subItems: [] };
+      })
+      .filter((section) => section.subItems.length > 0);
+  }, [mainMenu, hasPermission]);
+
+  const currentMenuSection = filteredMainMenu.find((m) => m.id === currentSection);
 
   const handleSubItemClick = (subItem: SubMenuItem, currentSectionId: string) => {
     const subMenuActions = getSubMenuActions(subItem.id);
@@ -971,10 +1004,16 @@ function MainApp() {
         setShowCompaniesManagement(true);
       } else if (subItem.id === 'units' && currentSectionId === 'settings') {
         setShowUnitsManagement(true);
-      } else if (subItem.id === 'users' && currentSectionId === 'settings') {
-        setShowUsersManagement(true);
       } else if (subItem.id === 'stores' && currentSectionId === 'settings') {
         setShowStoresManagement(true);
+      } else if (subItem.id === 'perm-users' || (subItem.id === 'users' && currentSectionId === 'settings')) {
+        setShowUsersManagement(true);
+      } else if (subItem.id === 'perm-roles') {
+        setShowRolesAndPermissions(true);
+      } else if (subItem.id === 'perm-types') {
+        setPermissionsPlaceholderType('permission-types');
+      } else if (subItem.id === 'perm-screens') {
+        setPermissionsPlaceholderType('screens');
       } else if (subItem.id === 'cat-manage' || subItem.id === 'cat-new') {
         setShowProductGroupsManagement(true);
       } else if (dashboardSections.includes(subItem.id)) {
@@ -1233,7 +1272,7 @@ function MainApp() {
           ${isMobileSidebarOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
         `}>
           <nav className="space-y-1">
-            {mainMenu.map((item) => {
+            {filteredMainMenu.map((item) => {
               const Icon = item.icon;
               const isActive = currentSection === item.id;
 
@@ -1458,6 +1497,14 @@ function MainApp() {
                           } else if (subItem.id === 'stores' && currentSection === 'settings') {
                             // فتح واجهة إدارة المخازن كـ modal
                             setShowStoresManagement(true);
+                          } else if (subItem.id === 'perm-users' || (subItem.id === 'users' && currentSection === 'settings')) {
+                            setShowUsersManagement(true);
+                          } else if (subItem.id === 'perm-roles') {
+                            setShowRolesAndPermissions(true);
+                          } else if (subItem.id === 'perm-types') {
+                            setPermissionsPlaceholderType('permission-types');
+                          } else if (subItem.id === 'perm-screens') {
+                            setPermissionsPlaceholderType('screens');
                           } else if (subItem.id === 'cat-manage') {
                             // فتح واجهة إدارة مجموعات المنتجات كـ modal
                             setShowProductGroupsManagement(true);
@@ -2421,6 +2468,7 @@ function MainApp() {
         isOpen={showCommandPalette}
         onClose={() => setShowCommandPalette(false)}
         onNavigate={(section, subSection) => {
+          setShowCommandPalette(false);
           setCurrentSection(section);
           if (subSection) setCurrentSubSection(subSection);
         }}
@@ -2434,9 +2482,11 @@ function MainApp() {
 function App() {
   return (
     <AuthProvider>
-      <ErrorBoundary>
-        <MainApp />
-      </ErrorBoundary>
+      <PermissionsProvider>
+        <ErrorBoundary>
+          <MainApp />
+        </ErrorBoundary>
+      </PermissionsProvider>
     </AuthProvider>
   );
 }

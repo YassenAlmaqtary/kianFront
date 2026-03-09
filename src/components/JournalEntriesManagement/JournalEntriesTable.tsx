@@ -1,5 +1,7 @@
 import React from 'react';
 import { Search, Eye, Edit, Trash2, CheckCircle, FileText, Calendar, RotateCcw } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { JournalEntryHeader } from '../../types/journalEntries';
 
 interface JournalEntriesTableProps {
@@ -141,21 +143,29 @@ export function JournalEntriesTable({
                         </button>
                         {!entry.datePosted && (
                           <>
-                            <button onClick={() => onEdit(entry.entryId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-emerald-500 transition-all active:scale-90" title={isRTL ? 'تعديل' : 'Edit'}>
-                              <Edit size={20} />
-                            </button>
-                            <button onClick={() => onDelete(entry.entryId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-rose-500 transition-all active:scale-90" title={isRTL ? 'حذف' : 'Delete'}>
-                              <Trash2 size={20} />
-                            </button>
-                            <button onClick={() => onPost(entry.entryId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-indigo-600 transition-all active:scale-90" title={isRTL ? 'ترحيل' : 'Post'}>
-                              <CheckCircle size={20} />
-                            </button>
+                            <PermissionGate moduleKey="journal-entries" permissionKey={PERMISSIONS.EDIT}>
+                              <button onClick={() => onEdit(entry.entryId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-emerald-500 transition-all active:scale-90" title={isRTL ? 'تعديل' : 'Edit'}>
+                                <Edit size={20} />
+                              </button>
+                            </PermissionGate>
+                            <PermissionGate moduleKey="journal-entries" permissionKey={PERMISSIONS.DELETE}>
+                              <button onClick={() => onDelete(entry.entryId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-rose-500 transition-all active:scale-90" title={isRTL ? 'حذف' : 'Delete'}>
+                                <Trash2 size={20} />
+                              </button>
+                            </PermissionGate>
+                            <PermissionGate moduleKey="post-journals" permissionKey={PERMISSIONS.POST}>
+                              <button onClick={() => onPost(entry.entryId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-indigo-600 transition-all active:scale-90" title={isRTL ? 'ترحيل' : 'Post'}>
+                                <CheckCircle size={20} />
+                              </button>
+                            </PermissionGate>
                           </>
                         )}
                         {entry.datePosted && (
-                          <button onClick={() => onReverse(entry.entryId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-amber-500 transition-all active:scale-90" title={isRTL ? 'عكس القيد' : 'Reverse Entry'}>
-                            <RotateCcw size={20} />
-                          </button>
+                          <PermissionGate moduleKey="reverse-entry" permissionKey={PERMISSIONS.EDIT}>
+                            <button onClick={() => onReverse(entry.entryId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-amber-500 transition-all active:scale-90" title={isRTL ? 'عكس القيد' : 'Reverse Entry'}>
+                              <RotateCcw size={20} />
+                            </button>
+                          </PermissionGate>
                         )}
                       </div>
                     </td>

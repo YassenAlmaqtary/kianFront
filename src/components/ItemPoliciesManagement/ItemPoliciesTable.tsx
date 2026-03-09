@@ -1,5 +1,7 @@
 import React from 'react';
 import { Edit, Trash2, Shield, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { ItemPolicy } from '../../types/itemPolicies';
 import { ITEM_TYPE_OPTIONS } from '../../types/itemPolicies';
 
@@ -95,23 +97,27 @@ export function ItemPoliciesTable({
                 </td>
                 <td className={`px-6 py-4 ${isRTL ? 'text-right' : 'text-left'}`}>
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => onEdit(policy)}
-                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 rounded-lg"
-                      title={isRTL ? 'تعديل' : 'Edit'}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onDelete(policy)}
-                      disabled={deleting === policy.id}
-                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-lg disabled:opacity-50"
-                      title={isRTL ? 'حذف' : 'Delete'}
-                    >
-                      {deleting === policy.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                    </button>
+                    <PermissionGate moduleKey="item-policies" permissionKey={PERMISSIONS.EDIT}>
+                      <button
+                        type="button"
+                        onClick={() => onEdit(policy)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 rounded-lg"
+                        title={isRTL ? 'تعديل' : 'Edit'}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                    </PermissionGate>
+                    <PermissionGate moduleKey="item-policies" permissionKey={PERMISSIONS.DELETE}>
+                      <button
+                        type="button"
+                        onClick={() => onDelete(policy)}
+                        disabled={deleting === policy.id}
+                        className="p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-lg disabled:opacity-50"
+                        title={isRTL ? 'حذف' : 'Delete'}
+                      >
+                        {deleting === policy.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                      </button>
+                    </PermissionGate>
                   </div>
                 </td>
               </tr>

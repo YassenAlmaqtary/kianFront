@@ -9,6 +9,8 @@ import {
   Calendar,
   Landmark,
 } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { OpeningBalanceDto } from '../../types/openingBalances';
 
 interface OpeningBalancesTableProps {
@@ -192,27 +194,33 @@ export function OpeningBalancesTable({
                         </button>
                         {!balance.isPosted && (
                           <>
-                            <button
-                              onClick={() => onEdit(balance.openingId)}
-                              className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-indigo-500 transition-all active:scale-90"
-                              title={isRTL ? 'تعديل' : 'Edit'}
-                            >
-                              <Edit size={20} />
-                            </button>
-                            <button
-                              onClick={() => onDelete(balance.openingId)}
-                              className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-rose-500 transition-all active:scale-90"
-                              title={isRTL ? 'حذف' : 'Delete'}
-                            >
-                              <Trash2 size={20} />
-                            </button>
-                            <button
-                              onClick={() => onPost(balance.openingId)}
-                              className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-emerald-600 transition-all active:scale-90"
-                              title={isRTL ? 'اعتماد' : 'Post'}
-                            >
-                              <CheckCircle size={20} />
-                            </button>
+                            <PermissionGate moduleKey="opening-balances" permissionKey={PERMISSIONS.EDIT}>
+                              <button
+                                onClick={() => onEdit(balance.openingId)}
+                                className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-indigo-500 transition-all active:scale-90"
+                                title={isRTL ? 'تعديل' : 'Edit'}
+                              >
+                                <Edit size={20} />
+                              </button>
+                            </PermissionGate>
+                            <PermissionGate moduleKey="opening-balances" permissionKey={PERMISSIONS.DELETE}>
+                              <button
+                                onClick={() => onDelete(balance.openingId)}
+                                className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-rose-500 transition-all active:scale-90"
+                                title={isRTL ? 'حذف' : 'Delete'}
+                              >
+                                <Trash2 size={20} />
+                              </button>
+                            </PermissionGate>
+                            <PermissionGate moduleKey="opening-balances" permissionKey={PERMISSIONS.POST}>
+                              <button
+                                onClick={() => onPost(balance.openingId)}
+                                className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-emerald-600 transition-all active:scale-90"
+                                title={isRTL ? 'اعتماد' : 'Post'}
+                              >
+                                <CheckCircle size={20} />
+                              </button>
+                            </PermissionGate>
                           </>
                         )}
                       </div>

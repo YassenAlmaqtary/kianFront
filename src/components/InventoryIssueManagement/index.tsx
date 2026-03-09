@@ -17,6 +17,8 @@ import {
 import type { InventoryIssueLine } from '../../types/inventoryIssue';
 import { overlay, modalCard, managementMaxWidth, contentPadding, tableCard, form, button } from '../ui/theme';
 import { ManagementHeader } from '../ui';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import { toast } from '../Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { stockIssueApi, type StockIssueDto, type StockIssueDetailDto } from '../../lib/api/endpoints/stockIssue';
@@ -500,10 +502,12 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
           )}
           <div className={`${managementMaxWidth} mx-auto space-y-6`}>
             <div className={`flex flex-wrap items-center gap-3 ${isRTL ? 'flex-row-reverse' : ''}`}>
-              <button type="button" onClick={handleNew} className={`${button.secondary} gap-2`}>
-                <Plus className="w-4 h-4" />
-                {isRTL ? 'سند جديد' : 'New'}
-              </button>
+              <PermissionGate moduleKey="inventory-issue" permissionKey={PERMISSIONS.ADD}>
+                <button type="button" onClick={handleNew} className={`${button.secondary} gap-2`}>
+                  <Plus className="w-4 h-4" />
+                  {isRTL ? 'سند جديد' : 'New'}
+                </button>
+              </PermissionGate>
               <div className="flex items-center gap-2">
                 <label className="text-sm font-medium text-gray-600 dark:text-slate-400 whitespace-nowrap">
                   {isRTL ? 'عرض سند موجود:' : 'View existing document:'}

@@ -1,6 +1,7 @@
-
 import { Edit, Trash2, Store, Loader2, MapPin, Phone, Hash, Calendar, Building2 } from 'lucide-react';
 import type { Branch } from '../../lib/api';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 
 function formatDate(value: string | null | undefined): string {
   if (value == null || value === '') return '-';
@@ -177,21 +178,25 @@ export function BranchesTable({ branches, language, loading, deleting, onEdit, o
               </td>
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => onEdit(b)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
-                    title={isRTL ? 'تعديل' : 'Edit'}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(b)}
-                    disabled={deleting === getBranchId(b)}
-                    className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
-                    title={isRTL ? 'حذف' : 'Delete'}
-                  >
-                    {deleting === getBranchId(b) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  </button>
+                  <PermissionGate moduleKey="branches" permissionKey={PERMISSIONS.EDIT}>
+                    <button
+                      onClick={() => onEdit(b)}
+                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                      title={isRTL ? 'تعديل' : 'Edit'}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                  </PermissionGate>
+                  <PermissionGate moduleKey="branches" permissionKey={PERMISSIONS.DELETE}>
+                    <button
+                      onClick={() => onDelete(b)}
+                      disabled={deleting === getBranchId(b)}
+                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
+                      title={isRTL ? 'حذف' : 'Delete'}
+                    >
+                      {deleting === getBranchId(b) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                    </button>
+                  </PermissionGate>
                 </div>
               </td>
             </tr>

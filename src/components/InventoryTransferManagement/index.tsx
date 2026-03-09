@@ -17,6 +17,8 @@ import {
 import type { InventoryIssueLine } from '../../types/inventoryIssue';
 import { overlay, modalCard, managementMaxWidth, contentPadding, tableCard, form, button } from '../ui/theme';
 import { ManagementHeader } from '../ui';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import { toast } from '../Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { stockTransferApi, type StockTransferDto, type StockTransferDetailDto } from '../../lib/api/endpoints/stockTransfer';
@@ -437,10 +439,12 @@ export function InventoryTransferManagement({ language, isDarkMode, onClose }: I
                   </option>
                 ))}
               </select>
-              <button type="button" onClick={handleNew} className={button.primary}>
-                <Plus className="w-4 h-4" />
-                {isRTL ? 'سند جديد' : 'New document'}
-              </button>
+              <PermissionGate moduleKey="inventory-transfer" permissionKey={PERMISSIONS.ADD}>
+                <button type="button" onClick={handleNew} className={button.primary}>
+                  <Plus className="w-4 h-4" />
+                  {isRTL ? 'سند جديد' : 'New document'}
+                </button>
+              </PermissionGate>
             </div>
 
             {/* بيانات السند */}

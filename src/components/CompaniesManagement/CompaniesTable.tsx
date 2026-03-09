@@ -1,5 +1,7 @@
 import { Edit, Trash2, Building2, Loader2, Globe, Hash, FileText, Calendar } from 'lucide-react';
 import type { Company } from '../../types/companies';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 
 function formatDate(value: string | null | undefined): string {
   if (value == null || value === '') return '-';
@@ -150,21 +152,25 @@ export function CompaniesTable({ companies, language, loading, deleting, onEdit,
               </td>
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => onEdit(c)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
-                    title={isRTL ? 'تعديل' : 'Edit'}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(c)}
-                    disabled={deleting === c.companyId}
-                    className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
-                    title={isRTL ? 'حذف' : 'Delete'}
-                  >
-                    {deleting === c.companyId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  </button>
+                  <PermissionGate moduleKey="companies" permissionKey={PERMISSIONS.EDIT}>
+                    <button
+                      onClick={() => onEdit(c)}
+                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                      title={isRTL ? 'تعديل' : 'Edit'}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                  </PermissionGate>
+                  <PermissionGate moduleKey="companies" permissionKey={PERMISSIONS.DELETE}>
+                    <button
+                      onClick={() => onDelete(c)}
+                      disabled={deleting === c.companyId}
+                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
+                      title={isRTL ? 'حذف' : 'Delete'}
+                    >
+                      {deleting === c.companyId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                    </button>
+                  </PermissionGate>
                 </div>
               </td>
             </tr>

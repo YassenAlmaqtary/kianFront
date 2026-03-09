@@ -51,11 +51,29 @@ interface UserDeleteResponse {
   errors?: string[];
 }
 
+/** تطبيع بيانات المستخدم من الـ API (قد يأتي branchId باسم آخر أو ككائن) */
+function normalizeUser(raw: Record<string, unknown>): ApiUser {
+  const branchId =
+    Number((raw.branchId as number) ?? (raw as { branch?: { id?: number } }).branch?.id ?? (raw.defaultBranchId as number) ?? 0) ||
+    0;
+  return {
+    userId: Number(raw.userId),
+    userName: String(raw.userName ?? ''),
+    typeId: Number(raw.typeId ?? 0),
+    stockId: Number(raw.stockId ?? 0),
+    rb7h: Number(raw.rb7h ?? 0),
+    branchId,
+    roleId: raw.roleId != null ? Number(raw.roleId) : null,
+    employeeId: raw.employeeId != null ? Number(raw.employeeId) : null,
+  };
+}
+
 export const usersApi = {
   async getAll(): Promise<ApiUser[]> {
     const response = await apiRequest<UserListResponse>('/Users');
     if (!response.success || !response.data) throw new Error(response.message || 'فشل جلب المستخدمين');
-    return response.data;
+    const list = Array.isArray(response.data) ? response.data : [];
+    return list.map((u) => normalizeUser(u as Record<string, unknown>));
   },
 
   async create(data: CreateUserData): Promise<ApiUser> {

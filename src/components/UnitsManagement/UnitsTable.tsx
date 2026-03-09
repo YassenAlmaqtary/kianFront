@@ -1,5 +1,7 @@
 import React from 'react';
 import { Edit, Trash2, Package, Loader2 } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { Unit } from '../../types/units';
 
 interface UnitsTableProps {
@@ -88,21 +90,25 @@ export function UnitsTable({ units, language, loading, deleting, onEdit, onDelet
               </td>
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => onEdit(u)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
-                    title={isRTL ? 'تعديل' : 'Edit'}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(u)}
-                    disabled={deleting === u.unitId}
-                    className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
-                    title={isRTL ? 'حذف' : 'Delete'}
-                  >
-                    {deleting === u.unitId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                  </button>
+                  <PermissionGate moduleKey="units" permissionKey={PERMISSIONS.EDIT}>
+                    <button
+                      onClick={() => onEdit(u)}
+                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                      title={isRTL ? 'تعديل' : 'Edit'}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                  </PermissionGate>
+                  <PermissionGate moduleKey="units" permissionKey={PERMISSIONS.DELETE}>
+                    <button
+                      onClick={() => onDelete(u)}
+                      disabled={deleting === u.unitId}
+                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
+                      title={isRTL ? 'حذف' : 'Delete'}
+                    >
+                      {deleting === u.unitId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                    </button>
+                  </PermissionGate>
                 </div>
               </td>
             </tr>

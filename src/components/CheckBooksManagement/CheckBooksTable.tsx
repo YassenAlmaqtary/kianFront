@@ -1,5 +1,7 @@
 import React from 'react';
 import { Edit2, Trash2, Power, RefreshCw, Check, AlertCircle, AlertTriangle, Calendar } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { CheckBook } from '../../types/checkBooks';
 
 interface CheckBooksTableProps {
@@ -103,29 +105,35 @@ export function CheckBooksTable({
               </td>
               <td className="px-4 py-3">
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => onEdit(cb)}
-                    className="p-1 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded transition-colors"
-                    title={isRTL ? 'تعديل' : 'Edit'}
-                  >
-                    <Edit2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
-                  </button>
-                  <button
-                    onClick={() => onToggleStatus(cb)}
-                    disabled={togglingStatus === cb.checkBookID}
-                    className="p-1 hover:bg-yellow-100 dark:hover:bg-yellow-900/40 rounded transition-colors disabled:opacity-50"
-                    title={isRTL ? 'تغيير الحالة' : 'Toggle Status'}
-                  >
-                    <Power className="w-4 h-4 text-yellow-600 dark:text-yellow-400" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(cb)}
-                    disabled={deleting === cb.checkBookID}
-                    className="p-1 hover:bg-red-100 dark:hover:bg-red-900/40 rounded transition-colors disabled:opacity-50"
-                    title={isRTL ? 'حذف' : 'Delete'}
-                  >
-                    <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
-                  </button>
+                  <PermissionGate moduleKey="check-books" permissionKey={PERMISSIONS.EDIT}>
+                    <button
+                      onClick={() => onEdit(cb)}
+                      className="p-1 hover:bg-blue-100 dark:hover:bg-blue-900/40 rounded transition-colors"
+                      title={isRTL ? 'تعديل' : 'Edit'}
+                    >
+                      <Edit2 className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                    </button>
+                  </PermissionGate>
+                  <PermissionGate moduleKey="check-books" permissionKey={PERMISSIONS.EDIT}>
+                    <button
+                      onClick={() => onToggleStatus(cb)}
+                      disabled={togglingStatus === cb.checkBookID}
+                      className="p-1 hover:bg-yellow-100 dark:hover:bg-yellow-900/40 rounded transition-colors disabled:opacity-50"
+                      title={isRTL ? 'تغيير الحالة' : 'Toggle Status'}
+                    >
+                      <Power className="w-4 h-4 text-yellow-600 dark:text-yellow-400" />
+                    </button>
+                  </PermissionGate>
+                  <PermissionGate moduleKey="check-books" permissionKey={PERMISSIONS.DELETE}>
+                    <button
+                      onClick={() => onDelete(cb)}
+                      disabled={deleting === cb.checkBookID}
+                      className="p-1 hover:bg-red-100 dark:hover:bg-red-900/40 rounded transition-colors disabled:opacity-50"
+                      title={isRTL ? 'حذف' : 'Delete'}
+                    >
+                      <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
+                    </button>
+                  </PermissionGate>
                 </div>
               </td>
             </tr>

@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
 import type { ApiUser, CreateUserData } from '../../types/users';
 import type { Branch } from '../../types/branches';
+import type { EmployeeLookupItem } from '../../lib/api/endpoints/employees';
+import { userBranchesApi } from '../../lib/api';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { FormModal, FormField } from '../ui';
 import { form, button, errorAlert } from '../ui/theme';
@@ -13,6 +15,7 @@ interface UserFormProps {
   saving: boolean;
   error: string | null;
   branches: Branch[];
+  employees: EmployeeLookupItem[];
   onClose: () => void;
   onSubmit: (data: CreateUserData) => void;
 }
@@ -35,6 +38,7 @@ export function UserForm({
   saving,
   error,
   branches,
+  employees,
   onClose,
   onSubmit,
 }: UserFormProps) {
@@ -45,16 +49,30 @@ export function UserForm({
 
   useEffect(() => {
     if (editingUser) {
+      const branchId = Number(editingUser.branchId);
       setFormData({
         userName: editingUser.userName,
         userPassword: '',
         typeId: editingUser.typeId ?? 0,
         stockId: editingUser.stockId ?? 0,
         rb7h: editingUser.rb7h ?? 0,
-        branchId: editingUser.branchId ?? 0,
+        branchId: branchId || 0,
         roleId: editingUser.roleId ?? null,
         employeeId: editingUser.employeeId ?? null,
       });
+
+      // إذا كان الفرع غير معروض من الـ API، جلب الربط من UserBranches (الفرع الافتراضي أو الأول)
+      if ((!branchId || branchId === 0) && editingUser.userId) {
+        userBranchesApi
+          .getByUserId(editingUser.userId)
+          .then((links) => {
+            const defaultBranch = links.find((l) => l.isDefault) ?? links[0];
+            if (defaultBranch?.branchId) {
+              setFormData((prev) => ({ ...prev, branchId: defaultBranch.branchId }));
+            }
+          })
+          .catch(() => {});
+      }
     } else {
       setFormData(defaultFormData);
     }
@@ -111,14 +129,40 @@ export function UserForm({
             ) : (
               <select
                 required
-                value={formData.branchId}
-                onChange={(e) => setFormData({ ...formData, branchId: Number(e.target.value) })}
+                value={String(formData.branchId)}
+                onChange={(e) => setFormData({ ...formData, branchId: Number(e.target.value) || 0 })}
                 className={form.select}
               >
-                <option value={0}>{isRTL ? 'اختر الفرع' : 'Select Branch'}</option>
-                {branches.map((branch) => (
-                  <option key={branchIdKey(branch)} value={branchIdKey(branch)}>
-                    {branch.branchName}
+                <option value="0">{isRTL ? 'اختر الفرع' : 'Select Branch'}</option>
+                {branches.map((branch) => {
+                  const key = branchIdKey(branch);
+                  return (
+                    <option key={key} value={String(key)}>
+                      {branch.branchName}
+                    </option>
+                  );
+                })}
+              </select>
+            )}
+          </FormField>
+          <FormField label={isRTL ? 'الموظف (ربط مع الموظفين)' : 'Employee (link with employee)'} isRTL={isRTL}>
+            {employees.length === 0 ? (
+              <div className="px-4 py-2 border border-amber-300 dark:border-amber-700 rounded-xl bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 text-sm">
+                {isRTL ? 'جاري تحميل الموظفين... أو لا يوجد موظفين في النظام.' : 'Loading employees... or no employees in the system.'}
+              </div>
+            ) : (
+              <select
+                value={formData.employeeId ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setFormData({ ...formData, employeeId: v === '' ? null : Number(v) });
+                }}
+                className={form.select}
+              >
+                <option value="">{isRTL ? 'لا يوجد / غير محدد' : 'None / Not specified'}</option>
+                {employees.map((emp) => (
+                  <option key={emp.employeeId} value={emp.employeeId}>
+                    {emp.fullName}
                   </option>
                 ))}
               </select>

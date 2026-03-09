@@ -263,19 +263,25 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
                   {isRTL ? 'لا يوجد ربط. أضف فرعًا ودورًا أعلاه.' : 'No assignments. Add a branch and role above.'}
                 </p>
               ) : (
-                <table className="w-full min-w-[500px]">
+                <table className="w-full border-collapse table-fixed" style={{ minWidth: 520 }}>
+                  <colgroup>
+                    <col style={{ width: '42%' }} />
+                    <col style={{ width: '28%' }} />
+                    <col style={{ width: '22%' }} />
+                    <col style={{ width: '8%' }} />
+                  </colgroup>
                   <thead>
                     <tr className={isDarkMode ? 'bg-slate-700/50' : 'bg-slate-100'}>
-                      <th className={`py-3 px-4 text-sm font-bold text-left ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>
+                      <th scope="col" className={`py-3 px-4 text-sm font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-700'} ${isRTL ? 'text-right' : 'text-left'}`}>
                         {isRTL ? 'الفرع' : 'Branch'}
                       </th>
-                      <th className={`py-3 px-4 text-sm font-bold text-left ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>
+                      <th scope="col" className={`py-3 px-4 text-sm font-bold ${isDarkMode ? 'text-slate-200' : 'text-slate-700'} ${isRTL ? 'text-right' : 'text-left'}`}>
                         {isRTL ? 'الدور' : 'Role'}
                       </th>
-                      <th className={`py-3 px-4 text-sm font-bold text-center ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>
+                      <th scope="col" className={`py-3 px-4 text-sm font-bold text-center ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`}>
                         {isRTL ? 'افتراضي' : 'Default'}
                       </th>
-                      <th className={`py-3 px-4 text-sm font-bold text-center w-24 ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`} />
+                      <th scope="col" className={`py-3 px-4 text-sm font-bold text-center ${isDarkMode ? 'text-slate-200' : 'text-slate-700'}`} />
                     </tr>
                   </thead>
                   <tbody>
@@ -284,11 +290,13 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
                         key={a.userBranchId}
                         className={`border-b border-slate-200 dark:border-slate-700 last:border-0 ${isDarkMode ? 'hover:bg-slate-800/50' : 'hover:bg-slate-50'}`}
                       >
-                        <td className={`py-3 px-4 flex items-center gap-2 ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>
-                          <Building2 className="w-4 h-4 text-slate-400" />
-                          {a.branchName}
+                        <td className={`py-3 px-4 ${isDarkMode ? 'text-slate-200' : 'text-slate-800'} ${isRTL ? 'text-right' : 'text-left'}`}>
+                          <span className={`inline-flex items-center gap-2 min-w-0 ${isRTL ? 'flex-row-reverse' : ''}`}>
+                            <Building2 className="w-4 h-4 shrink-0 text-slate-400" />
+                            <span className="truncate">{a.branchName}</span>
+                          </span>
                         </td>
-                        <td className={`py-3 px-4 ${isDarkMode ? 'text-slate-200' : 'text-slate-800'}`}>{a.roleName}</td>
+                        <td className={`py-3 px-4 truncate ${isDarkMode ? 'text-slate-200' : 'text-slate-800'} ${isRTL ? 'text-right' : 'text-left'}`}>{a.roleName}</td>
                         <td className="py-3 px-4 text-center">
                           {a.isDefault ? (
                             <span className={`inline-block px-2 py-0.5 rounded text-xs font-medium ${theme.badge}`}>
@@ -303,7 +311,7 @@ export function UserBranchRoleLinking({ language, isDarkMode, users, branches: b
                             type="button"
                             onClick={() => setToDelete(a)}
                             disabled={deletingId === a.userBranchId}
-                            className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50"
+                            className="p-2 rounded-lg text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors disabled:opacity-50 inline-flex items-center justify-center mx-auto"
                             title={isRTL ? 'حذف الربط' : 'Delete assignment'}
                           >
                             <Trash2 className="w-5 h-5" />

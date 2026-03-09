@@ -1,5 +1,7 @@
 import React from 'react';
 import { Search, Trash2, Loader2, GitCompare } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { CostCenterWithChildren } from '../../types/costCenters';
 
 interface FlattenedItem {
@@ -141,17 +143,19 @@ export function CostCentersTable({
                       {item.parentId ? getParentName(item.parentId) : isRTL ? 'بدون رئيسي' : 'No Parent'}
                     </td>
                     <td className="px-4 py-3">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteClick(item);
-                        }}
-                        className="p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded transition-colors"
-                        title={isRTL ? 'حذف' : 'Delete'}
-                        disabled={deleting === item.costCenterId}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
+                      <PermissionGate moduleKey="cost-centers" permissionKey={PERMISSIONS.DELETE}>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onDeleteClick(item);
+                          }}
+                          className="p-1.5 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded transition-colors"
+                          title={isRTL ? 'حذف' : 'Delete'}
+                          disabled={deleting === item.costCenterId}
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </PermissionGate>
                     </td>
                   </tr>
                 );

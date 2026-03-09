@@ -1,5 +1,7 @@
 import React from 'react';
 import { Edit, Trash2, Layers, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { Shelf } from '../../types/shelves';
 
 interface ShelvesTableProps {
@@ -99,25 +101,29 @@ export function ShelvesTable({
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center justify-center gap-2">
-                    <button
-                      onClick={() => onEdit(shelf)}
-                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                      title={isRTL ? 'تعديل' : 'Edit'}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => onDelete(shelf)}
-                      disabled={deleting === shelf.id}
-                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50"
-                      title={isRTL ? 'حذف' : 'Delete'}
-                    >
-                      {deleting === shelf.id ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </button>
+                    <PermissionGate moduleKey="storage-shelves" permissionKey={PERMISSIONS.EDIT}>
+                      <button
+                        onClick={() => onEdit(shelf)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                        title={isRTL ? 'تعديل' : 'Edit'}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                    </PermissionGate>
+                    <PermissionGate moduleKey="storage-shelves" permissionKey={PERMISSIONS.DELETE}>
+                      <button
+                        onClick={() => onDelete(shelf)}
+                        disabled={deleting === shelf.id}
+                        className="p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50"
+                        title={isRTL ? 'حذف' : 'Delete'}
+                      >
+                        {deleting === shelf.id ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                      </button>
+                    </PermissionGate>
                   </div>
                 </td>
               </tr>

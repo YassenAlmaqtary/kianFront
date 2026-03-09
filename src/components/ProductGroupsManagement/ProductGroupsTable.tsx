@@ -1,5 +1,7 @@
 import React from 'react';
 import { Edit, Trash2, Package, Loader2, CheckCircle, XCircle } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { ProductGroup } from '../../types/productGroups';
 
 interface ProductGroupsTableProps {
@@ -88,21 +90,25 @@ export function ProductGroupsTable({ groups, language, loading, deleting, onEdit
           </td>
           <td className="px-6 py-4">
             <div className="flex items-center justify-center gap-2">
-              <button
-                onClick={() => onEdit(group)}
-                className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
-                title={isRTL ? 'تعديل' : 'Edit'}
-              >
-                <Edit className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => onDelete(group)}
-                disabled={deleting === group.groupId}
-                className="p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50"
-                title={isRTL ? 'حذف' : 'Delete'}
-              >
-                {deleting === group.groupId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-              </button>
+              <PermissionGate moduleKey="product-groups" permissionKey={PERMISSIONS.EDIT}>
+                <button
+                  onClick={() => onEdit(group)}
+                  className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/20 rounded-lg transition-colors"
+                  title={isRTL ? 'تعديل' : 'Edit'}
+                >
+                  <Edit className="w-4 h-4" />
+                </button>
+              </PermissionGate>
+              <PermissionGate moduleKey="product-groups" permissionKey={PERMISSIONS.DELETE}>
+                <button
+                  onClick={() => onDelete(group)}
+                  disabled={deleting === group.groupId}
+                  className="p-2 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/20 rounded-lg transition-colors disabled:opacity-50"
+                  title={isRTL ? 'حذف' : 'Delete'}
+                >
+                  {deleting === group.groupId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                </button>
+              </PermissionGate>
             </div>
           </td>
         </tr>

@@ -1,5 +1,7 @@
 import React from 'react';
 import { Edit, Trash2, Loader2, CreditCard } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import { PaymentType } from '../../types/paymentMethods';
 
 interface PaymentMethodsTableProps {
@@ -79,35 +81,39 @@ export function PaymentMethodsTable({
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center justify-center gap-2">
-                    <button
-                      onClick={() => onEdit(paymentType)}
-                      className={`p-2 rounded-lg transition-all ${
-                        isDarkMode
-                          ? 'bg-blue-600/20 hover:bg-blue-600/30 text-blue-400'
-                          : 'bg-blue-50 hover:bg-blue-100 text-blue-600'
-                      }`}
-                      title={isRTL ? 'تعديل' : 'Edit'}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                    <button
-                      onClick={() => onDelete(paymentType)}
-                      disabled={deleting === paymentType.paymentTypeId}
-                      className={`p-2 rounded-lg transition-all ${
-                        deleting === paymentType.paymentTypeId
-                          ? 'opacity-50 cursor-not-allowed'
-                          : isDarkMode
-                          ? 'bg-red-600/20 hover:bg-red-600/30 text-red-400'
-                          : 'bg-red-50 hover:bg-red-100 text-red-600'
-                      }`}
-                      title={isRTL ? 'حذف' : 'Delete'}
-                    >
-                      {deleting === paymentType.paymentTypeId ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </button>
+                    <PermissionGate moduleKey="payment-methods" permissionKey={PERMISSIONS.EDIT}>
+                      <button
+                        onClick={() => onEdit(paymentType)}
+                        className={`p-2 rounded-lg transition-all ${
+                          isDarkMode
+                            ? 'bg-blue-600/20 hover:bg-blue-600/30 text-blue-400'
+                            : 'bg-blue-50 hover:bg-blue-100 text-blue-600'
+                        }`}
+                        title={isRTL ? 'تعديل' : 'Edit'}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                    </PermissionGate>
+                    <PermissionGate moduleKey="payment-methods" permissionKey={PERMISSIONS.DELETE}>
+                      <button
+                        onClick={() => onDelete(paymentType)}
+                        disabled={deleting === paymentType.paymentTypeId}
+                        className={`p-2 rounded-lg transition-all ${
+                          deleting === paymentType.paymentTypeId
+                            ? 'opacity-50 cursor-not-allowed'
+                            : isDarkMode
+                            ? 'bg-red-600/20 hover:bg-red-600/30 text-red-400'
+                            : 'bg-red-50 hover:bg-red-100 text-red-600'
+                        }`}
+                        title={isRTL ? 'حذف' : 'Delete'}
+                      >
+                        {deleting === paymentType.paymentTypeId ? (
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                        ) : (
+                          <Trash2 className="w-4 h-4" />
+                        )}
+                      </button>
+                    </PermissionGate>
                   </div>
                 </td>
               </tr>

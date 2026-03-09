@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import type { ApiUser } from '../../types/users';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Trash2 } from 'lucide-react';
@@ -26,6 +26,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
   const {
     users,
     branches,
+    employees,
     loading,
     saving,
     deleting,
@@ -40,6 +41,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
     handleSubmit,
     handleDelete,
     getBranchName,
+    getEmployeeName,
   } = useUsers({ language });
 
   const onDeleteClick = (user: ApiUser) => setUserToDelete(user);
@@ -100,6 +102,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
             loading={loading}
             deleting={deleting}
             getBranchName={getBranchName}
+            getEmployeeName={getEmployeeName}
             onEdit={openEditForm}
             onDelete={onDeleteClick}
           />
@@ -119,6 +122,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
         saving={saving}
         error={error}
         branches={branches ?? []}
+        employees={employees ?? []}
         onClose={closeForm}
         onSubmit={handleSubmit}
       />

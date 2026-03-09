@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { Lock, Mail, User, Briefcase } from 'lucide-react';
+import { RoleSelectionModal } from './RoleSelectionModal';
+import type { LoginUserBranchRole } from '../lib/api';
 
 interface LoginProps {
   language: 'ar' | 'en';
@@ -8,7 +10,7 @@ interface LoginProps {
 }
 
 export function Login({ language, isDarkMode }: LoginProps) {
-  const { signIn, signUp } = useAuth();
+  const { signIn, signUp, completeLoginWithRole, signOut } = useAuth();
   const [isSignUp, setIsSignUp] = useState(false);
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
@@ -17,6 +19,10 @@ export function Login({ language, isDarkMode }: LoginProps) {
   const [role, setRole] = useState('salesperson');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [pendingRoleSelection, setPendingRoleSelection] = useState<{
+    branches: LoginUserBranchRole[];
+    userInfo: { userId: number; userName: string };
+  } | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,14 +34,31 @@ export function Login({ language, isDarkMode }: LoginProps) {
         const { error } = await signUp(email, password, fullName, role);
         if (error) throw error;
       } else {
-        const { error } = await signIn(username, password);
-        if (error) throw error;
+        const result = await signIn(username, password);
+        if (result.error) throw result.error;
+        if (result.requiresRoleSelection && result.branches?.length && result.userInfo) {
+          setPendingRoleSelection({
+            branches: result.branches,
+            userInfo: result.userInfo,
+          });
+        }
       }
     } catch (err: any) {
       setError(err.message || 'An error occurred');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleRoleConfirm = (selected: LoginUserBranchRole) => {
+    if (!pendingRoleSelection) return;
+    completeLoginWithRole(selected, pendingRoleSelection.userInfo);
+    setPendingRoleSelection(null);
+  };
+
+  const handleRoleCancel = () => {
+    signOut();
+    setPendingRoleSelection(null);
   };
 
   return (
@@ -203,6 +226,15 @@ export function Login({ language, isDarkMode }: LoginProps) {
           </button>
         </div>
       </div>
+
+      <RoleSelectionModal
+        isOpen={!!pendingRoleSelection}
+        language={language}
+        isDarkMode={isDarkMode}
+        branches={pendingRoleSelection?.branches ?? []}
+        onConfirm={handleRoleConfirm}
+        onCancel={handleRoleCancel}
+      />
     </div>
   );
 }

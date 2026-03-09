@@ -9,6 +9,8 @@ import {
   Trash2,
   RefreshCw,
 } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { IssuedCheck } from '../../types/issuedChecks';
 
 interface IssuedChecksTableProps {
@@ -241,14 +243,16 @@ export function IssuedChecksTable({
                           </>
                         )}
                         {check.status === 1 && !check.isPosted && (
-                          <button
-                            onClick={() => onDelete(check.checkID)}
-                            disabled={deleting === check.checkID}
-                            className="p-1 hover:bg-red-100 dark:hover:bg-red-900/30 rounded transition-colors disabled:opacity-50"
-                            title={isRTL ? 'حذف' : 'Delete'}
-                          >
-                            <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
-                          </button>
+                          <PermissionGate moduleKey="issued-checks" permissionKey={PERMISSIONS.DELETE}>
+                            <button
+                              onClick={() => onDelete(check.checkID)}
+                              disabled={deleting === check.checkID}
+                              className="p-1 hover:bg-red-100 dark:hover:bg-red-900/30 rounded transition-colors disabled:opacity-50"
+                              title={isRTL ? 'حذف' : 'Delete'}
+                            >
+                              <Trash2 className="w-4 h-4 text-red-600 dark:text-red-400" />
+                            </button>
+                          </PermissionGate>
                         )}
                       </div>
                     </td>

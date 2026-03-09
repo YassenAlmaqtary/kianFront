@@ -1,6 +1,7 @@
 import { useState, useCallback, useMemo } from 'react';
 import type { ApiUser, CreateUserData } from '../types/users';
 import type { Branch } from '../types/branches';
+import type { EmployeeLookupItem } from '../lib/api/endpoints/employees';
 import { UsersService } from '../services/usersService';
 import { useApiQuery } from './useApiQuery';
 import { useFormModal } from './useFormModal';
@@ -17,13 +18,18 @@ export function useUsers({ language }: UseUsersOptions) {
   const [error, setError] = useState<string | null>(null);
   const formModal = useFormModal<ApiUser>();
 
-  const { data, loading, error: loadError, refetch } = useApiQuery<{ users: ApiUser[]; branches: Branch[] }>({
+  const { data, loading, error: loadError, refetch } = useApiQuery<{
+    users: ApiUser[];
+    branches: Branch[];
+    employees: EmployeeLookupItem[];
+  }>({
     queryFn: () => service.loadData(),
     onError: (err) => setError(err.message),
   });
 
   const users = data?.users ?? [];
   const branches = data?.branches ?? [];
+  const employees = data?.employees ?? [];
 
   const search = useSearch<ApiUser>({
     data: users,
@@ -32,7 +38,7 @@ export function useUsers({ language }: UseUsersOptions) {
 
   const handleSubmit = useCallback(
     async (formData: CreateUserData) => {
-      const validation = service.validateForm(formData);
+      const validation = service.validateForm(formData, { isEdit: !!formModal.editingItem });
       if (!validation.isValid) {
         setError(validation.error || '');
         return;
@@ -86,9 +92,15 @@ export function useUsers({ language }: UseUsersOptions) {
     [service, branches]
   );
 
+  const getEmployeeName = useCallback(
+    (employeeId: number | null | undefined) => service.getEmployeeName(employeeId, employees),
+    [service, employees]
+  );
+
   return {
     users: search.filteredData,
     branches,
+    employees,
     loading,
     saving,
     deleting,
@@ -103,6 +115,7 @@ export function useUsers({ language }: UseUsersOptions) {
     handleSubmit,
     handleDelete,
     getBranchName,
+    getEmployeeName,
     refetch,
   };
 }

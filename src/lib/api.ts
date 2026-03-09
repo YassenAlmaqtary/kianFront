@@ -20,6 +20,9 @@ export {
   type ApiLoginResponse,
   type User,
   type AuthResponse,
+  type LoginUserBranchRole,
+  type LoginRequiresRoleSelection,
+  type LoginResult,
 } from './api/endpoints/auth';
 
 // ============================================
@@ -104,6 +107,14 @@ export {
   type ApiUser,
   type CreateUserData,
 } from './api/endpoints/users';
+
+// ============================================
+// Employees API (lookup للموظفين - ربط مع المستخدمين)
+// ============================================
+export {
+  employeesApi,
+  type EmployeeLookupItem,
+} from './api/endpoints/employees';
 
 // ============================================
 // UserBranches API (ربط المستخدم بالفرع والدور)

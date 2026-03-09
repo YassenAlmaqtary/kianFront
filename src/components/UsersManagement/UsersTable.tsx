@@ -1,6 +1,8 @@
 import React from 'react';
-import { Edit, Trash2, Users, Loader2, Store } from 'lucide-react';
+import { Edit, Trash2, Users, Loader2, Store, UserCircle } from 'lucide-react';
 import type { ApiUser } from '../../types/users';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 
 interface UsersTableProps {
   users: ApiUser[];
@@ -8,6 +10,7 @@ interface UsersTableProps {
   loading: boolean;
   deleting: number | null;
   getBranchName: (branchId: number) => string;
+  getEmployeeName: (employeeId: number | null | undefined) => string;
   onEdit: (user: ApiUser) => void;
   onDelete: (user: ApiUser) => void;
 }
@@ -18,6 +21,7 @@ export function UsersTable({
   loading,
   deleting,
   getBranchName,
+  getEmployeeName,
   onEdit,
   onDelete,
 }: UsersTableProps) {
@@ -56,6 +60,7 @@ export function UsersTable({
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">#</th>
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">{isRTL ? 'اسم المستخدم' : 'User Name'}</th>
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">{isRTL ? 'الفرع' : 'Branch'}</th>
+            <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">{isRTL ? 'الموظف' : 'Employee'}</th>
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">{isRTL ? 'نوع المستخدم' : 'User Type'}</th>
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">{isRTL ? 'الإجراءات' : 'Actions'}</th>
           </tr>
@@ -78,24 +83,34 @@ export function UsersTable({
                   <span className="text-gray-700 dark:text-slate-200">{getBranchName(u.branchId)}</span>
                 </div>
               </td>
+              <td className="px-6 py-4 text-sm">
+                <div className="flex items-center gap-2">
+                  <UserCircle className="w-4 h-4 text-gray-400" />
+                  <span className="text-gray-700 dark:text-slate-200">{getEmployeeName(u.employeeId)}</span>
+                </div>
+              </td>
               <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200 font-semibold">{u.typeId}</td>
               <td className="px-6 py-4">
                 <div className="flex items-center gap-2">
-                  <button
-                    onClick={() => onEdit(u)}
-                    className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
-                    title={isRTL ? 'تعديل' : 'Edit'}
-                  >
-                    <Edit className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => onDelete(u)}
-                    disabled={deleting === u.userId}
-                    className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
-                    title={isRTL ? 'حذف' : 'Delete'}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <PermissionGate moduleKey="users" permissionKey={PERMISSIONS.EDIT}>
+                    <button
+                      onClick={() => onEdit(u)}
+                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                      title={isRTL ? 'تعديل' : 'Edit'}
+                    >
+                      <Edit className="w-4 h-4" />
+                    </button>
+                  </PermissionGate>
+                  <PermissionGate moduleKey="users" permissionKey={PERMISSIONS.DELETE}>
+                    <button
+                      onClick={() => onDelete(u)}
+                      disabled={deleting === u.userId}
+                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
+                      title={isRTL ? 'حذف' : 'Delete'}
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </PermissionGate>
                 </div>
               </td>
             </tr>

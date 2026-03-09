@@ -1,5 +1,7 @@
 import React from 'react';
 import { Search, Eye, Edit, Trash2, CheckCircle, DollarSign, Calendar } from 'lucide-react';
+import { PermissionGate } from '../PermissionGate';
+import { PERMISSIONS } from '../../config/permissionKeys';
 import type { PaymentVoucher } from '../../types/paymentVouchers';
 
 interface PaymentVouchersTableProps {
@@ -143,15 +145,21 @@ export function PaymentVouchersTable({
                         </button>
                         {!voucher.isApproved && (
                           <>
-                            <button onClick={() => onEdit(voucher.voucherId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-indigo-500 transition-all active:scale-90" title={isRTL ? 'تعديل' : 'Edit'}>
-                              <Edit size={20} />
-                            </button>
-                            <button onClick={() => onDelete(voucher.voucherId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-rose-500 transition-all active:scale-90" title={isRTL ? 'حذف' : 'Delete'}>
-                              <Trash2 size={20} />
-                            </button>
-                            <button onClick={() => onPost(voucher.voucherId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-emerald-600 transition-all active:scale-90" title={isRTL ? 'ترحيل' : 'Post'}>
-                              <CheckCircle size={20} />
-                            </button>
+                            <PermissionGate moduleKey="payment-vouchers" permissionKey={PERMISSIONS.EDIT}>
+                              <button onClick={() => onEdit(voucher.voucherId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-indigo-500 transition-all active:scale-90" title={isRTL ? 'تعديل' : 'Edit'}>
+                                <Edit size={20} />
+                              </button>
+                            </PermissionGate>
+                            <PermissionGate moduleKey="payment-vouchers" permissionKey={PERMISSIONS.DELETE}>
+                              <button onClick={() => onDelete(voucher.voucherId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-rose-500 transition-all active:scale-90" title={isRTL ? 'حذف' : 'Delete'}>
+                                <Trash2 size={20} />
+                              </button>
+                            </PermissionGate>
+                            <PermissionGate moduleKey="payment-vouchers" permissionKey={PERMISSIONS.POST}>
+                              <button onClick={() => onPost(voucher.voucherId)} className="p-2.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl text-emerald-600 transition-all active:scale-90" title={isRTL ? 'ترحيل' : 'Post'}>
+                                <CheckCircle size={20} />
+                              </button>
+                            </PermissionGate>
                           </>
                         )}
                       </div>
