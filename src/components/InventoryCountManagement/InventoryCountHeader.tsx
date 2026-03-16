@@ -11,12 +11,13 @@ export function InventoryCountHeader({ language, onClose }: InventoryCountHeader
   const isRTL = language === 'ar';
   return (
     <ManagementHeader
-      icon={<ClipboardList className="w-8 h-8" />}
+      icon={<ClipboardList className="w-7 h-7" />}
       title={isRTL ? 'جرد الأصناف' : 'Inventory Stock'}
       subtitle={isRTL ? 'عرض أصناف المخزون للجرد والطباعة والتصدير' : 'View inventory items for count, print and export'}
       onClose={onClose}
       isRTL={isRTL}
       section="inventory"
+      compact
     />
   );
 }
