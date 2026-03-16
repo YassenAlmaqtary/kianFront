@@ -201,20 +201,24 @@ export const stockTakingApi = {
 
   /** جلب أصناف المستودع للجرد الكلي - GET /StockTaking/store-items/{storeId} */
   async getStoreItems(storeId: number): Promise<StockTakingStoreItemDto[]> {
-    const response = await apiRequest<StoreItemsResponse>(`/StockTaking/store-items/${storeId}`);
+    const response = await apiRequest<StoreItemsResponse | StockTakingStoreItemDto[]>(
+      `/StockTaking/store-items/${storeId}`,
+    );
     if (!response) return [];
+    if (Array.isArray(response)) return response as StockTakingStoreItemDto[];
     if (Array.isArray((response as StoreItemsResponse).data)) {
       return (response as StoreItemsResponse).data ?? [];
     }
     return [];
   },
 
-  /** جلب الأصناف المتاحة للتسوية (نفس شكل الاستجابة: itemId, itemName, barcode, unitId, unitName, batchNumber, expiryDate, systemQty, averageCost) - GET /StockTaking/available-for-adjustment */
+  /** جلب الأصناف المتاحة للتسوية (نفس شكل الاستجابة) - GET /StockTaking/available-for-adjustment */
   async getAvailableForAdjustment(storeId: number): Promise<StockTakingStoreItemDto[]> {
-    const response = await apiRequest<StoreItemsResponse>(
+    const response = await apiRequest<StoreItemsResponse | StockTakingStoreItemDto[]>(
       `/StockTaking/available-for-adjustment?storeId=${storeId}`,
     );
     if (!response) return [];
+    if (Array.isArray(response)) return response as StockTakingStoreItemDto[];
     if (Array.isArray((response as StoreItemsResponse).data)) {
       return (response as StoreItemsResponse).data ?? [];
     }

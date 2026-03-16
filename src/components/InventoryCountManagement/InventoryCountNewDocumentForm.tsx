@@ -343,25 +343,32 @@ export function InventoryCountNewDocumentForm({
     setLoadingItems(true);
     setStoreItems([]);
     try {
-      let data: StockTakingStoreItemDto[];
+      let data: StockTakingStoreItemDto[] = [];
       try {
-        data = await stockTakingApi.getAvailableForAdjustment(selectedStoreId);
-      } catch {
         data = await stockTakingApi.getStoreItems(selectedStoreId);
+      } catch {
+        try {
+          data = await stockTakingApi.getAvailableForAdjustment(selectedStoreId);
+        } catch {
+          throw new Error(isRTL ? 'فشل الاتصال بجهة store-items أو available-for-adjustment' : 'Failed to call store-items or available-for-adjustment');
+        }
       }
       if ((data ?? []).length === 0) {
-        data = await stockTakingApi.getStoreItems(selectedStoreId);
+        data = await stockTakingApi.getAvailableForAdjustment(selectedStoreId).catch(() => []);
       }
       const rows = (data ?? []).map(mapApiItemToRow);
       setStoreItems(rows);
+      if (rows.length === 0) {
+        toast.info(
+          baseLabel('تحميل الأصناف', 'Load items'),
+          baseLabel('لا توجد أصناف في هذا المستودع أو لم يُرجع الخادم بيانات.', 'No items in this store or the server returned no data.'),
+        );
+      }
     } catch (e) {
       console.error(e);
       toast.error(
         baseLabel('خطأ في التحميل', 'Load error'),
-        baseLabel(
-          'حدث خطأ أثناء تحميل أصناف المستودع.',
-          'An error occurred while loading store items.',
-        ),
+        e instanceof Error ? e.message : baseLabel('حدث خطأ أثناء تحميل أصناف المستودع.', 'An error occurred while loading store items.'),
       );
     } finally {
       setLoadingItems(false);
