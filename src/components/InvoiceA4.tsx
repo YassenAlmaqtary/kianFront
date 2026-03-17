@@ -614,7 +614,7 @@ export function InvoiceA4({ language, isDarkMode, type, onClose, onSave }: Invoi
                     <div className="bg-gradient-to-br from-emerald-50 to-teal-50 border-2 border-emerald-200 rounded-2xl p-6">
                       <div className="flex items-center justify-between mb-4">
                         <h3 className="text-lg font-black text-gray-900">
-                          {language === 'ar' ? '🛒 المنتجات' : '🛒 Products'}
+                          {language === 'ar' ? '🛒 الأصناف' : '🛒 Products'}
                         </h3>
                         <button
                           onClick={() => setShowProductSearch(!showProductSearch)}

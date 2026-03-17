@@ -137,7 +137,7 @@
     - `resolved_at` (timestamptz) - تاريخ الحل
     - `resolved_by` (uuid) - من حله
 
-  ### 12. سجل أسعار المنتجات (product_price_history)
+  ### 12. سجل أسعار الأصناف (product_price_history)
     - `id` (uuid, primary key)
     - `product_id` (uuid) - المنتج
     - `price_type` (text) - نوع السعر: cost, selling
@@ -457,7 +457,7 @@ CREATE POLICY "Authenticated users can manage alerts"
   USING (true)
   WITH CHECK (true);
 
--- سجل أسعار المنتجات
+-- سجل أسعار الأصناف
 CREATE TABLE IF NOT EXISTS product_price_history (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   product_id uuid REFERENCES products(id),

@@ -233,10 +233,10 @@ PRINT '✓ تم إنشاء جداول العملاء والموردين';
 GO
 
 -- ════════════════════════════════════════════════════════════
--- الخطوة 5: جداول المنتجات والمخزون
+-- الخطوة 5: جداول الأصناف والمخزون
 -- ════════════════════════════════════════════════════════════
 
-PRINT 'جاري إنشاء جداول المنتجات...';
+PRINT 'جاري إنشاء جداول الأصناف...';
 GO
 
 -- جدول التصنيفات
@@ -256,7 +256,7 @@ CREATE TABLE categories (
         REFERENCES categories(id)
 );
 
--- جدول المنتجات
+-- جدول الأصناف
 CREATE TABLE products (
     id UNIQUEIDENTIFIER PRIMARY KEY DEFAULT NEWID(),
     organization_id UNIQUEIDENTIFIER NOT NULL,
@@ -310,7 +310,7 @@ CREATE INDEX IX_products_barcode ON products(barcode);
 CREATE INDEX IX_inventory_product ON inventory(product_id);
 CREATE INDEX IX_inventory_branch ON inventory(branch_id);
 
-PRINT '✓ تم إنشاء جداول المنتجات والمخزون';
+PRINT '✓ تم إنشاء جداول الأصناف والمخزون';
 GO
 
 -- ════════════════════════════════════════════════════════════
@@ -428,7 +428,7 @@ PRINT '  ✓ قاعدة البيانات KAYAN_ERP';
 PRINT '  ✓ جداول المصادقة (auth_users, auth_sessions)';
 PRINT '  ✓ الجداول الأساسية (organizations, branches, profiles)';
 PRINT '  ✓ جداول العملاء والموردين';
-PRINT '  ✓ جداول المنتجات والمخزون';
+PRINT '  ✓ جداول الأصناف والمخزون';
 PRINT '  ✓ جداول الفواتير';
 PRINT '  ✓ جميع الـ Indexes';
 PRINT '  ✓ دوال المساعدة';

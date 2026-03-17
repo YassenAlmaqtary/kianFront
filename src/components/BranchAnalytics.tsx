@@ -317,7 +317,7 @@ export function BranchAnalytics({ language, isDarkMode }: BranchAnalyticsProps) 
         <div className="bg-gradient-to-br from-orange-500 to-red-500 rounded p-2 text-white shadow">
           <div className="flex items-center gap-1 mb-1">
             <Package className="w-3 h-3" />
-            <h4 className="text-[10px] font-medium">{isRTL ? 'إجمالي المنتجات' : 'Total Products'}</h4>
+            <h4 className="text-[10px] font-medium">{isRTL ? 'إجمالي الأصناف' : 'Total Products'}</h4>
           </div>
           <p className="text-lg font-bold leading-tight">4,450</p>
         </div>

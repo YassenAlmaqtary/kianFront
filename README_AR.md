@@ -342,7 +342,7 @@ npm run build
 | `users` | بيانات المستخدمين |
 | `organizations` | المؤسسات |
 | `branches` | الفروع |
-| `products` | المنتجات |
+| `products` | الأصناف |
 | `categories` | الفئات |
 | `customers` | العملاء |
 | `suppliers` | الموردين |

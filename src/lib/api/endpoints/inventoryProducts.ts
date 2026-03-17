@@ -1,5 +1,5 @@
 /**
- * API المنتجات (المخزون) والمنتجات القديمة - /Products و /products
+ * API الأصناف (المخزون) والأصناف القديمة - /Products و /products
  */
 import { apiRequest } from '../client';
 
@@ -147,7 +147,7 @@ export const inventoryProductsApi = {
     if (response && typeof response === 'object' && 'data' in response) {
       const listResponse = response as ProductListResponse;
       if (listResponse.success === false) {
-        throw new Error(listResponse.message || 'فشل جلب المنتجات');
+        throw new Error(listResponse.message || 'فشل جلب الأصناف');
       }
       if (!listResponse.data) return [];
       return listResponse.data;

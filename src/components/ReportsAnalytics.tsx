@@ -681,7 +681,7 @@ function getReportConfig(type: string) {
               change: -3.2
             },
             items: {
-              label: 'عدد المنتجات',
+              label: 'عدد الأصناف',
               value: totalItems.toLocaleString('ar-SA'),
               icon: Package,
               color: 'blue',

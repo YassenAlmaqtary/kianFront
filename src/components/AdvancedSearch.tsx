@@ -298,7 +298,7 @@ function getSearchConfig(searchType: string): any {
     },
     'product-inquiry': {
       title: 'استعلام عن منتج',
-      description: 'البحث في كتالوج المنتجات',
+      description: 'البحث في كتالوج الأصناف',
       icon: Package,
       gradient: 'from-rose-500 to-pink-600',
       table: 'products',

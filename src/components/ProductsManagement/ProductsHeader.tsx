@@ -19,10 +19,10 @@ export function ProductsHeader({
   return (
     <ManagementHeader
       icon={<Package className="w-8 h-8" />}
-      title={isRTL ? 'إدارة المنتجات' : 'Products Management'}
+      title={isRTL ? 'إدارة الأصناف' : 'Products Management'}
       subtitle={
         isRTL
-          ? 'إضافة وتعديل المنتجات المتاحة في نظام KAYAN ERP'
+          ? 'إضافة وتعديل الأصناف المتاحة في نظام KAYAN ERP'
           : 'Add and manage products available in KAYAN ERP system'
       }
       addLabel={canAdd ? (isRTL ? 'إضافة جديد' : 'Add New') : undefined}

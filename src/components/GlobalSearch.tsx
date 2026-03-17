@@ -46,8 +46,8 @@ export function GlobalSearch({ language, isDarkMode, onNavigate }: GlobalSearchP
     {
       id: 'products',
       type: 'section',
-      title: isRTL ? 'المنتجات' : 'Products',
-      subtitle: isRTL ? 'إدارة المنتجات والمخزون' : 'Manage products and inventory',
+      title: isRTL ? 'الأصناف' : 'Products',
+      subtitle: isRTL ? 'إدارة الأصناف والمخزون' : 'Manage products and inventory',
       icon: <Package className="w-5 h-5" />,
       action: () => onNavigate('sales', 'products')
     },

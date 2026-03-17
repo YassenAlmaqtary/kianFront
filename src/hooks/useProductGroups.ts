@@ -14,7 +14,7 @@ export function useProductGroups({ language }: UseProductGroupsOptions) {
     getId: (item) => item.groupId,
     language,
     searchFields: ['groupName', 'groupId'],
-    deleteErrorAr: 'فشل في حذف مجموعة المنتجات',
+    deleteErrorAr: 'فشل في حذف مجموعة الأصناف',
     deleteErrorEn: 'Failed to delete product group',
   });
 

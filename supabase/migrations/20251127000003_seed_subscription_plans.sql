@@ -110,7 +110,7 @@ FROM (VALUES
   ('invoicing', 'Invoicing', 'الفواتير', 'true'),
   ('inventory', 'Inventory Management', 'إدارة المخزون', 'true'),
   ('customers', 'Customer Management', 'إدارة العملاء', 'true'),
-  ('products', 'Product Management', 'إدارة المنتجات', 'true'),
+  ('products', 'Product Management', 'إدارة الأصناف', 'true'),
   ('reports_basic', 'Basic Reports', 'التقارير الأساسية', 'true'),
   ('zatca_phase1', 'ZATCA Phase 1', 'هيئة الزكاة المرحلة 1', 'true'),
   ('vat_reports', 'VAT Reports', 'تقارير الضريبة', 'true'),

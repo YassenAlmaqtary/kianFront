@@ -549,11 +549,11 @@ export function POSSystem({ language, isDarkMode }: POSSystemProps) {
               </button>
               <button className={`flex items-center gap-2 px-4 py-2 rounded-xl ${isDarkMode ? 'bg-slate-800/50 border border-amber-500/50 text-amber-300 hover:bg-slate-700' : 'bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100'} transition-colors shadow-sm text-sm font-bold`}>
                 <Star className="w-4 h-4" />
-                تقرير المنتجات الأكثر مبيعاً
+                تقرير الأصناف الأكثر مبيعاً
               </button>
               <button className={`flex items-center gap-2 px-4 py-2 rounded-xl ${isDarkMode ? 'bg-slate-800/50 border border-amber-500/50 text-amber-300 hover:bg-slate-700' : 'bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100'} transition-colors shadow-sm text-sm font-bold`}>
                 <Zap className="w-4 h-4" />
-                تقرير المنتجات الراكدة
+                تقرير الأصناف الراكدة
               </button>
               <button className={`flex items-center gap-2 px-4 py-2 rounded-xl ${isDarkMode ? 'bg-slate-800/50 border border-amber-500/50 text-amber-300 hover:bg-slate-700' : 'bg-amber-50 border border-amber-300 text-amber-700 hover:bg-amber-100'} transition-colors shadow-sm text-sm font-bold`}>
                 <X className="w-4 h-4" />
@@ -622,7 +622,7 @@ export function POSSystem({ language, isDarkMode }: POSSystemProps) {
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="ابحث عن المنتجات..."
+                placeholder="ابحث عن الأصناف..."
                 className={`flex-1 bg-transparent ${isDarkMode ? 'text-white placeholder-slate-500' : 'text-slate-900 placeholder-slate-400'} text-base font-medium focus:outline-none`}
               />
               <span className={`text-sm font-bold ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>

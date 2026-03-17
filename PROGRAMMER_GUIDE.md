@@ -365,7 +365,7 @@ function verifyToken(token: string) {
 
 ## 📊 العمل مع البيانات
 
-### مثال: جلب المنتجات
+### مثال: جلب الأصناف
 
 ```typescript
 // في component
@@ -393,7 +393,7 @@ function ProductList() {
       const data = await response.json();
       setProducts(data);
     } catch (error) {
-      console.error('خطأ في تحميل المنتجات:', error);
+      console.error('خطأ في تحميل الأصناف:', error);
     } finally {
       setLoading(false);
     }
@@ -453,7 +453,7 @@ async function createNewInvoice(cartItems: any[], customerId: string) {
 ### 1. نظام نقاط البيع (FullScreenPOS.tsx)
 
 الوظائف الرئيسية:
-- عرض المنتجات حسب الفئات
+- عرض الأصناف حسب الفئات
 - إضافة للسلة
 - حساب الضريبة
 - معالجة الدفع
@@ -464,13 +464,13 @@ async function createNewInvoice(cartItems: any[], customerId: string) {
 المميزات:
 - إحصائيات يومية
 - مبيعات اليوم
-- المنتجات الأكثر مبيعاً
+- الأصناف الأكثر مبيعاً
 - تنبيهات المخزون
 
 ### 3. الإدارة الشاملة (UniversalManagement.tsx)
 
 يشمل:
-- إدارة المنتجات
+- إدارة الأصناف
 - إدارة الفئات
 - إدارة العملاء
 - إدارة المستخدمين
@@ -501,7 +501,7 @@ app.post('/api/auth/login', async (req, res) => {
   }
 });
 
-// جلب المنتجات
+// جلب الأصناف
 app.get('/api/products', async (req, res) => {
   try {
     const products = await getProducts();

@@ -222,7 +222,7 @@ export function AdvancedDashboard({ language, isDarkMode }: AdvancedDashboardPro
           </div>
           <h3 className="text-[10px] font-medium mb-0.5 flex items-center gap-0.5">
             <Target className="w-2.5 h-2.5" />
-            {language === 'ar' ? 'المنتجات' : 'Products'}
+            {language === 'ar' ? 'الأصناف' : 'Products'}
           </h3>
           <p className="text-lg font-bold leading-tight">856</p>
           <div className="mt-0.5 flex items-center gap-0.5 text-[10px]">
@@ -307,7 +307,7 @@ export function AdvancedDashboard({ language, isDarkMode }: AdvancedDashboardPro
         />
         <StatCard
           icon={Package}
-          title={language === 'ar' ? 'المنتجات' : 'Products'}
+          title={language === 'ar' ? 'الأصناف' : 'Products'}
           value={stats.products.current.toLocaleString()}
           color="from-amber-500 to-orange-600"
         />

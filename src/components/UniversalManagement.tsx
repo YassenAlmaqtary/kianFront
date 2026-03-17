@@ -776,8 +776,8 @@ function getModuleConfig(module: string, subModule: string, language: 'ar' | 'en
       defaultFormData: {}
     },
     'inventory-products': {
-      title: 'إدارة المنتجات',
-      description: 'إدارة كتالوج المنتجات الكامل',
+      title: 'إدارة الأصناف',
+      description: 'إدارة كتالوج الأصناف الكامل',
       icon: Package,
       gradient: 'from-rose-500 to-pink-600',
       table: 'products',
@@ -807,7 +807,7 @@ function getModuleConfig(module: string, subModule: string, language: 'ar' | 'en
     },
     'inventory-categories': {
       title: 'التصنيفات',
-      description: 'إدارة تصنيفات المنتجات',
+      description: 'إدارة تصنيفات الأصناف',
       icon: ClipboardList,
       gradient: 'from-rose-500 to-pink-600',
       table: 'categories',

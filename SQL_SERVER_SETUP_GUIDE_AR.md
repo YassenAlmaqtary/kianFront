@@ -100,9 +100,9 @@ project/
 - `GET /api/invoices/:id` - الحصول على فاتورة واحدة
 - `POST /api/invoices` - إنشاء فاتورة جديدة
 
-### المنتجات (Products)
+### الأصناف (Products)
 
-- `GET /api/products` - الحصول على جميع المنتجات
+- `GET /api/products` - الحصول على جميع الأصناف
 
 ### العملاء (Customers)
 

@@ -45,7 +45,7 @@ export function ProductGroupForm({ isOpen, editingGroup, language, saving, error
   if (!isOpen) return null;
 
   const title = editingGroup
-    ? (isRTL ? 'تعديل مجموعة المنتجات' : 'Edit Product Group')
+    ? (isRTL ? 'تعديل مجموعة الأصناف' : 'Edit Product Group')
     : (isRTL ? 'إضافة مجموعة منتجات' : 'Add Product Group');
 
   return (

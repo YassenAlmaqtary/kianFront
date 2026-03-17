@@ -349,7 +349,7 @@ export function InvoiceForm({ language, isDarkMode, type, onClose, onSuccess }: 
             <div>
               <div className="flex items-center justify-between mb-3">
                 <label className={`text-sm font-bold ${isDarkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                  {language === 'ar' ? 'المنتجات' : 'Products'}
+                  {language === 'ar' ? 'الأصناف' : 'Products'}
                 </label>
               </div>
 

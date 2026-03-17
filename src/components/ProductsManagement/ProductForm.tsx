@@ -313,10 +313,10 @@ export function ProductForm({
               {editingProduct
                 ? (isRTL ? 'تعديل' : 'Edit') +
                   ' - ' +
-                  (isRTL ? 'إدارة المنتجات' : 'Products Management')
+                  (isRTL ? 'إدارة الأصناف' : 'Products Management')
                 : (isRTL ? 'إضافة جديد' : 'Add New') +
                   ' - ' +
-                  (isRTL ? 'إدارة المنتجات' : 'Products Management')}
+                  (isRTL ? 'إدارة الأصناف' : 'Products Management')}
             </h3>
             <button
               type="button"
@@ -832,7 +832,7 @@ export function ProductForm({
           </div>
           )}
 
-          {/* Tab: المزيد - إعدادات مالية ورصيد افتتاحي لتوافق API المنتجات الجديد */}
+          {/* Tab: المزيد - إعدادات مالية ورصيد افتتاحي لتوافق API الأصناف الجديد */}
           {activeTab === 'extra' && (
           <div className="space-y-6">
             <h4 className={sectionTitleClass}>

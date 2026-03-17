@@ -38,7 +38,7 @@
     - description (text)
     - created_at (timestamptz)
 
-  ### 5. products (المنتجات)
+  ### 5. products (الأصناف)
     - id (uuid)
     - name (text)
     - sku (text, فريد)
@@ -238,7 +238,7 @@ CREATE POLICY "Authenticated users can update categories"
   USING (true)
   WITH CHECK (true);
 
--- جدول المنتجات
+-- جدول الأصناف
 CREATE TABLE IF NOT EXISTS products (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   name text NOT NULL,

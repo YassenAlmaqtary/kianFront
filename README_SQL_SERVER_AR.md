@@ -106,8 +106,8 @@ const newInvoice = await invoicesApi.create({
 - `GET /api/invoices/:id` - فاتورة واحدة
 - `POST /api/invoices` - إنشاء فاتورة
 
-### المنتجات
-- `GET /api/products` - جميع المنتجات
+### الأصناف
+- `GET /api/products` - جميع الأصناف
 
 ### العملاء
 - `GET /api/customers` - جميع العملاء

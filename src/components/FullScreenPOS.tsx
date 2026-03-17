@@ -660,7 +660,7 @@ export function FullScreenPOS({ language, isDarkMode, onClose }: FullScreenPOSPr
                 <div className="flex flex-col items-center justify-center py-6 text-center">
                   <ShoppingCart className="w-12 h-12 text-gray-300 mb-2" />
                   <p className="text-sm font-semibold text-gray-400">السلة فارغة</p>
-                  <p className="text-xs text-gray-500">اختر المنتجات لإضافتها</p>
+                  <p className="text-xs text-gray-500">اختر الأصناف لإضافتها</p>
                 </div>
               ) : (
                 <div className="space-y-2 max-h-[350px] overflow-y-auto">
@@ -784,8 +784,8 @@ export function FullScreenPOS({ language, isDarkMode, onClose }: FullScreenPOSPr
                     <h3 className="text-xs font-bold bg-gradient-to-r from-blue-600 to-cyan-600 bg-clip-text text-transparent whitespace-nowrap">
                       {(() => {
                         const category = categories.find(c => c.id === selectedCategory);
-                        const catName = category ? categoryNames[category.name] || category.name : 'المنتجات';
-                        return selectedCategory === 'all' ? 'جميع المنتجات' : `منتجات ${catName}`;
+                        const catName = category ? categoryNames[category.name] || category.name : 'الأصناف';
+                        return selectedCategory === 'all' ? 'جميع الأصناف' : `منتجات ${catName}`;
                       })()}
                     </h3>
                     <span className="text-xs font-semibold text-gray-500">({filteredProducts.length})</span>

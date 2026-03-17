@@ -3,13 +3,13 @@ import type { ProductGroup, CreateProductGroupData } from '../types/productGroup
 import { createCrudService } from './createCrudService';
 
 /**
- * خدمة مجموعات المنتجات - تستخدم النمط العام createCrudService.
+ * خدمة مجموعات الأصناف - تستخدم النمط العام createCrudService.
  */
 export function getProductGroupsService(language: 'ar' | 'en') {
   return createCrudService<ProductGroup, CreateProductGroupData>(
     {
       api: productGroupsApi,
-      entityNameAr: 'مجموعة المنتجات',
+      entityNameAr: 'مجموعة الأصناف',
       entityNameEn: 'Product Group',
       requiredField: 'groupName',
       requiredMessageAr: 'يرجى ملء جميع الحقول المطلوبة',

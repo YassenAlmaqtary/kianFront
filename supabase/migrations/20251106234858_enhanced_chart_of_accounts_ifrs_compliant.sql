@@ -43,7 +43,7 @@
   - الأجور المباشرة (Direct Labor)
   - التكاليف الصناعية غير المباشرة (Manufacturing Overhead)
   - الإنتاج تحت التشغيل (Work in Progress)
-  - المنتجات التامة (Finished Goods)
+  - الأصناف التامة (Finished Goods)
   
   ### 6. حسابات الموارد البشرية
   - رواتب الموظفين (Employee Salaries)

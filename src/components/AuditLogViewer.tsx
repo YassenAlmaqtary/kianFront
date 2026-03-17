@@ -105,7 +105,7 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
       companies: 'الشركات',
       currencies: 'العملات',
       users: 'المستخدمين',
-      products: 'المنتجات',
+      products: 'الأصناف',
       customers: 'العملاء',
       suppliers: 'الموردين',
       invoices: 'الفواتير',

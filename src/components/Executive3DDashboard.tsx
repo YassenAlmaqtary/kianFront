@@ -124,7 +124,7 @@ export function Executive3DDashboard() {
           { id: 'financial', label: 'المالية', icon: DollarSign, color: 'from-green-500 to-emerald-600' },
           { id: 'operations', label: 'العمليات', icon: Zap, color: 'from-blue-500 to-cyan-600' },
           { id: 'customers', label: 'العملاء', icon: Users, color: 'from-purple-500 to-pink-600' },
-          { id: 'products', label: 'المنتجات', icon: Package, color: 'from-orange-500 to-red-600' }
+          { id: 'products', label: 'الأصناف', icon: Package, color: 'from-orange-500 to-red-600' }
         ].map((view) => {
           const Icon = view.icon;
           const isActive = activeView === view.id;
@@ -302,7 +302,7 @@ export function Executive3DDashboard() {
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {[
           { label: 'كفاءة العمليات', value: metrics.operations.efficiency, color: 'blue', icon: Zap },
-          { label: 'جودة المنتجات', value: metrics.operations.quality, color: 'green', icon: Award },
+          { label: 'جودة الأصناف', value: metrics.operations.quality, color: 'green', icon: Award },
           { label: 'إنتاجية الموظفين', value: metrics.employees.productive, color: 'purple', icon: Users },
           { label: 'رضا العملاء', value: metrics.customers.retention, color: 'pink', icon: Target }
         ].map((stat, idx) => {

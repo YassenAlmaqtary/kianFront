@@ -470,7 +470,7 @@ function MainApp() {
       'quick-search': [
         { id: 'qs-all', icon: Search, nameAr: 'بحث شامل', nameEn: 'Search All' },
         { id: 'qs-invoices', icon: Receipt, nameAr: 'الفواتير', nameEn: 'Invoices' },
-        { id: 'qs-products', icon: Package, nameAr: 'المنتجات', nameEn: 'Products' },
+        { id: 'qs-products', icon: Package, nameAr: 'الأصناف', nameEn: 'Products' },
         { id: 'qs-customers', icon: Users, nameAr: 'العملاء', nameEn: 'Customers' },
       ],
       'customer-inquiry': [
@@ -657,7 +657,7 @@ function MainApp() {
       subItems: [
         { id: 'accounts', icon: Calculator, nameAr: 'شجرة الحسابات', nameEn: 'Chart of Accounts' },
         { id: 'financial-chart', icon: FolderTree, nameAr: 'الدليل المالي', nameEn: 'Financial Chart' },
-        { id: 'payment-methods', icon: CreditCard, nameAr: 'طرق الدفع', nameEn: 'Payment Methods' },
+        // { id: 'payment-methods', icon: CreditCard, nameAr: 'طرق الدفع', nameEn: 'Payment Methods' },
         { id: 'fiscal-years', icon: CalendarDays, nameAr: 'السنوات المالية', nameEn: 'Fiscal Years' },
 
         { id: 'accounting-periods', icon: Calendar, nameAr: 'الفترات المحاسبية', nameEn: 'Accounting Periods' },
@@ -680,20 +680,20 @@ function MainApp() {
         { id: 'issued-checks', icon: CheckSquare, nameAr: 'الشيكات الصادرة', nameEn: 'Issued Checks' },
         { id: 'cash', icon: Wallet, nameAr: 'الخزينة', nameEn: 'Cash Management' },
         { id: 'budget', icon: Target, nameAr: 'الميزانية', nameEn: 'Budget' },
-        { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
-        { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
+        // { id: 'assets', icon: Building2, nameAr: 'الأصول', nameEn: 'Assets' },
+        // { id: 'expenses', icon: ShoppingBag, nameAr: 'المصروفات', nameEn: 'Expenses' },
 
       ]
     },
     {
       id: 'inventory',
       icon: Package,
-      nameAr: 'إدارة المخزون',
+      nameAr: 'إدارة المخزون والجرد',
       nameEn: 'Inventory Management',
       color: 'from-red-500 to-rose-600',
       subItems: [
-        { id: 'categories', icon: ClipboardList, nameAr: 'التصنيفات', nameEn: 'Categories' },
-        { id: 'products', icon: Package, nameAr: 'إدارة المنتجات', nameEn: 'Product Management' },
+        { id: 'categories', icon: ClipboardList, nameAr: 'المجموعات المخزنية', nameEn: 'Categories' },
+        { id: 'products', icon: Package, nameAr: 'إدارة الأصناف', nameEn: 'Product Management' },
         { id: 'warehouses', icon: Warehouse, nameAr: 'المستودعات', nameEn: 'Warehouses' },
         { id: 'stock-transfer', icon: TrendingUp, nameAr: 'نقل المخزون', nameEn: 'Stock Transfer' },
         { id: 'stock-count', icon: ClipboardList, nameAr: 'جرد المخزون', nameEn: 'Stock Count' },
@@ -756,7 +756,7 @@ function MainApp() {
         { id: 'profit-loss', icon: TrendingUp, nameAr: 'الأرباح والخسائر', nameEn: 'Profit & Loss' },
         { id: 'tax-reports', icon: FileText, nameAr: 'التقارير الضريبية', nameEn: 'Tax Reports' },
         { id: 'customer-analysis', icon: Users, nameAr: 'تحليل العملاء', nameEn: 'Customer Analysis' },
-        { id: 'product-performance', icon: Activity, nameAr: 'أداء المنتجات', nameEn: 'Product Performance' },
+        { id: 'product-performance', icon: Activity, nameAr: 'أداء الأصناف', nameEn: 'Product Performance' },
       ]
     },
     {
@@ -1380,13 +1380,13 @@ function MainApp() {
                           return;
                         }
 
-                        // فتح modal مباشرة لإدارة مجموعات المنتجات عند الضغط على التصنيفات
+                        // فتح modal مباشرة لإدارة مجموعات الأصناف عند الضغط على التصنيفات
                         if (subItem.id === 'categories') {
                           setShowProductGroupsManagement(true);
                           return;
                         }
 
-                        // فتح modal مباشرة لإدارة المنتجات عند الضغط على المنتجات
+                        // فتح modal مباشرة لإدارة الأصناف عند الضغط على الأصناف
                         if (subItem.id === 'products') {
                           setShowProductsManagement(true);
                           return;
@@ -1506,7 +1506,7 @@ function MainApp() {
                           } else if (subItem.id === 'perm-screens') {
                             setPermissionsPlaceholderType('screens');
                           } else if (subItem.id === 'cat-manage') {
-                            // فتح واجهة إدارة مجموعات المنتجات كـ modal
+                            // فتح واجهة إدارة مجموعات الأصناف كـ modal
                             setShowProductGroupsManagement(true);
                           } else if (subItem.id === 'cat-new') {
                             // فتح واجهة إضافة مجموعة منتجات جديدة

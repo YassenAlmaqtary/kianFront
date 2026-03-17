@@ -122,7 +122,7 @@ END
 GO
 
 -- =====================================================
--- جدول المنتجات (Products)
+-- جدول الأصناف (Products)
 -- =====================================================
 IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'products')
 BEGIN

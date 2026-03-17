@@ -155,7 +155,7 @@ app.post('/api/invoices', async (req, res) => {
 // Products Endpoints
 // ============================================
 
-// الحصول على جميع المنتجات
+// الحصول على جميع الأصناف
 app.get('/api/products', async (req, res) => {
   try {
     const { organization_id, category_id } = req.query;
@@ -179,7 +179,7 @@ app.get('/api/products', async (req, res) => {
     res.json(products);
   } catch (error) {
     console.error('Get products error:', error);
-    res.status(500).json({ error: 'حدث خطأ أثناء جلب المنتجات' });
+    res.status(500).json({ error: 'حدث خطأ أثناء جلب الأصناف' });
   }
 });
 

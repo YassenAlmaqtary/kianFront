@@ -295,7 +295,7 @@ BEGIN
     ('11301', 'مخزون البضائع', 'Merchandise Inventory', assets_type_id, (SELECT id FROM chart_of_accounts WHERE account_code = '11300'), 3),
     ('11302', 'مخزون المواد الخام', 'Raw Materials Inventory', assets_type_id, (SELECT id FROM chart_of_accounts WHERE account_code = '11300'), 3),
     ('11303', 'مخزون الإنتاج تحت التشغيل', 'Work in Progress', assets_type_id, (SELECT id FROM chart_of_accounts WHERE account_code = '11300'), 3),
-    ('11304', 'مخزون المنتجات التامة', 'Finished Goods', assets_type_id, (SELECT id FROM chart_of_accounts WHERE account_code = '11300'), 3);
+    ('11304', 'مخزون الأصناف التامة', 'Finished Goods', assets_type_id, (SELECT id FROM chart_of_accounts WHERE account_code = '11300'), 3);
   
   -- الأصول الثابتة (12xxx)
   INSERT INTO chart_of_accounts (account_code, account_name_ar, account_name_en, account_type_id, level, is_main_account)

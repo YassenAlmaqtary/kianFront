@@ -398,7 +398,7 @@ export function Dashboard({ language, isDarkMode }: DashboardProps) {
               <Star className="w-8 h-8 animate-pulse text-yellow-300" />
             </div>
             <h3 className="text-5xl font-black mb-2">{stats.totalProducts}</h3>
-            <p className="text-purple-100 font-bold text-lg">{isRTL ? '📦 المنتجات' : '📦 Products'}</p>
+            <p className="text-purple-100 font-bold text-lg">{isRTL ? '📦 الأصناف' : '📦 Products'}</p>
             <div className="mt-3 flex items-center gap-2 bg-white/20 rounded-lg px-3 py-2">
               {stats.lowStockProducts > 0 ? (
                 <>
@@ -517,7 +517,7 @@ export function Dashboard({ language, isDarkMode }: DashboardProps) {
                 )}
               </div>
               <p className="text-xs font-semibold text-gray-500 uppercase mb-1">
-                {isRTL ? 'المنتجات' : 'Products'}
+                {isRTL ? 'الأصناف' : 'Products'}
               </p>
               <h3 className="text-2xl font-black text-gray-900">
                 {stats.totalProducts}
@@ -785,7 +785,7 @@ export function Dashboard({ language, isDarkMode }: DashboardProps) {
             <div className="mb-6">
               <h3 className="text-2xl font-black text-gray-900 mb-1 flex items-center gap-2">
                 <Award className="w-7 h-7 text-yellow-500 animate-bounce" />
-                {isRTL ? '🏆 المنتجات الأكثر مبيعاً' : '🏆 Best Selling Products'}
+                {isRTL ? '🏆 الأصناف الأكثر مبيعاً' : '🏆 Best Selling Products'}
               </h3>
               <p className="text-sm text-gray-500">{isRTL ? 'الأفضل أداءً مع التقييمات' : 'Top Performers with Ratings'}</p>
             </div>

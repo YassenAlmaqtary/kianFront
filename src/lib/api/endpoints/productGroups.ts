@@ -1,5 +1,5 @@
 /**
- * API مجموعات المنتجات (الأصناف) - GET/POST/PUT/DELETE /ProductsGroups
+ * API مجموعات الأصناف (الأصناف) - GET/POST/PUT/DELETE /ProductsGroups
  */
 import { apiRequest } from '../client';
 
@@ -38,7 +38,7 @@ export const productGroupsApi = {
     if (response && typeof response === 'object' && 'data' in response) {
       const listResponse = response as ProductGroupListResponse;
       if (!listResponse.success) {
-        throw new Error(listResponse.message || 'فشل جلب مجموعات المنتجات');
+        throw new Error(listResponse.message || 'فشل جلب مجموعات الأصناف');
       }
       if (!listResponse.data) return [];
       return listResponse.data;
@@ -53,7 +53,7 @@ export const productGroupsApi = {
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       const singleResponse = response as ProductGroupSingleResponse;
       if (!singleResponse.success) {
-        throw new Error(singleResponse.message || 'فشل جلب مجموعة المنتجات');
+        throw new Error(singleResponse.message || 'فشل جلب مجموعة الأصناف');
       }
       return singleResponse.data;
     }
@@ -74,7 +74,7 @@ export const productGroupsApi = {
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       const singleResponse = response as ProductGroupSingleResponse;
       if (!singleResponse.success) {
-        throw new Error(singleResponse.message || 'فشل إنشاء مجموعة المنتجات');
+        throw new Error(singleResponse.message || 'فشل إنشاء مجموعة الأصناف');
       }
       return singleResponse.data;
     }
@@ -96,7 +96,7 @@ export const productGroupsApi = {
     if (response && typeof response === 'object' && 'data' in response && 'success' in response) {
       const singleResponse = response as ProductGroupSingleResponse;
       if (!singleResponse.success) {
-        throw new Error(singleResponse.message || 'فشل تحديث مجموعة المنتجات');
+        throw new Error(singleResponse.message || 'فشل تحديث مجموعة الأصناف');
       }
       return singleResponse.data;
     }

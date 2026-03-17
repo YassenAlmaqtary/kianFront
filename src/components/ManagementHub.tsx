@@ -41,7 +41,7 @@ export function ManagementHub({ module, onClose }: ManagementHubProps) {
       color: 'rose',
       icon: Package,
       tabs: [
-        { id: 'products', name: 'إدارة المنتجات', icon: Package },
+        { id: 'products', name: 'إدارة الأصناف', icon: Package },
         { id: 'categories', name: 'التصنيفات', icon: Package },
         { id: 'warehouses', name: 'المستودعات', icon: Package },
         { id: 'stock-transfer', name: 'نقل المخزون', icon: TrendingUp },
@@ -143,7 +143,7 @@ function TabContent({ moduleType, tabId, color }: { moduleType: string; tabId: s
     const titles: Record<string, string> = {
       customers: 'إدارة العملاء',
       suppliers: 'إدارة الموردين',
-      products: 'إدارة المنتجات',
+      products: 'إدارة الأصناف',
       invoices: 'فواتير المبيعات',
       'purchase-invoices': 'فواتير المشتريات',
       quotes: 'عروض الأسعار',

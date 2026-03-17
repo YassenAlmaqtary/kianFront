@@ -32,7 +32,7 @@ export function CommandPalette({ isOpen, onClose, onNavigate, language, isDarkMo
     { id: 'pos', label: isRTL ? 'نقاط البيع' : 'POS', icon: ShoppingCart, section: 'sales', subSection: 'pos', keywords: ['pos', 'نقاط', 'بيع'], category: isRTL ? 'مبيعات' : 'Sales' },
     { id: 'invoices', label: isRTL ? 'الفواتير' : 'Invoices', icon: FileText, section: 'sales', subSection: 'invoices', keywords: ['invoices', 'فواتير'], category: isRTL ? 'مبيعات' : 'Sales' },
     { id: 'customers', label: isRTL ? 'العملاء' : 'Customers', icon: Users, section: 'sales', subSection: 'customers', keywords: ['customers', 'عملاء'], category: isRTL ? 'مبيعات' : 'Sales' },
-    { id: 'products', label: isRTL ? 'المنتجات' : 'Products', icon: Package, section: 'inventory', subSection: 'products', keywords: ['products', 'منتجات', 'مخزون'], category: isRTL ? 'مخزون' : 'Inventory' },
+    { id: 'products', label: isRTL ? 'الأصناف' : 'Products', icon: Package, section: 'inventory', subSection: 'products', keywords: ['products', 'منتجات', 'مخزون'], category: isRTL ? 'مخزون' : 'Inventory' },
     { id: 'settings', label: isRTL ? 'الإعدادات' : 'Settings', icon: Settings, section: 'settings', keywords: ['settings', 'إعدادات'], category: isRTL ? 'عام' : 'General' },
   ];
 

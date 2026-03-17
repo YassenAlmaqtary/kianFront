@@ -30,7 +30,7 @@ DATABASE_SQL_SERVER/
 - users (المستخدمين)
 - organizations (المؤسسات)
 - branches (الفروع)
-- products (المنتجات)
+- products (الأصناف)
 - categories (الفئات)
 - customers (العملاء)
 - suppliers (الموردين)

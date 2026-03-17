@@ -82,7 +82,7 @@ export function ProductGroupsManagement({ language, isDarkMode, onClose }: Produ
           title={isRTL ? 'تأكيد الحذف' : 'Confirm Deletion'}
           message={
             isRTL
-              ? `هل أنت متأكد من حذف مجموعة المنتجات "${groupToDelete.groupName}"؟`
+              ? `هل أنت متأكد من حذف مجموعة الأصناف "${groupToDelete.groupName}"؟`
               : `Are you sure you want to delete the product group "${groupToDelete.groupName}"?`
           }
           confirmText={isRTL ? 'حذف' : 'Delete'}

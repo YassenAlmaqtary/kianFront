@@ -378,9 +378,9 @@ VITE_APP_URL=http://localhost:5173
 - `customers` - العملاء
 - `suppliers` - الموردون
 
-### **المنتجات:**
+### **الأصناف:**
 - `categories` - التصنيفات
-- `products` - المنتجات
+- `products` - الأصناف
 - `inventory` - المخزون
 
 ### **المعاملات:**

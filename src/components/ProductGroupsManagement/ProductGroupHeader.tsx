@@ -15,8 +15,8 @@ export function ProductGroupHeader({ language, onAddClick, onClose }: ProductGro
   return (
     <ManagementHeader
       icon={<Package className="w-8 h-8" />}
-      title={isRTL ? 'إدارة مجموعات المنتجات' : 'Product Groups Management'}
-      subtitle={isRTL ? 'إضافة وتعديل تصنيفات المنتجات' : 'Add and manage product categories'}
+      title={isRTL ? 'إدارة مجموعات الأصناف' : 'Product Groups Management'}
+      subtitle={isRTL ? 'إضافة وتعديل تصنيفات الأصناف' : 'Add and manage product categories'}
       addLabel={canAdd ? (isRTL ? 'إضافة جديد' : 'Add New') : undefined}
       onAddClick={canAdd ? onAddClick : undefined}
       onClose={onClose}

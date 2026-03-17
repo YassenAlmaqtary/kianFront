@@ -74,7 +74,7 @@ CREATE TABLE IF NOT EXISTS zatca_invoices (
   created_at timestamptz DEFAULT now()
 );
 
--- إضافة عمود الضريبة لجدول المنتجات إذا لم يكن موجوداً
+-- إضافة عمود الضريبة لجدول الأصناف إذا لم يكن موجوداً
 DO $$
 BEGIN
   IF NOT EXISTS (
