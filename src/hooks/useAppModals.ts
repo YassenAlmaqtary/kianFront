@@ -33,6 +33,7 @@ export function useAppModals() {
   const [showInventoryIssueManagement, setShowInventoryIssueManagement] = useState(false);
   const [showInventoryTransferReceivingManagement, setShowInventoryTransferReceivingManagement] = useState(false);
   const [showInventorySupplyManagement, setShowInventorySupplyManagement] = useState(false);
+  const [showInventorySettlementManagement, setShowInventorySettlementManagement] = useState(false);
   const [showPricingManagement, setShowPricingManagement] = useState(false);
   const [showItemPoliciesManagement, setShowItemPoliciesManagement] = useState(false);
   const [showCostCentersManagement, setShowCostCentersManagement] = useState(false);
@@ -123,6 +124,8 @@ export function useAppModals() {
     setShowInventoryTransferReceivingManagement,
     showInventorySupplyManagement,
     setShowInventorySupplyManagement,
+    showInventorySettlementManagement,
+    setShowInventorySettlementManagement,
     showPricingManagement,
     setShowPricingManagement,
     showItemPoliciesManagement,

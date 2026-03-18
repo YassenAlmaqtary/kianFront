@@ -215,4 +215,15 @@ export const branchesApi = {
       throw new Error(response.message || 'فشل حذف الفرع');
     }
   },
+
+  /** جلب فرع واحد بالمعرف - GET /Branches/{id} */
+  async getById(id: number): Promise<Branch | null> {
+    if (!id || id <= 0) return null;
+    const response = await apiRequest<{ success?: boolean; data?: Branch } | Branch>(`/Branches/${id}`);
+    if ('branchId' in response) {
+      return response as Branch;
+    }
+    const res = response as { success?: boolean; data?: Branch };
+    return res.data ?? null;
+  },
 };

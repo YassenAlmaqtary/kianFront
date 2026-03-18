@@ -54,6 +54,7 @@ import { InventoryTransferManagement } from './components/InventoryTransferManag
 import { InventoryIssueManagement } from './components/InventoryIssueManagement';
 import { InventoryTransferReceivingManagement } from './components/InventoryTransferReceivingManagement';
 import { InventorySupplyManagement } from './components/InventorySupplyManagement';
+import { InventorySettlementManagement } from './components/InventorySettlementManagement';
 import { PricingManagement } from './components/PricingManagement';
 import { ItemPoliciesManagement } from './components/ItemPoliciesManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
@@ -169,6 +170,7 @@ function MainApp() {
     showInventoryIssueManagement, setShowInventoryIssueManagement,
     showInventoryTransferReceivingManagement, setShowInventoryTransferReceivingManagement,
     showInventorySupplyManagement, setShowInventorySupplyManagement,
+    showInventorySettlementManagement, setShowInventorySettlementManagement,
     showPricingManagement, setShowPricingManagement,
     showItemPoliciesManagement, setShowItemPoliciesManagement,
     showCostCentersManagement, setShowCostCentersManagement,
@@ -382,6 +384,7 @@ function MainApp() {
         { id: 'invop-transfer', icon: ArrowRightLeft, nameAr: 'تحويل مخزني', nameEn: 'Inventory Transfer' },
         { id: 'invop-issue', icon: ArrowUp, nameAr: 'صرف مخزني', nameEn: 'Inventory Issue' },
         { id: 'invop-receipt', icon: ArrowDown, nameAr: 'توريد مخزني', nameEn: 'Inventory Receipt' },
+        { id: 'invop-settlement', icon: Scale, nameAr: 'التسوية المخزنية', nameEn: 'Inventory Settlement' },
       ],
 
       // ===== التقارير والتحليلات =====
@@ -1614,6 +1617,10 @@ function MainApp() {
                             if (action.id === 'invop-receipt') {
                               setShowInventorySupplyManagement(true);
                             }
+                            // شاشة التسوية المخزنية
+                            if (action.id === 'invop-settlement') {
+                              setShowInventorySettlementManagement(true);
+                            }
                             // أقسام الصلاحيات والأدوار (لوحة تحكم نظام الصلاحيات)
                             if (action.id === 'perm-users') {
                               setShowUsersManagement(true);
@@ -2051,6 +2058,14 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowInventoryCountManagement(false)}
+        />
+      )}
+
+      {showInventorySettlementManagement && (
+        <InventorySettlementManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowInventorySettlementManagement(false)}
         />
       )}
 
