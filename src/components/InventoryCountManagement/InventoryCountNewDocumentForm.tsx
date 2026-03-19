@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { CalendarDays, FileText, X, CheckCircle2, Save, Trash2, Printer, Download, Loader2 } from 'lucide-react';
 import type { BranchLookup, StoreLookup, InventoryCountStatus } from '../../types/inventoryCount';
 import { form, button, tableCard } from '../ui/theme';
@@ -11,6 +11,7 @@ import {
 } from '../../lib/api/endpoints/stockTaking';
 import { useAuth } from '../../contexts/AuthContext';
 import { toast } from '../Toast';
+import { ConfirmDialog } from '../ConfirmDialog';
 
 /** صف يعرض في جدول بنود الجرد (مستمد من API + كميات مجردة) */
 interface CountLineRow {
@@ -62,6 +63,8 @@ interface InventoryCountNewDocumentFormProps {
   onSubmit: (values: NewInventoryCountValues, status: InventoryCountStatus) => void;
   /** عند التحرير: معرّف المستند (يُحمّل التفاصيل من GET /StockTaking/{id}) */
   documentId?: number | null;
+  /** بعد الاعتماد: فتح التسوية المخزنية لنفس الجرد */
+  onOpenSettlement?: (takingId: number) => void;
 }
 
 export function InventoryCountNewDocumentForm({
@@ -76,6 +79,7 @@ export function InventoryCountNewDocumentForm({
   onCancel,
   onSubmit,
   documentId = null,
+  onOpenSettlement,
 }: InventoryCountNewDocumentFormProps) {
   const isRTL = language === 'ar';
   const { user } = useAuth();
@@ -97,6 +101,8 @@ export function InventoryCountNewDocumentForm({
   const [storeItems, setStoreItems] = useState<CountLineRow[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
   const [savingDraft, setSavingDraft] = useState(false);
+  const [showOpenSettlementConfirm, setShowOpenSettlementConfirm] = useState(false);
+  const [approvedValues, setApprovedValues] = useState<NewInventoryCountValues | null>(null);
   const [documentNumber, setDocumentNumber] = useState<string>(generatedNumber);
   const [loadingDocument, setLoadingDocument] = useState(false);
   const [statusId, setStatusId] = useState<number>(1);
@@ -254,8 +260,8 @@ export function InventoryCountNewDocumentForm({
       try {
         await stockTakingApi.post(documentId, currentUserId);
         toast.success(baseLabel('تم اعتماد المستند', 'Document approved'), baseLabel('تم اعتماد مستند الجرد بنجاح.', 'Stock taking document has been approved.'));
-        onSubmit(values, 'approved');
-        onCancel();
+        setApprovedValues(values);
+        setShowOpenSettlementConfirm(true);
       } catch (e) {
         console.error(e);
         toast.error(baseLabel('فشل الاعتماد', 'Approve failed'), e instanceof Error ? e.message : '');
@@ -694,6 +700,33 @@ export function InventoryCountNewDocumentForm({
           </div>
         </div>
       </div>
+
+      <ConfirmDialog
+        isOpen={showOpenSettlementConfirm}
+        onClose={() => {
+          if (approvedValues) onSubmit(approvedValues, 'approved');
+          setShowOpenSettlementConfirm(false);
+          setApprovedValues(null);
+          onCancel();
+        }}
+        onConfirm={() => {
+          if (approvedValues) onSubmit(approvedValues, 'approved');
+          if (documentId) onOpenSettlement?.(documentId);
+          setShowOpenSettlementConfirm(false);
+          setApprovedValues(null);
+          onCancel();
+        }}
+        title={baseLabel('فتح التسوية المخزنية؟', 'Open inventory settlement?')}
+        message={baseLabel(
+          'هل تريد فتح شاشة التسوية المخزنية وإنشاء تسوية جديدة بناءً على مستند الجرد المعتمد؟',
+          'Do you want to open Inventory Settlement and create a new adjustment based on the approved stock taking?',
+        )}
+        confirmText={baseLabel('نعم، افتح التسوية', 'Yes, open settlement')}
+        cancelText={baseLabel('لا', 'No')}
+        confirmButtonColor="green"
+        isRTL={isRTL}
+        section="inventory"
+      />
     </div>
   );
 }

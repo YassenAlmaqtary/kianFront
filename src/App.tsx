@@ -2058,6 +2058,12 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowInventoryCountManagement(false)}
+          onOpenSettlement={(takingId) => {
+            // افتح التسوية المخزنية بناءً على مستند الجرد
+            setShowInventoryCountManagement(false);
+            (window as unknown as { __settlementTakingId?: number }).__settlementTakingId = takingId;
+            setShowInventorySettlementManagement(true);
+          }}
         />
       )}
 
@@ -2065,7 +2071,11 @@ function MainApp() {
         <InventorySettlementManagement
           language={language}
           isDarkMode={isDarkMode}
-          onClose={() => setShowInventorySettlementManagement(false)}
+          initialTakingId={(window as unknown as { __settlementTakingId?: number }).__settlementTakingId ?? null}
+          onClose={() => {
+            (window as unknown as { __settlementTakingId?: number }).__settlementTakingId = undefined;
+            setShowInventorySettlementManagement(false);
+          }}
         />
       )}
 

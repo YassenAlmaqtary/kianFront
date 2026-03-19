@@ -22,6 +22,8 @@ interface InventorySettlementManagementProps {
   language: 'ar' | 'en';
   isDarkMode: boolean;
   onClose?: () => void;
+  /** فتح شاشة تسوية جديدة مباشرة من جرد */
+  initialTakingId?: number | null;
 }
 
 const STATUS_LABELS: Record<InventorySettlementStatus, { ar: string; en: string }> = {
@@ -33,7 +35,7 @@ function todayIso(): string {
   return new Date().toISOString().split('T')[0];
 }
 
-export function InventorySettlementManagement({ language, isDarkMode, onClose }: InventorySettlementManagementProps) {
+export function InventorySettlementManagement({ language, isDarkMode, onClose, initialTakingId }: InventorySettlementManagementProps) {
   const isRTL = language === 'ar';
 
   const [settlementNumber, setSettlementNumber] = useState<string>('');
@@ -267,6 +269,17 @@ export function InventorySettlementManagement({ language, isDarkMode, onClose }:
       setLoading(false);
     }
   };
+
+  /** فتح التسوية من شاشة الجرد مباشرة */
+  useEffect(() => {
+    if (!initialTakingId || initialTakingId <= 0) return;
+    // لا نغير شيئاً إذا المستخدم يعرض تسوية موجودة
+    if (selectedAdjId) return;
+    // افتح وضع تسوية جديدة مع مرجع الجرد
+    handleNew();
+    // eslint-disable-next-line @typescript-eslint/no-floating-promises
+    handleSelectTaking(String(initialTakingId));
+  }, [initialTakingId]);
 
   /** عند اختيار تسوية من القائمة، نجلب تفاصيلها ونربطها بالشاشة */
   const handleSelectAdjustment = async (value: string) => {

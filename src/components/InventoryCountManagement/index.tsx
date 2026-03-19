@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type {
   InventoryCountItem,
   StoreLookup,
@@ -10,7 +10,7 @@ import { InventoryCountHeader } from './InventoryCountHeader';
 import { InventoryCountFilters } from './InventoryCountFilters';
 import { InventoryCountDocumentsTable } from './InventoryCountDocumentsTable';
 import { InventoryCountNewDocumentForm, type NewInventoryCountValues } from './InventoryCountNewDocumentForm';
-import { overlay, modalCard, managementMaxWidth, contentPadding, tableCard } from '../ui/theme';
+import { overlay, modalCard, tableCard } from '../ui/theme';
 import { branchesApi } from '../../lib/api/endpoints/branches';
 import { storesApi } from '../../lib/api/endpoints/stores';
 import { stockTakingApi, type StockTakingDto } from '../../lib/api/endpoints/stockTaking';
@@ -21,12 +21,15 @@ interface InventoryCountManagementProps {
   language: 'ar' | 'en';
   isDarkMode: boolean;
   onClose?: () => void;
+  onOpenSettlement?: (takingId: number) => void;
 }
+
 
 export function InventoryCountManagement({
   language,
-  isDarkMode,
+  isDarkMode: _isDarkMode,
   onClose,
+  onOpenSettlement,
 }: InventoryCountManagementProps) {
   const isRTL = language === 'ar';
   const [selectedBranchId, setSelectedBranchId] = useState<number | null>(null);
@@ -339,6 +342,7 @@ export function InventoryCountManagement({
                 }}
                 onSubmit={handleSaveNewDocument}
                 documentId={editingDocumentId ?? undefined}
+                onOpenSettlement={onOpenSettlement}
               />
             ) : (
               <>
