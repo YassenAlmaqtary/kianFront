@@ -23,11 +23,12 @@ interface BranchesTableProps {
   language: 'ar' | 'en';
   loading: boolean;
   deleting: number | null;
+  getCompanyName: (companyId: number | null | undefined) => string;
   onEdit: (branch: Branch) => void;
   onDelete: (branch: Branch) => void;
 }
 
-export function BranchesTable({ branches, language, loading, deleting, onEdit, onDelete }: BranchesTableProps) {
+export function BranchesTable({ branches, language, loading, deleting, getCompanyName, onEdit, onDelete }: BranchesTableProps) {
   const isRTL = language === 'ar';
   const getBranchId = (b: Branch) => b.id ?? b.branchId;
 
@@ -78,7 +79,7 @@ export function BranchesTable({ branches, language, loading, deleting, onEdit, o
               {isRTL ? 'الحالة' : 'Status'}
             </th>
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
-              {isRTL ? 'معرّف الشركة' : 'Company ID'}
+              {isRTL ? 'الشركة' : 'Company'}
             </th>
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">
               {isRTL ? 'تاريخ الافتتاح' : 'Opening Date'}
@@ -103,105 +104,107 @@ export function BranchesTable({ branches, language, loading, deleting, onEdit, o
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
-          {branches.map((b, idx) => (
-            <tr key={getBranchId(b)} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
-              <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400">{idx + 1}</td>
-              <td className="px-6 py-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
-                    <Store className="w-4 h-4" />
+        <PermissionGate moduleKey="Settings_BranchManagement" permissionKey={PERMISSIONS.VIEW}>
+          <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
+            {branches.map((b, idx) => (
+              <tr key={getBranchId(b)} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
+                <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400">{idx + 1}</td>
+                <td className="px-6 py-4 text-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-lg bg-sky-100 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
+                      <Store className="w-4 h-4" />
+                    </div>
+                    <div className="font-semibold text-gray-900 dark:text-white">{b.branchName}</div>
                   </div>
-                  <div className="font-semibold text-gray-900 dark:text-white">{b.branchName}</div>
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                <div className="flex items-center gap-1">
-                  <MapPin className="w-4 h-4 text-gray-400" />
-                  {b.location || '-'}
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                <div className="flex items-center gap-1">
-                  <Phone className="w-4 h-4 text-gray-400" />
-                  {b.phone || '-'}
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm">
-                <div className="flex items-center gap-1">
-                  <Hash className="w-4 h-4 text-gray-400" />
-                  {b.branchCode || '-'}
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm">
-                <span
-                  className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    b.status
-                      ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
-                      : 'bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300'
-                  }`}
-                >
-                  {b.status ? (isRTL ? 'نشط' : 'Active') : (isRTL ? 'موقوف' : 'Inactive')}
-                </span>
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                {b.companyId != null ? (
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
                   <div className="flex items-center gap-1">
-                    <Building2 className="w-4 h-4 text-gray-400" />
-                    {b.companyId}
+                    <MapPin className="w-4 h-4 text-gray-400" />
+                    {b.location || '-'}
                   </div>
-                ) : '-'}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4 text-gray-400" />
-                  {formatDate(b.openingDate)}
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4 text-gray-400" />
-                  {formatDate(b.closingDate)}
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
-                {formatBool(b.separateInventory, isRTL)}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
-                {formatBool(b.allowNegativeStock, isRTL)}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
-                {formatBool(b.useBranchPricing, isRTL)}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
-                {formatBool(b.useBranchVat, isRTL)}
-              </td>
-              <td className="px-6 py-4">
-                <div className="flex items-center gap-2">
-                  <PermissionGate moduleKey="branches" permissionKey={PERMISSIONS.EDIT}>
-                    <button
-                      onClick={() => onEdit(b)}
-                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
-                      title={isRTL ? 'تعديل' : 'Edit'}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                  </PermissionGate>
-                  <PermissionGate moduleKey="branches" permissionKey={PERMISSIONS.DELETE}>
-                    <button
-                      onClick={() => onDelete(b)}
-                      disabled={deleting === getBranchId(b)}
-                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
-                      title={isRTL ? 'حذف' : 'Delete'}
-                    >
-                      {deleting === getBranchId(b) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                    </button>
-                  </PermissionGate>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                  <div className="flex items-center gap-1">
+                    <Phone className="w-4 h-4 text-gray-400" />
+                    {b.phone || '-'}
+                  </div>
+                </td>
+                <td className="px-6 py-4 text-sm">
+                  <div className="flex items-center gap-1">
+                    <Hash className="w-4 h-4 text-gray-400" />
+                    {b.branchCode || '-'}
+                  </div>
+                </td>
+                <td className="px-6 py-4 text-sm">
+                  <span
+                    className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                      b.status
+                        ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/10 dark:text-emerald-300'
+                        : 'bg-rose-100 text-rose-700 dark:bg-rose-500/10 dark:text-rose-300'
+                    }`}
+                  >
+                    {b.status ? (isRTL ? 'نشط' : 'Active') : (isRTL ? 'موقوف' : 'Inactive')}
+                  </span>
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                  {b.companyId != null ? (
+                    <div className="flex items-center gap-1">
+                      <Building2 className="w-4 h-4 text-gray-400 shrink-0" />
+                      <span className="font-medium">{getCompanyName(b.companyId)}</span>
+                    </div>
+                  ) : '-'}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                  <div className="flex items-center gap-1">
+                    <Calendar className="w-4 h-4 text-gray-400" />
+                    {formatDate(b.openingDate)}
+                  </div>
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                  <div className="flex items-center gap-1">
+                    <Calendar className="w-4 h-4 text-gray-400" />
+                    {formatDate(b.closingDate)}
+                  </div>
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
+                  {formatBool(b.separateInventory, isRTL)}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
+                  {formatBool(b.allowNegativeStock, isRTL)}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
+                  {formatBool(b.useBranchPricing, isRTL)}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-600 dark:text-slate-300">
+                  {formatBool(b.useBranchVat, isRTL)}
+                </td>
+                <td className="px-6 py-4">
+                  <div className="flex items-center gap-2">
+                    <PermissionGate moduleKey="Settings_BranchManagement" permissionKey={PERMISSIONS.EDIT}>
+                      <button
+                        onClick={() => onEdit(b)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                        title={isRTL ? 'تعديل' : 'Edit'}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                    </PermissionGate>
+                    <PermissionGate moduleKey="Settings_BranchManagement" permissionKey={PERMISSIONS.DELETE}>
+                      <button
+                        onClick={() => onDelete(b)}
+                        disabled={deleting === getBranchId(b)}
+                        className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
+                        title={isRTL ? 'حذف' : 'Delete'}
+                      >
+                        {deleting === getBranchId(b) ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                      </button>
+                    </PermissionGate>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </PermissionGate>
       </table>
     </div>
   );

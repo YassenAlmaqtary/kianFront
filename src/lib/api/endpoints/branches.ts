@@ -20,6 +20,7 @@ export interface Branch {
   createdAt?: string;
   /** الحقول الجديدة المضافة في API الفروع */
   companyId?: number | null;
+  managerId?: number | null;
   openingDate?: string | null;
   closingDate?: string | null;
   closingPeriodId?: number | null;
@@ -55,6 +56,7 @@ export interface CreateBranchData {
   branchCode?: string;
   /** الحقول الجديدة من API - كلها اختيارية في الواجهة */
   companyId?: number | null;
+  managerId?: number | null;
   openingDate?: string | null;
   closingDate?: string | null;
   closingPeriodId?: number | null;
@@ -113,6 +115,8 @@ export const branchesApi = {
   },
 
   async create(data: CreateBranchData): Promise<Branch> {
+    if (data.companyId == null) throw new Error('معرّف الشركة مطلوب');
+    if (data.managerId == null) throw new Error('معرّف مدير الفرع مطلوب');
     const payload: Record<string, unknown> = {
       branchId: data.branchId !== undefined ? data.branchId : 0,
       status: data.status !== undefined ? data.status : true,
@@ -124,54 +128,8 @@ export const branchesApi = {
       ...(data.branchCode && { branchCode: data.branchCode }),
     };
     // الحقول الجديدة - نرسلها فقط إذا كانت محددة
-    if (data.companyId != null) payload.companyId = data.companyId;
-    if (data.openingDate != null) payload.openingDate = data.openingDate;
-    if (data.closingDate != null) payload.closingDate = data.closingDate;
-    if (data.closingPeriodId != null) payload.closingPeriodId = data.closingPeriodId;
-    if (data.defaultCashAccountId != null) payload.defaultCashAccountId = data.defaultCashAccountId;
-    if (data.defaultBankAccountId != null) payload.defaultBankAccountId = data.defaultBankAccountId;
-    if (data.defaultSalesAccountId != null) payload.defaultSalesAccountId = data.defaultSalesAccountId;
-    if (data.defaultPurchaseAccountId != null) payload.defaultPurchaseAccountId = data.defaultPurchaseAccountId;
-    if (data.inventoryAccountId != null) payload.inventoryAccountId = data.inventoryAccountId;
-    if (data.costOfSalesAccountId != null) payload.costOfSalesAccountId = data.costOfSalesAccountId;
-    if (data.expensesAccountId != null) payload.expensesAccountId = data.expensesAccountId;
-    if (data.taxAccountId != null) payload.taxAccountId = data.taxAccountId;
-    if (typeof data.separateInventory === 'boolean') payload.separateInventory = data.separateInventory;
-    if (typeof data.allowNegativeStock === 'boolean') payload.allowNegativeStock = data.allowNegativeStock;
-    if (typeof data.useBranchPricing === 'boolean') payload.useBranchPricing = data.useBranchPricing;
-    if (typeof data.useBranchVat === 'boolean') payload.useBranchVat = data.useBranchVat;
-    if (typeof data.useBranchRF === 'boolean') payload.useBranchRF = data.useBranchRF;
-    if (typeof data.useBranchInv === 'boolean') payload.useBranchInv = data.useBranchInv;
-    if (typeof data.useCheck === 'boolean') payload.useCheck = data.useCheck;
-    if (data.defaultWarehouseId != null) payload.defaultWarehouseId = data.defaultWarehouseId;
-    if (data.numberDF) payload.numberof = data.numberDF;
-    delete payload.numberDF;
-    delete payload.numberOFF;
-
-    const response = await apiRequest<BranchCreateResponse>('/Branches', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-    if (!response.success || !response.data) {
-      throw new Error(response.message || 'فشل إنشاء الفرع');
-    }
-    return response.data;
-  },
-
-  async update(id: number, data: CreateBranchData): Promise<Branch> {
-    const payload: Record<string, unknown> = {
-      id,
-      branchId: data.branchId !== undefined ? data.branchId : 0,
-      status: data.status !== undefined ? data.status : true,
-      series: data.series !== undefined ? data.series : 0,
-      branchName: data.branchName,
-      brandId: data.brandId,
-      ...(data.location && { location: data.location }),
-      ...(data.phone && { phone: data.phone }),
-      ...(data.branchCode && { branchCode: data.branchCode }),
-    };
-    // الحقول الجديدة - نرسلها فقط إذا كانت محددة
-    if (data.companyId != null) payload.companyId = data.companyId;
+    payload.companyId = data.companyId;
+    payload.managerId = data.managerId;
     if (data.openingDate != null) payload.openingDate = data.openingDate;
     if (data.closingDate != null) payload.closingDate = data.closingDate;
     if (data.closingPeriodId != null) payload.closingPeriodId = data.closingPeriodId;
@@ -193,8 +151,55 @@ export const branchesApi = {
     if (data.defaultWarehouseId != null) payload.defaultWarehouseId = data.defaultWarehouseId;
     if (data.numberDF) payload.numberOf = data.numberDF;
     else if (data.numberof) payload.numberOf = data.numberof;
-    delete payload.numberDF;
-    delete payload.numberOFF;
+
+    const response = await apiRequest<BranchCreateResponse>('/Branches', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+    if (!response.success || !response.data) {
+      throw new Error(response.message || 'فشل إنشاء الفرع');
+    }
+    return response.data;
+  },
+
+  async update(id: number, data: CreateBranchData): Promise<Branch> {
+    if (data.companyId == null) throw new Error('معرّف الشركة مطلوب');
+    if (data.managerId == null) throw new Error('معرّف مدير الفرع مطلوب');
+    const payload: Record<string, unknown> = {
+      id,
+      branchId: data.branchId !== undefined ? data.branchId : 0,
+      status: data.status !== undefined ? data.status : true,
+      series: data.series !== undefined ? data.series : 0,
+      branchName: data.branchName,
+      brandId: data.brandId,
+      ...(data.location && { location: data.location }),
+      ...(data.phone && { phone: data.phone }),
+      ...(data.branchCode && { branchCode: data.branchCode }),
+    };
+    // الحقول الجديدة - نرسلها فقط إذا كانت محددة
+    payload.companyId = data.companyId;
+    payload.managerId = data.managerId;
+    if (data.openingDate != null) payload.openingDate = data.openingDate;
+    if (data.closingDate != null) payload.closingDate = data.closingDate;
+    if (data.closingPeriodId != null) payload.closingPeriodId = data.closingPeriodId;
+    if (data.defaultCashAccountId != null) payload.defaultCashAccountId = data.defaultCashAccountId;
+    if (data.defaultBankAccountId != null) payload.defaultBankAccountId = data.defaultBankAccountId;
+    if (data.defaultSalesAccountId != null) payload.defaultSalesAccountId = data.defaultSalesAccountId;
+    if (data.defaultPurchaseAccountId != null) payload.defaultPurchaseAccountId = data.defaultPurchaseAccountId;
+    if (data.inventoryAccountId != null) payload.inventoryAccountId = data.inventoryAccountId;
+    if (data.costOfSalesAccountId != null) payload.costOfSalesAccountId = data.costOfSalesAccountId;
+    if (data.expensesAccountId != null) payload.expensesAccountId = data.expensesAccountId;
+    if (data.taxAccountId != null) payload.taxAccountId = data.taxAccountId;
+    if (typeof data.separateInventory === 'boolean') payload.separateInventory = data.separateInventory;
+    if (typeof data.allowNegativeStock === 'boolean') payload.allowNegativeStock = data.allowNegativeStock;
+    if (typeof data.useBranchPricing === 'boolean') payload.useBranchPricing = data.useBranchPricing;
+    if (typeof data.useBranchVat === 'boolean') payload.useBranchVat = data.useBranchVat;
+    if (typeof data.useBranchRF === 'boolean') payload.useBranchRF = data.useBranchRF;
+    if (typeof data.useBranchInv === 'boolean') payload.useBranchInv = data.useBranchInv;
+    if (typeof data.useCheck === 'boolean') payload.useCheck = data.useCheck;
+    if (data.defaultWarehouseId != null) payload.defaultWarehouseId = data.defaultWarehouseId;
+    if (data.numberDF) payload.numberOf = data.numberDF;
+    else if (data.numberof) payload.numberOf = data.numberof;
 
     const response = await apiRequest<BranchUpdateResponse>(`/Branches/${id}`, {
       method: 'PUT',

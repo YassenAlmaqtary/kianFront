@@ -9,7 +9,7 @@
  * لإضافة قسم جديد: أضف ثيمًا في الـ interface ثم في sectionThemes واستخدم getSectionTheme('id') في المكون.
  */
 
-export type SectionId = 'settings' | 'accounting' | 'inventory';
+export type SectionId = 'settings' | 'accounting' | 'inventory' | 'sales';
 
 export interface SectionTheme {
   /** تدرج هيدر الشاشة/النافذة */
@@ -117,11 +117,34 @@ const inventoryTheme: SectionTheme = {
   linkHoverText: 'hover:text-red-700 dark:hover:text-red-300',
 };
 
+const salesTheme: SectionTheme = {
+  header: 'bg-gradient-to-r from-emerald-500 to-teal-600',
+  headerIconBg: 'bg-white/20',
+  headerCloseHover: 'hover:bg-white/20',
+  buttonPrimary: 'bg-gradient-to-r from-emerald-600 to-teal-700',
+  buttonPrimaryHover: 'hover:from-emerald-500 hover:to-teal-600',
+  tabActive: 'border-b-2 border-emerald-600 text-emerald-700 dark:text-emerald-300',
+  tabActiveBorderClass: 'border-emerald-600',
+  tabInactiveDark: 'text-slate-400 hover:text-slate-200',
+  tabInactiveLight: 'text-slate-600 hover:text-slate-900',
+  buttonSecondary: 'border-emerald-600 text-emerald-700 dark:text-emerald-300',
+  buttonSecondaryHover: 'hover:bg-emerald-50 dark:hover:bg-emerald-900/20',
+  inputFocus: 'focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20',
+  selectedRing: 'ring-emerald-500/50',
+  selectedBgLight: 'bg-emerald-50',
+  selectedBgDark: 'bg-emerald-900/30',
+  iconAccent: 'text-emerald-600 dark:text-emerald-400',
+  badge: 'bg-emerald-200 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300',
+  linkHoverBorder: 'hover:border-emerald-500',
+  linkHoverText: 'hover:text-emerald-700 dark:hover:text-emerald-300',
+};
+
 /** خريطة ثيم كل قسم - غيّر القيم هنا فقط لتطبيق اللون على النظام */
 export const sectionThemes: Record<SectionId, SectionTheme> = {
   settings: settingsTheme,
   accounting: accountingTheme,
   inventory: inventoryTheme,
+  sales: salesTheme,
 };
 
 /** إرجاع ثيم القسم للاستخدام في المكونات */

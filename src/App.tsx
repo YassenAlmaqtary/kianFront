@@ -47,6 +47,7 @@ import { ProductGroupsManagement } from './components/ProductGroupsManagement';
 import { ProductsManagement } from './components/ProductsManagement';
 import { StorageShelvesManagement } from './components/StorageShelvesManagement';
 import { ItemMovementManagement } from './components/ItemMovementManagement';
+import { CustomerGroupsManagement } from './components/CustomerGroupsManagement';
 import { NearExpiryManagement } from './components/NearExpiryManagement';
 import { InventoryMatchManagement } from './components/InventoryMatchManagement';
 import { InventoryCountManagement } from './components/InventoryCountManagement';
@@ -57,6 +58,8 @@ import { InventorySupplyManagement } from './components/InventorySupplyManagemen
 import { InventorySettlementManagement } from './components/InventorySettlementManagement';
 import { PricingManagement } from './components/PricingManagement';
 import { ItemPoliciesManagement } from './components/ItemPoliciesManagement';
+import { SalesRepsManagement } from './components/SalesRepsManagement';
+import { CustomersManagement } from './components/CustomersManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
@@ -163,6 +166,9 @@ function MainApp() {
     showProductsManagement, setShowProductsManagement,
     showShelvesManagement, setShowShelvesManagement,
     showItemMovementManagement, setShowItemMovementManagement,
+    showCustomerGroupsManagement, setShowCustomerGroupsManagement,
+    showSalesRepsManagement, setShowSalesRepsManagement,
+    showCustomersManagement, setShowCustomersManagement,
     showNearExpiryManagement, setShowNearExpiryManagement,
     showInventoryMatchManagement, setShowInventoryMatchManagement,
     showInventoryCountManagement, setShowInventoryCountManagement,
@@ -245,16 +251,7 @@ function MainApp() {
         { id: 'quote-converted', icon: Repeat, nameAr: 'محول لفاتورة', nameEn: 'Converted' },
         { id: 'quote-reports', icon: BarChart3, nameAr: 'تقارير العروض', nameEn: 'Quote Reports' },
       ],
-      'customers': [
-        { id: 'cust-new', icon: Plus, nameAr: 'عميل جديد', nameEn: 'New Customer' },
-        { id: 'cust-retail', icon: User, nameAr: 'أفراد', nameEn: 'Retail' },
-        { id: 'cust-wholesale', icon: Users, nameAr: 'جملة', nameEn: 'Wholesale' },
-        { id: 'cust-vip', icon: Star, nameAr: 'VIP', nameEn: 'VIP' },
-        { id: 'cust-balance', icon: DollarSign, nameAr: 'الأرصدة', nameEn: 'Balances' },
-        { id: 'cust-statements', icon: FileText, nameAr: 'كشف حساب', nameEn: 'Account Statement' },
-        { id: 'cust-aging', icon: Clock, nameAr: 'أعمار الديون', nameEn: 'Aging Report' },
-        { id: 'cust-analysis', icon: BarChart3, nameAr: 'تحليل العملاء', nameEn: 'Customer Analysis' },
-      ],
+      // customers: فتح إدارة العملاء مباشرة بدون قائمة فرعية (للتوافق مع النظام الموحد)
       'loyalty': [
         { id: 'loy-points', icon: Star, nameAr: 'النقاط', nameEn: 'Points' },
         { id: 'loy-rewards', icon: Gift, nameAr: 'المكافآت', nameEn: 'Rewards' },
@@ -641,14 +638,14 @@ function MainApp() {
         { id: 'users', icon: Users, nameAr: 'المستخدمين', nameEn: 'Users' },
         { id: 'permissions-hr', icon: Shield, nameAr: 'الصلاحيات والأدوار', nameEn: 'Permissions & Roles' },
         { id: 'stores', icon: Warehouse, nameAr: 'المخازن', nameEn: 'Stores' },
-        { id: 'loyalty', icon: Award, nameAr: 'نظام الولاء', nameEn: 'Loyalty Program' },
+        // { id: 'loyalty', icon: Award, nameAr: 'نظام الولاء', nameEn: 'Loyalty Program' },
         { id: 'ai', icon: Zap, nameAr: 'الذكاء الاصطناعي', nameEn: 'AI Features' },
-        { id: 'notifications', icon: Bell, nameAr: 'الإشعارات', nameEn: 'Notifications' },
-        { id: 'integrations', icon: Globe, nameAr: 'التكاملات الخارجية', nameEn: 'External Integrations' },
+        // { id: 'notifications', icon: Bell, nameAr: 'الإشعارات', nameEn: 'Notifications' },
+        // { id: 'integrations', icon: Globe, nameAr: 'التكاملات الخارجية', nameEn: 'External Integrations' },
         { id: 'audit-logs', icon: Shield, nameAr: 'سجل التدقيق', nameEn: 'Audit Trail' },
-        { id: 'backup', icon: Shield, nameAr: 'النسخ الاحتياطي', nameEn: 'Backup & Restore' },
-        { id: 'security', icon: Shield, nameAr: 'الأمان', nameEn: 'Security' },
-        { id: 'general', icon: Settings, nameAr: 'إعدادات عامة', nameEn: 'General Settings' },
+        // { id: 'backup', icon: Shield, nameAr: 'النسخ الاحتياطي', nameEn: 'Backup & Restore' },
+        // { id: 'security', icon: Shield, nameAr: 'الأمان', nameEn: 'Security' },
+        // { id: 'general', icon: Settings, nameAr: 'إعدادات عامة', nameEn: 'General Settings' },
       ]
     },
     {
@@ -715,7 +712,7 @@ function MainApp() {
     {
       id: 'sales',
       icon: ShoppingCart,
-      nameAr: 'إدارة المبيعات',
+      nameAr: 'إدارة المبيعات والعملاء',
       nameEn: 'Sales Management',
       color: 'from-emerald-500 to-teal-600',
       subItems: [
@@ -724,6 +721,8 @@ function MainApp() {
         { id: 'returns', icon: RotateCcw, nameAr: 'مرتجع المبيعات', nameEn: 'Sales Returns' },
         { id: 'quotes', icon: FileCheck, nameAr: 'عروض الأسعار', nameEn: 'Price Quotes' },
         { id: 'customers', icon: UserPlus, nameAr: 'إدارة العملاء', nameEn: 'Customer Management' },
+        { id: 'customer-groups', icon: Users, nameAr: 'تصنيفات العملاء', nameEn: 'Customer Categories' },
+        { id: 'sales-reps', icon: UserCheck, nameAr: 'المناديب', nameEn: 'Sales Reps' },
         { id: 'loyalty', icon: Gift, nameAr: '🎁 برنامج الولاء - جديد', nameEn: '🎁 Loyalty Program - NEW' },
         { id: 'delivery', icon: Truck, nameAr: 'إدارة التوصيل', nameEn: 'Delivery Management' },
         { id: 'discounts', icon: Award, nameAr: 'الخصومات والعروض', nameEn: 'Discounts & Offers' },
@@ -1019,6 +1018,12 @@ function MainApp() {
         setPermissionsPlaceholderType('screens');
       } else if (subItem.id === 'cat-manage' || subItem.id === 'cat-new') {
         setShowProductGroupsManagement(true);
+      } else if (subItem.id === 'customer-groups') {
+        setShowCustomerGroupsManagement(true);
+      } else if (subItem.id === 'sales-reps') {
+        setShowSalesRepsManagement(true);
+      } else if (subItem.id === 'customers') {
+        setShowCustomersManagement(true);
       } else if (dashboardSections.includes(subItem.id)) {
         setCurrentSubSection(subItem.id);
       } else if (reportSections.includes(subItem.id)) {
@@ -1514,6 +1519,12 @@ function MainApp() {
                           } else if (subItem.id === 'cat-new') {
                             // فتح واجهة إضافة مجموعة منتجات جديدة
                             setShowProductGroupsManagement(true);
+                          } else if (subItem.id === 'customer-groups') {
+                            setShowCustomerGroupsManagement(true);
+                          } else if (subItem.id === 'sales-reps') {
+                            setShowSalesRepsManagement(true);
+                          } else if (subItem.id === 'customers') {
+                            setShowCustomersManagement(true);
                           } else if (dashboardSections.includes(subItem.id)) {
                             setCurrentSubSection(subItem.id);
                           } else if (reportSections.includes(subItem.id)) {
@@ -2002,6 +2013,30 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowItemMovementManagement(false)}
+        />
+      )}
+
+      {showCustomerGroupsManagement && (
+        <CustomerGroupsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowCustomerGroupsManagement(false)}
+        />
+      )}
+
+      {showSalesRepsManagement && (
+        <SalesRepsManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowSalesRepsManagement(false)}
+        />
+      )}
+
+      {showCustomersManagement && (
+        <CustomersManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowCustomersManagement(false)}
         />
       )}
 

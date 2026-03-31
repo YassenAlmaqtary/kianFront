@@ -2,6 +2,7 @@ import { useState, useCallback, useMemo } from 'react';
 import type { ApiUser, CreateUserData } from '../types/users';
 import type { Branch } from '../types/branches';
 import type { EmployeeLookupItem } from '../lib/api/endpoints/employees';
+import type { ApiRole } from '../lib/api/endpoints/roles';
 import { UsersService } from '../services/usersService';
 import { useApiQuery } from './useApiQuery';
 import { useFormModal } from './useFormModal';
@@ -22,6 +23,7 @@ export function useUsers({ language }: UseUsersOptions) {
     users: ApiUser[];
     branches: Branch[];
     employees: EmployeeLookupItem[];
+    roles: ApiRole[];
   }>({
     queryFn: () => service.loadData(),
     onError: (err) => setError(err.message),
@@ -49,12 +51,13 @@ export function useUsers({ language }: UseUsersOptions) {
         const cleanData: CreateUserData = {
           userName: formData.userName.trim(),
           userPassword: formData.userPassword,
-          typeId: Number(formData.typeId) || 0,
-          stockId: Number(formData.stockId) || 0,
-          rb7h: Number(formData.rb7h) || 0,
+          fullName: formData.fullName?.trim(),
+          email: formData.email?.trim(),
+          phone: formData.phone?.trim(),
+          employeeId: formData.employeeId !== undefined ? (formData.employeeId === null ? null : Number(formData.employeeId)) : null,
+          isActive: formData.isActive !== false,
           branchId: Number(formData.branchId) || 0,
           roleId: formData.roleId !== undefined ? (formData.roleId === null ? null : Number(formData.roleId)) : null,
-          employeeId: formData.employeeId !== undefined ? (formData.employeeId === null ? null : Number(formData.employeeId)) : null,
         };
         if (formModal.editingItem) {
           await service.update(formModal.editingItem.userId, cleanData);
@@ -101,6 +104,7 @@ export function useUsers({ language }: UseUsersOptions) {
     users: search.filteredData,
     branches,
     employees,
+    roles: data?.roles ?? [],
     loading,
     saving,
     deleting,

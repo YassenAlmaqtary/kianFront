@@ -344,7 +344,8 @@ export function InventoryCountManagement({
                 documentId={editingDocumentId ?? undefined}
                 onOpenSettlement={onOpenSettlement}
               />
-            ) : (
+            ) :
+             (
               <>
                 <InventoryCountFilters
                   language={language}

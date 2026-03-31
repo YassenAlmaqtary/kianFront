@@ -11,7 +11,7 @@ interface BranchHeaderProps {
 
 export function BranchHeader({ language, onAddClick, onClose }: BranchHeaderProps) {
   const isRTL = language === 'ar';
-  const { allowed: canAdd } = usePermission('branches', PERMISSIONS.ADD);
+  const { allowed: canAdd } = usePermission('Settings_BranchManagement', PERMISSIONS.ADD);
   return (
     <ManagementHeader
       icon={<Store className="w-8 h-8" />}

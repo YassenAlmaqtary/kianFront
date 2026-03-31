@@ -88,94 +88,96 @@ export function CompaniesTable({ companies, language, loading, deleting, onEdit,
             </th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
-          {companies.map((c, idx) => (
-            <tr key={c.companyId} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
-              <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400">{idx + 1}</td>
-              <td className="px-6 py-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
-                    <Building2 className="w-4 h-4" />
-                  </div>
-                  <div className="font-semibold text-gray-900 dark:text-white">{c.companyArName}</div>
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm font-semibold text-gray-700 dark:text-slate-200">{c.companyEnName ?? '-'}</td>
-              <td className="px-6 py-4 text-sm">
-                {c.websiteAddress ? (
+        <PermissionGate moduleKey="companies" permissionKey={PERMISSIONS.VIEW}>
+          <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
+            {companies.map((c, idx) => (
+              <tr key={c.companyId} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
+                <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400">{idx + 1}</td>
+                <td className="px-6 py-4 text-sm">
                   <div className="flex items-center gap-2">
-                    <Globe className="w-4 h-4 text-gray-400" />
-                    <a
-                      href={c.websiteAddress.startsWith('http') ? c.websiteAddress : `https://${c.websiteAddress}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 dark:text-blue-400 hover:underline"
-                    >
-                      {c.websiteAddress}
-                    </a>
+                    <div className="p-1.5 rounded-lg bg-blue-100 text-blue-600 dark:bg-blue-500/10 dark:text-blue-300">
+                      <Building2 className="w-4 h-4" />
+                    </div>
+                    <div className="font-semibold text-gray-900 dark:text-white">{c.companyArName}</div>
                   </div>
-                ) : (
-                  <span className="text-gray-400 dark:text-slate-500">-</span>
-                )}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                {c.companyCode ? (
+                </td>
+                <td className="px-6 py-4 text-sm font-semibold text-gray-700 dark:text-slate-200">{c.companyEnName ?? '-'}</td>
+                <td className="px-6 py-4 text-sm">
+                  {c.websiteAddress ? (
+                    <div className="flex items-center gap-2">
+                      <Globe className="w-4 h-4 text-gray-400" />
+                      <a
+                        href={c.websiteAddress.startsWith('http') ? c.websiteAddress : `https://${c.websiteAddress}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-blue-600 dark:text-blue-400 hover:underline"
+                      >
+                        {c.websiteAddress}
+                      </a>
+                    </div>
+                  ) : (
+                    <span className="text-gray-400 dark:text-slate-500">-</span>
+                  )}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                  {c.companyCode ? (
+                    <div className="flex items-center gap-1">
+                      <Hash className="w-4 h-4 text-gray-400" />
+                      {c.companyCode}
+                    </div>
+                  ) : '-'}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                  {c.commercialRegister ? (
+                    <div className="flex items-center gap-1">
+                      <FileText className="w-4 h-4 text-gray-400" />
+                      {c.commercialRegister}
+                    </div>
+                  ) : '-'}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">{c.taxNumber ?? '-'}</td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
+                  {c.baseCurrencyId != null ? c.baseCurrencyId : '-'}
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
                   <div className="flex items-center gap-1">
-                    <Hash className="w-4 h-4 text-gray-400" />
-                    {c.companyCode}
+                    <Calendar className="w-4 h-4 text-gray-400" />
+                    {formatDate(c.fiscalYearStart)}
                   </div>
-                ) : '-'}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                {c.commercialRegister ? (
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
                   <div className="flex items-center gap-1">
-                    <FileText className="w-4 h-4 text-gray-400" />
-                    {c.commercialRegister}
+                    <Calendar className="w-4 h-4 text-gray-400" />
+                    {formatDate(c.fiscalYearEnd)}
                   </div>
-                ) : '-'}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">{c.taxNumber ?? '-'}</td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                {c.baseCurrencyId != null ? c.baseCurrencyId : '-'}
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4 text-gray-400" />
-                  {formatDate(c.fiscalYearStart)}
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200">
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4 text-gray-400" />
-                  {formatDate(c.fiscalYearEnd)}
-                </div>
-              </td>
-              <td className="px-6 py-4">
-                <div className="flex items-center gap-2">
-                  <PermissionGate moduleKey="companies" permissionKey={PERMISSIONS.EDIT}>
-                    <button
-                      onClick={() => onEdit(c)}
-                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
-                      title={isRTL ? 'تعديل' : 'Edit'}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                  </PermissionGate>
-                  <PermissionGate moduleKey="companies" permissionKey={PERMISSIONS.DELETE}>
-                    <button
-                      onClick={() => onDelete(c)}
-                      disabled={deleting === c.companyId}
-                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
-                      title={isRTL ? 'حذف' : 'Delete'}
-                    >
-                      {deleting === c.companyId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-                    </button>
-                  </PermissionGate>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
+                </td>
+                <td className="px-6 py-4">
+                  <div className="flex items-center gap-2">
+                    <PermissionGate moduleKey="companies" permissionKey={PERMISSIONS.EDIT}>
+                      <button
+                        onClick={() => onEdit(c)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                        title={isRTL ? 'تعديل' : 'Edit'}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                    </PermissionGate>
+                    <PermissionGate moduleKey="companies" permissionKey={PERMISSIONS.DELETE}>
+                      <button
+                        onClick={() => onDelete(c)}
+                        disabled={deleting === c.companyId}
+                        className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
+                        title={isRTL ? 'حذف' : 'Delete'}
+                      >
+                        {deleting === c.companyId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+                      </button>
+                    </PermissionGate>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </PermissionGate>
       </table>
     </div>
   );

@@ -11,8 +11,8 @@ export const accent = {
   checkbox: 'text-rose-600 focus:ring-rose-500',
 } as const;
 
-/** أقسام القائمة: محاسبة (أخضر)، مخزون (أحمر)، إعدادات (أسود) */
-export type SectionColor = 'accounting' | 'inventory' | 'settings';
+/** أقسام القائمة: محاسبة (أخضر)، مخزون (أحمر)، مبيعات (أخضر مزرق)، إعدادات (أسود) */
+export type SectionColor = 'accounting' | 'inventory' | 'sales' | 'settings';
 
 /** إعادة تصدير ثيم الأقسام من مكان واحد - تغيير الألوان في styles/sectionTheme.ts */
 export {
@@ -26,6 +26,7 @@ export {
 export const sectionGradient: Record<SectionColor, string> = {
   accounting: 'bg-gradient-to-r from-green-500 to-emerald-600',
   inventory: 'bg-gradient-to-r from-red-500 to-rose-600',
+  sales: 'bg-gradient-to-r from-emerald-500 to-teal-600',
   settings: 'bg-gradient-to-r from-gray-800 to-gray-900',
 };
 

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import type { Branch } from '../../lib/api';
+import { useState, useEffect, useCallback } from 'react';
+import { companiesApi, type Branch, type Company } from '../../lib/api';
 import { ConfirmDialog } from '../ConfirmDialog';
 import { Trash2 } from 'lucide-react';
 import { useBranches } from '../../hooks/useBranches';
@@ -14,9 +14,36 @@ interface BranchesManagementProps {
   onClose?: () => void;
 }
 
-export function BranchesManagement({ language, isDarkMode, onClose }: BranchesManagementProps) {
+export function BranchesManagement({ language, isDarkMode: _isDarkMode, onClose }: BranchesManagementProps) {
   const isRTL = language === 'ar';
   const [branchToDelete, setBranchToDelete] = useState<Branch | null>(null);
+  const [companies, setCompanies] = useState<Company[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const list = await companiesApi.getAll();
+        if (!cancelled) setCompanies(list ?? []);
+      } catch {
+        if (!cancelled) setCompanies([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const getCompanyName = useCallback(
+    (companyId: number | null | undefined): string => {
+      if (companyId == null) return '-';
+      const c = companies.find((x) => x.companyId === companyId);
+      if (!c) return isRTL ? 'غير معروف' : 'Unknown';
+      if (isRTL) return c.companyArName || c.companyEnName || '-';
+      return c.companyEnName || c.companyArName || '-';
+    },
+    [companies, isRTL],
+  );
 
   const {
     branches,
@@ -61,6 +88,7 @@ export function BranchesManagement({ language, isDarkMode, onClose }: BranchesMa
           language={language}
           loading={loading}
           deleting={deleting}
+          getCompanyName={getCompanyName}
           onEdit={openEditForm}
           onDelete={onDeleteClick}
         />

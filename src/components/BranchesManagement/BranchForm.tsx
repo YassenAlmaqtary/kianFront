@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Loader2 } from 'lucide-react';
-import type { Branch, CreateBranchData } from '../../lib/api';
+import { companiesApi, type Branch, type Company, type CreateBranchData } from '../../lib/api';
 import { useScrollLock } from '../../hooks/useScrollLock';
 import { FormModal, FormField } from '../ui';
 import { form, button, errorAlert } from '../ui/theme';
@@ -17,6 +17,9 @@ interface BranchFormProps {
 
 export function BranchForm({ isOpen, editingBranch, language, saving, error, onClose, onSubmit }: BranchFormProps) {
   const isRTL = language === 'ar';
+  const [companies, setCompanies] = useState<Company[]>([]);
+  const [companiesLoading, setCompaniesLoading] = useState(false);
+  const [companiesLoadError, setCompaniesLoadError] = useState<string | null>(null);
   const [formData, setFormData] = useState<CreateBranchData>({
     branchName: '',
     brandId: 1,
@@ -28,6 +31,7 @@ export function BranchForm({ isOpen, editingBranch, language, saving, error, onC
     status: true,
     series: 0,
     companyId: undefined,
+    managerId: undefined,
     openingDate: undefined,
     closingDate: undefined,
     separateInventory: undefined,
@@ -38,6 +42,28 @@ export function BranchForm({ isOpen, editingBranch, language, saving, error, onC
   });
 
   useScrollLock(isOpen);
+
+  useEffect(() => {
+    let cancelled = false;
+    const loadCompanies = async () => {
+      if (!isOpen) return;
+      setCompaniesLoading(true);
+      setCompaniesLoadError(null);
+      try {
+        const list = await companiesApi.getAll();
+        if (!cancelled) setCompanies(list ?? []);
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : (isRTL ? 'فشل تحميل الشركات' : 'Failed to load companies');
+        if (!cancelled) setCompaniesLoadError(msg);
+      } finally {
+        if (!cancelled) setCompaniesLoading(false);
+      }
+    };
+    loadCompanies();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, isRTL]);
 
   useEffect(() => {
     if (editingBranch) {
@@ -52,6 +78,7 @@ export function BranchForm({ isOpen, editingBranch, language, saving, error, onC
         status: editingBranch.status ?? true,
         series: editingBranch.series ?? 0,
         companyId: editingBranch.companyId ?? undefined,
+        managerId: editingBranch.managerId ?? undefined,
         openingDate: editingBranch.openingDate ?? undefined,
         closingDate: editingBranch.closingDate ?? undefined,
         separateInventory: editingBranch.separateInventory ?? undefined,
@@ -72,6 +99,7 @@ export function BranchForm({ isOpen, editingBranch, language, saving, error, onC
         status: true,
         series: 0,
         companyId: undefined,
+        managerId: undefined,
         openingDate: undefined,
         closingDate: undefined,
         separateInventory: undefined,
@@ -157,14 +185,41 @@ export function BranchForm({ isOpen, editingBranch, language, saving, error, onC
             {isRTL ? 'إعدادات إضافية' : 'Additional Settings'}
           </h4>
           <div className={`grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 ${isRTL ? 'md:grid-flow-dense' : ''}`}>
-            <FormField label={isRTL ? 'معرّف الشركة' : 'Company ID'} isRTL={isRTL}>
-              <input
-                type="number"
-                min={0}
+            <FormField label={isRTL ? 'معرّف الشركة' : 'Company ID'} required isRTL={isRTL}>
+              <select
+                required
+                disabled={companiesLoading}
                 value={formData.companyId ?? ''}
                 onChange={(e) => {
                   const v = e.target.value;
                   setFormData({ ...formData, companyId: v === '' ? undefined : Number(v) });
+                }}
+                className={form.select}
+              >
+                <option value="">
+                  {companiesLoading ? (isRTL ? 'جاري التحميل...' : 'Loading...') : (isRTL ? 'اختر الشركة' : 'Select company')}
+                </option>
+                {companies.map((c) => (
+                  <option key={c.companyId} value={c.companyId}>
+                    {c.companyArName}{c.companyEnName ? ` - ${c.companyEnName}` : ''} (#{c.companyId})
+                  </option>
+                ))}
+              </select>
+              {companiesLoadError && (
+                <div className="mt-2 text-xs text-rose-600 dark:text-rose-300">
+                  {companiesLoadError}
+                </div>
+              )}
+            </FormField>
+            <FormField label={isRTL ? 'معرّف مدير الفرع' : 'Manager ID'} required isRTL={isRTL}>
+              <input
+                type="number"
+                min={1}
+                required
+                value={formData.managerId ?? ''}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  setFormData({ ...formData, managerId: v === '' ? undefined : Number(v) });
                 }}
                 placeholder="-"
                 className={form.input}

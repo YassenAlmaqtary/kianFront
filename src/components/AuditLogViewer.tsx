@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
-import { X, Search, User, Eye, Download, Clock, Shield, FileText } from 'lucide-react';
+import { X, Search, User, Eye, Download, Clock, Shield, FileText, Monitor, Globe } from 'lucide-react';
 import { systemAuditLogApi, SystemAuditLogDto, PagedResponse } from '../lib/api';
+import { overlay, modalCard, managementMaxWidth, contentPadding, searchInput, button, getHeaderGradient, tableCard } from './ui';
 
 interface AuditLogViewerProps {
   onClose: () => void;
@@ -18,6 +19,7 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
   const [pagination, setPagination] = useState<PagedResponse<SystemAuditLogDto> | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const logsPerPage = 10;
+  const isRTL = language === 'ar';
 
   useEffect(() => {
     loadLogs();
@@ -170,25 +172,21 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
   };
 
   return (
-    <div className={`fixed inset-0 bg-slate-900/60 backdrop-blur-md z-50 flex items-center justify-center p-4 ${isDarkMode ? 'dark' : ''}`}>
-      <div className="bg-white dark:bg-slate-900 rounded-[2.5rem] shadow-[0_35px_60px_-15px_rgba(0,0,0,0.3)] w-full max-w-7xl max-h-[92vh] flex flex-col border border-white/20 overflow-hidden">
-        <div className="bg-gradient-to-r from-indigo-600 via-indigo-700 to-violet-800 p-8 text-white relative overflow-hidden">
-          {/* Animated Background Shapes */}
-          <div className="absolute top-0 right-0 -u-translate-y-1/2 u-translate-x-1/2 w-96 h-96 bg-white/10 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 u-translate-y-1/2 -u-translate-x-1/2 w-64 h-64 bg-indigo-500/20 rounded-full blur-2xl pointer-events-none" />
-
-          <div className="flex items-center justify-between relative z-10">
+    <div className={`${overlay} ${isDarkMode ? 'dark' : ''}`} dir={isRTL ? 'rtl' : 'ltr'}>
+      <div className={`${modalCard} ${managementMaxWidth} max-h-[92vh] border border-white/20`}>
+        <div className={`${getHeaderGradient('settings')} p-6 text-white relative`}>
+          <div className={`flex items-center justify-between ${isRTL ? 'flex-row-reverse' : 'flex-row'}`}>
             <div className="flex items-center gap-6">
-              <div className="p-4 bg-white/15 backdrop-blur-xl rounded-[1.5rem] shadow-inner border border-white/20 ring-1 ring-white/10">
-                <Shield className="w-8 h-8 text-white animate-pulse" />
+              <div className="p-4 bg-white/15 rounded-2xl ring-1 ring-white/10">
+                <Shield className="w-7 h-7 text-white" />
               </div>
               <div>
-                <h3 className="text-3xl font-bold tracking-tight mb-1">
+                <h3 className="text-2xl sm:text-3xl font-bold tracking-tight mb-1">
                   {language === 'ar' ? 'سجل التدقيق الشامل' : 'Comprehensive Audit Trail'}
                 </h3>
-                <div className="flex items-center gap-2 text-indigo-100/80">
-                  <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <p className="text-sm font-medium">
+                <div className="flex items-center gap-2 text-white/80">
+                  <div className="w-2 h-2 rounded-full bg-emerald-400" />
+                  <p className="text-sm font-medium leading-relaxed">
                     {language === 'ar'
                       ? 'تتتبع جميع العمليات والتغييرات في النظام بدقة'
                       : 'Track all operations and changes in the system accurately'}
@@ -198,18 +196,20 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
             </div>
             <button
               onClick={onClose}
-              className="p-3 hover:bg-white/15 rounded-2xl transition-all duration-300 hover:rotate-90 ring-1 ring-white/10"
+              className={`${button.icon} ring-1 ring-white/10 text-white rounded-2xl`}
             >
               <X className="w-6 h-6" />
             </button>
           </div>
         </div>
 
-        <div className="p-8 border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 space-y-6">
+        <div className={`${contentPadding} border-b border-slate-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 space-y-6`}>
           <div className="flex items-center gap-6 flex-wrap">
             <div className="flex-1 min-w-[400px]">
               <div className="relative group">
-                <Search className="absolute right-4 top-1/2 transform -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-500 transition-colors w-5 h-5" />
+                <Search
+                  className={`absolute ${isRTL ? 'right-4' : 'left-4'} top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400 dark:text-slate-500 transition-colors`}
+                />
                 <input
                   type="text"
                   placeholder={language === 'ar' ? "البحث في السجلات (رقم السجل، القيم، اسم الجهاز)..." : "Search logs (Record ID, Values, Device)..."}
@@ -218,20 +218,21 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
                     setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full pr-12 pl-4 py-4 bg-white dark:bg-slate-800 border-2 border-slate-100 dark:border-slate-700 rounded-2xl focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all outline-none text-slate-700 dark:text-slate-200"
+                  className={searchInput(isRTL)}
+                  dir={isRTL ? 'rtl' : 'ltr'}
                 />
               </div>
             </div>
 
             <div className="flex items-center gap-3">
-              <div className="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl border border-slate-200 dark:border-slate-700">
+            <div className="flex p-1 bg-slate-100 dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700">
                 <select
                   value={filterAction}
                   onChange={(e) => {
                     setFilterAction(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="px-6 py-2 bg-transparent border-none focus:ring-0 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="px-4 py-2 bg-transparent border-none focus:ring-0 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
                 >
                   <option value="all">كل العمليات</option>
                   <option value="INSERT">إضافة</option>
@@ -244,13 +245,13 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
                   <option value="EXPORT">تصدير</option>
                 </select>
                 <div className="w-px h-6 bg-slate-200 dark:bg-slate-700 self-center" />
-                <select
+              <select
                   value={filterTable}
                   onChange={(e) => {
                     setFilterTable(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="px-6 py-2 bg-transparent border-none focus:ring-0 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
+                className="px-4 py-2 bg-transparent border-none focus:ring-0 text-sm font-semibold text-slate-600 dark:text-slate-300 cursor-pointer"
                 >
                   <option value="all">كل الجداول</option>
                   {uniqueTables.map(table => (
@@ -261,7 +262,7 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
 
               <button
                 onClick={exportToCSV}
-                className="flex items-center gap-3 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 px-6 py-3.5 rounded-2xl border-2 border-slate-100 dark:border-slate-700 hover:border-indigo-500 hover:text-indigo-600 dark:hover:text-indigo-400 transition-all duration-300 font-bold shadow-sm"
+                className={button.secondary}
               >
                 <Download className="w-5 h-5" />
                 <span>تصدير CSV</span>
@@ -271,17 +272,17 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
 
           <div className="flex items-center justify-between">
             <div className="flex gap-4">
-              <div className="bg-indigo-50 dark:bg-indigo-900/30 px-4 py-2 rounded-xl border border-indigo-100 dark:border-indigo-800">
-                <span className="text-sm font-bold text-indigo-700 dark:text-indigo-400">إجمالي السجلات: {totalCount}</span>
+              <div className="bg-slate-50 dark:bg-slate-800 px-4 py-2 rounded-xl border border-slate-100 dark:border-slate-700">
+                <span className="text-sm font-bold text-slate-700 dark:text-slate-300">إجمالي السجلات: {totalCount}</span>
               </div>
               <div className="bg-slate-50 dark:bg-slate-800 px-4 py-2 rounded-xl border border-slate-100 dark:border-slate-700">
-                <span className="text-sm font-bold text-slate-600 dark:text-slate-400 tracking-wide uppercase">آخر تحديث: {new Date().toLocaleTimeString('ar-SA')}</span>
+                <span className="text-sm font-bold text-slate-600 dark:text-slate-400">آخر تحديث: {new Date().toLocaleTimeString('ar-SA')}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-8 bg-slate-50/30 dark:bg-slate-900/30">
+        <div className="flex-1 overflow-y-auto p-6 bg-slate-50/30 dark:bg-slate-900/30">
           {loading ? (
             <div className="flex flex-col items-center justify-center py-24">
               <div className="relative w-16 h-16">
@@ -311,7 +312,7 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
               {logs.map((log) => (
                 <div
                   key={log.auditId}
-                  className="bg-white dark:bg-slate-800 border border-slate-100 dark:border-slate-700 rounded-3xl p-6 hover:shadow-xl hover:shadow-indigo-500/5 transition-all duration-300 cursor-pointer group hover:border-indigo-200 dark:hover:border-indigo-500/30"
+                  className={`${tableCard} p-6 cursor-pointer group transition-all duration-300 hover:border-rose-200 dark:hover:border-rose-500/30 hover:shadow-md`}
                   onClick={() => setSelectedLog(log)}
                 >
                   <div className="flex items-start justify-between gap-6">
@@ -344,12 +345,14 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
                       <div className="flex items-center gap-4 text-xs text-slate-400 bg-slate-50 dark:bg-slate-800/50 p-3 rounded-2xl border border-slate-100/50 dark:border-slate-700/50">
                         {log.performedFromDevice && (
                           <span className="flex items-center gap-2">
-                            🖥️ <span className="font-medium text-slate-500">{log.performedFromDevice}</span>
+                            <Monitor className="w-4 h-4 text-slate-400" />
+                            <span className="font-medium text-slate-500">{log.performedFromDevice}</span>
                           </span>
                         )}
                         {log.performedFromIP && (
                           <span className="flex items-center gap-2">
-                            🌐 <span className="font-medium text-slate-500">{log.performedFromIP}</span>
+                            <Globe className="w-4 h-4 text-slate-400" />
+                            <span className="font-medium text-slate-500">{log.performedFromIP}</span>
                           </span>
                         )}
                       </div>
@@ -373,7 +376,7 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
               <button
                 onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
                 disabled={currentPage === 1}
-                className="flex items-center gap-2 px-6 py-3 bg-slate-100 dark:bg-slate-800 rounded-2xl hover:bg-indigo-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 font-bold text-slate-600 dark:text-slate-300"
+                className={button.secondary}
               >
                 <span>السابق</span>
               </button>
@@ -390,8 +393,8 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
                       <button
                         key={pageNum}
                         onClick={() => setCurrentPage(pageNum)}
-                        className={`w-12 h-12 rounded-2xl font-bold transition-all duration-300 ${currentPage === pageNum
-                          ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-200 ring-4 ring-indigo-500/20'
+                        className={`px-4 py-2 rounded-xl font-bold transition-all duration-300 ${currentPage === pageNum
+                          ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white shadow-lg ring-2 ring-rose-400/25'
                           : 'bg-slate-50 dark:bg-slate-800 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-700'
                           }`}
                       >
@@ -406,12 +409,12 @@ export function AuditLogViewer({ onClose, language = 'ar', isDarkMode = false }:
               <button
                 onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
                 disabled={currentPage === totalPages}
-                className="flex items-center gap-2 px-6 py-3 bg-slate-100 dark:bg-slate-800 rounded-2xl hover:bg-indigo-600 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-300 font-bold text-slate-600 dark:text-slate-300"
+                className={button.secondary}
               >
                 <span>التالي</span>
               </button>
 
-              <span className="text-sm font-bold text-slate-400 ml-4">
+              <span className={`text-sm font-bold text-slate-400 ${isRTL ? 'mr-4 ml-0' : 'ml-4 mr-0'}`}>
                 صفحة {currentPage} من {totalPages}
               </span>
             </div>

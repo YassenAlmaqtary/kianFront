@@ -12,17 +12,28 @@ export interface ApiUser {
   branchId: number;
   roleId: number | null;
   employeeId: number | null;
+  /** حقول إضافية من API الحديثة */
+  fullName?: string;
+  email?: string;
+  phone?: string;
+  isActive?: boolean;
 }
 
 export interface CreateUserData {
   userName: string;
   userPassword: string;
-  typeId: number;
-  stockId: number;
-  rb7h: number;
-  branchId: number;
-  roleId?: number | null;
+  fullName?: string;
+  email?: string;
+  phone?: string;
   employeeId?: number | null;
+  isActive?: boolean;
+  /** للربط عبر /UserBranches بعد إنشاء المستخدم — لا يُرسل في POST /Users */
+  branchId?: number;
+  roleId?: number | null;
+  /** حقول قديمة قد تُعاد من GET — للعرض فقط */
+  typeId?: number;
+  stockId?: number;
+  rb7h?: number;
 }
 
 interface UserListResponse {
@@ -65,6 +76,10 @@ function normalizeUser(raw: Record<string, unknown>): ApiUser {
     branchId,
     roleId: raw.roleId != null ? Number(raw.roleId) : null,
     employeeId: raw.employeeId != null ? Number(raw.employeeId) : null,
+    fullName: raw.fullName != null ? String(raw.fullName) : undefined,
+    email: raw.email != null ? String(raw.email) : undefined,
+    phone: raw.phone != null ? String(raw.phone) : undefined,
+    isActive: raw.isActive !== undefined ? Boolean(raw.isActive) : undefined,
   };
 }
 
@@ -73,41 +88,41 @@ export const usersApi = {
     const response = await apiRequest<UserListResponse>('/Users');
     if (!response.success || !response.data) throw new Error(response.message || 'فشل جلب المستخدمين');
     const list = Array.isArray(response.data) ? response.data : [];
-    return list.map((u) => normalizeUser(u as Record<string, unknown>));
+    return list.map((u) => normalizeUser(u as unknown as Record<string, unknown>));
   },
 
   async create(data: CreateUserData): Promise<ApiUser> {
+    const empId = data.employeeId != null && data.employeeId !== 0 ? Number(data.employeeId) : 0;
     const payload = {
       userName: data.userName.trim(),
       userPassword: data.userPassword,
-      typeId: Number(data.typeId) || 0,
-      stockId: Number(data.stockId) || 0,
-      rb7h: Number(data.rb7h) || 0,
-      branchId: Number(data.branchId) || 0,
-      roleId: data.roleId !== undefined ? (data.roleId === null ? null : Number(data.roleId)) : null,
-      employeeId: data.employeeId !== undefined ? (data.employeeId === null ? null : Number(data.employeeId)) : null,
+      fullName: (data.fullName ?? '').trim(),
+      email: (data.email ?? '').trim(),
+      phone: (data.phone ?? '').trim(),
+      employeeId: empId,
+      isActive: data.isActive !== false,
     };
     const response = await apiRequest<UserCreateResponse>('/Users', { method: 'POST', body: JSON.stringify(payload) });
     if (!response.success || !response.data) throw new Error(response.message || 'فشل إنشاء المستخدم');
-    return response.data;
+    return normalizeUser(response.data as unknown as Record<string, unknown>);
   },
 
   async update(id: number, data: CreateUserData): Promise<ApiUser> {
     if (id === undefined || id === null) throw new Error('معرف المستخدم مطلوب للتحديث');
-    const payload = {
+    const empId = data.employeeId != null && data.employeeId !== 0 ? Number(data.employeeId) : 0;
+    const payload: Record<string, unknown> = {
       userId: id,
       userName: data.userName.trim(),
-      userPassword: data.userPassword,
-      typeId: Number(data.typeId) || 0,
-      stockId: Number(data.stockId) || 0,
-      rb7h: Number(data.rb7h) || 0,
-      branchId: Number(data.branchId) || 0,
-      roleId: data.roleId !== undefined ? (data.roleId === null ? null : Number(data.roleId)) : null,
-      employeeId: data.employeeId !== undefined ? (data.employeeId === null ? null : Number(data.employeeId)) : null,
+      fullName: (data.fullName ?? '').trim(),
+      email: (data.email ?? '').trim(),
+      phone: (data.phone ?? '').trim(),
+      employeeId: empId,
+      isActive: data.isActive !== false,
     };
+    if (data.userPassword?.trim()) payload.userPassword = data.userPassword;
     const response = await apiRequest<UserUpdateResponse>(`/Users/${id}`, { method: 'PUT', body: JSON.stringify(payload) });
     if (!response.success || !response.data) throw new Error(response.message || 'فشل تحديث المستخدم');
-    return response.data;
+    return normalizeUser(response.data as unknown as Record<string, unknown>);
   },
 
   async delete(id: number): Promise<void> {

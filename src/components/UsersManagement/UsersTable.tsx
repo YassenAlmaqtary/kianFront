@@ -65,57 +65,59 @@ export function UsersTable({
             <th className="px-6 py-4 text-right text-xs font-semibold text-gray-600 dark:text-slate-300 uppercase">{isRTL ? 'الإجراءات' : 'Actions'}</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
-          {users.map((u, idx) => (
-            <tr key={u.userId} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
-              <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400">{idx + 1}</td>
-              <td className="px-6 py-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <div className="p-1.5 rounded-lg bg-cyan-100 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300">
-                    <Users className="w-4 h-4" />
+        <PermissionGate moduleKey="Settings_UserPermissions" permissionKey={PERMISSIONS.VIEW}>
+          <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
+            {users.map((u, idx) => (
+              <tr key={u.userId} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
+                <td className="px-6 py-4 text-sm text-gray-500 dark:text-slate-400">{idx + 1}</td>
+                <td className="px-6 py-4 text-sm">
+                  <div className="flex items-center gap-2">
+                    <div className="p-1.5 rounded-lg bg-cyan-100 text-cyan-600 dark:bg-cyan-500/10 dark:text-cyan-300">
+                      <Users className="w-4 h-4" />
+                    </div>
+                    <div className="font-semibold text-gray-900 dark:text-white">{u.userName}</div>
                   </div>
-                  <div className="font-semibold text-gray-900 dark:text-white">{u.userName}</div>
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <Store className="w-4 h-4 text-gray-400" />
-                  <span className="text-gray-700 dark:text-slate-200">{getBranchName(u.branchId)}</span>
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <UserCircle className="w-4 h-4 text-gray-400" />
-                  <span className="text-gray-700 dark:text-slate-200">{getEmployeeName(u.employeeId)}</span>
-                </div>
-              </td>
-              <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200 font-semibold">{u.typeId}</td>
-              <td className="px-6 py-4">
-                <div className="flex items-center gap-2">
-                  <PermissionGate moduleKey="users" permissionKey={PERMISSIONS.EDIT}>
-                    <button
-                      onClick={() => onEdit(u)}
-                      className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
-                      title={isRTL ? 'تعديل' : 'Edit'}
-                    >
-                      <Edit className="w-4 h-4" />
-                    </button>
-                  </PermissionGate>
-                  <PermissionGate moduleKey="users" permissionKey={PERMISSIONS.DELETE}>
-                    <button
-                      onClick={() => onDelete(u)}
-                      disabled={deleting === u.userId}
-                      className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
-                      title={isRTL ? 'حذف' : 'Delete'}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </PermissionGate>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
+                </td>
+                <td className="px-6 py-4 text-sm">
+                  <div className="flex items-center gap-2">
+                    <Store className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-700 dark:text-slate-200">{getBranchName(u.branchId)}</span>
+                  </div>
+                </td>
+                <td className="px-6 py-4 text-sm">
+                  <div className="flex items-center gap-2">
+                    <UserCircle className="w-4 h-4 text-gray-400" />
+                    <span className="text-gray-700 dark:text-slate-200">{getEmployeeName(u.employeeId)}</span>
+                  </div>
+                </td>
+                <td className="px-6 py-4 text-sm text-gray-700 dark:text-slate-200 font-semibold">{u.typeId}</td>
+                <td className="px-6 py-4">
+                  <div className="flex items-center gap-2">
+                    <PermissionGate moduleKey="Settings_UserPermissions" permissionKey={PERMISSIONS.EDIT}>
+                      <button
+                        onClick={() => onEdit(u)}
+                        className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
+                        title={isRTL ? 'تعديل' : 'Edit'}
+                      >
+                        <Edit className="w-4 h-4" />
+                      </button>
+                    </PermissionGate>
+                    <PermissionGate moduleKey="Settings_UserPermissions" permissionKey={PERMISSIONS.DELETE}>
+                      <button
+                        onClick={() => onDelete(u)}
+                        disabled={deleting === u.userId}
+                        className="p-2 text-red-600 hover:bg-red-50 dark:text-red-300 dark:hover:bg-red-900/40 rounded-lg transition-colors disabled:opacity-50"
+                        title={isRTL ? 'حذف' : 'Delete'}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </PermissionGate>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </PermissionGate>
       </table>
     </div>
   );

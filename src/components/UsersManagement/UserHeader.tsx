@@ -12,7 +12,7 @@ interface UserHeaderProps {
 
 export function UserHeader({ language, onAddClick, onClose }: UserHeaderProps) {
   const isRTL = language === 'ar';
-  const { allowed: canAdd } = usePermission('users', PERMISSIONS.ADD);
+  const { allowed: canAdd } = usePermission('Settings_UserPermissions', PERMISSIONS.ADD);
   return (
     <ManagementHeader
       icon={<Users className="w-8 h-8" />}

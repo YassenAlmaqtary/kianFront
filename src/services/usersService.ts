@@ -1,4 +1,5 @@
-import { usersApi, branchesApi, employeesApi } from '../lib/api';
+import { usersApi, branchesApi, employeesApi, rolesApi, userBranchesApi } from '../lib/api';
+import type { ApiRole } from '../lib/api/endpoints/roles';
 import type { ApiUser, CreateUserData } from '../types/users';
 import type { Branch } from '../types/branches';
 import type { EmployeeLookupItem } from '../lib/api/endpoints/employees';
@@ -15,31 +16,52 @@ export class UsersService {
     this.isRTL = options.language === 'ar';
   }
 
-  async loadData(): Promise<{ users: ApiUser[]; branches: Branch[]; employees: EmployeeLookupItem[] }> {
+  async loadData(): Promise<{
+    users: ApiUser[];
+    branches: Branch[];
+    employees: EmployeeLookupItem[];
+    roles: ApiRole[];
+  }> {
     const token = localStorage.getItem('auth_token');
     if (!token) {
       throw new Error(this.isRTL ? 'يجب تسجيل الدخول أولاً. التوكن غير موجود.' : 'Please login first. Token not found.');
     }
-    const [usersData, branchesData, employeesData] = await Promise.all([
+    const [usersData, branchesData, employeesData, rolesData] = await Promise.all([
       usersApi.getAll(),
       branchesApi.getAll().catch(() => []),
       employeesApi.lookup().catch(() => []),
+      rolesApi.getAll().catch(() => []),
     ]);
-    return { users: usersData, branches: branchesData, employees: employeesData };
+    return { users: usersData, branches: branchesData, employees: employeesData, roles: rolesData };
   }
 
   async create(data: CreateUserData): Promise<ApiUser> {
+    const branchId = Number(data.branchId) || 0;
     const cleanData: CreateUserData = {
       userName: data.userName.trim(),
       userPassword: data.userPassword,
-      typeId: Number(data.typeId) || 0,
-      stockId: Number(data.stockId) || 0,
-      rb7h: Number(data.rb7h) || 0,
-      branchId: Number(data.branchId) || 0,
-      roleId: data.roleId !== undefined ? (data.roleId === null ? null : Number(data.roleId)) : null,
+      fullName: data.fullName?.trim(),
+      email: data.email?.trim(),
+      phone: data.phone?.trim(),
       employeeId: data.employeeId !== undefined ? (data.employeeId === null ? null : Number(data.employeeId)) : null,
+      isActive: data.isActive !== false,
+      branchId,
+      roleId: data.roleId !== undefined ? (data.roleId === null ? null : Number(data.roleId)) : null,
     };
     const created = await usersApi.create(cleanData);
+    if (
+      branchId > 0 &&
+      cleanData.roleId != null &&
+      cleanData.roleId > 0 &&
+      created.userId
+    ) {
+      await userBranchesApi.assign({
+        userId: created.userId,
+        branchId,
+        roleId: cleanData.roleId,
+        isDefault: true,
+      });
+    }
     toast.addSuccess(this.isRTL ? 'المستخدم' : 'User');
     return created;
   }
@@ -48,12 +70,13 @@ export class UsersService {
     const cleanData: CreateUserData = {
       userName: data.userName.trim(),
       userPassword: data.userPassword,
-      typeId: Number(data.typeId) || 0,
-      stockId: Number(data.stockId) || 0,
-      rb7h: Number(data.rb7h) || 0,
+      fullName: data.fullName?.trim(),
+      email: data.email?.trim(),
+      phone: data.phone?.trim(),
+      employeeId: data.employeeId !== undefined ? (data.employeeId === null ? null : Number(data.employeeId)) : null,
+      isActive: data.isActive !== false,
       branchId: Number(data.branchId) || 0,
       roleId: data.roleId !== undefined ? (data.roleId === null ? null : Number(data.roleId)) : null,
-      employeeId: data.employeeId !== undefined ? (data.employeeId === null ? null : Number(data.employeeId)) : null,
     };
     const updated = await usersApi.update(id, cleanData);
     toast.updateSuccess(this.isRTL ? 'المستخدم' : 'User');
@@ -86,6 +109,14 @@ export class UsersService {
     }
     if (!data.branchId || data.branchId === 0) {
       return { isValid: false, error: this.isRTL ? 'يرجى اختيار الفرع' : 'Please select a branch' };
+    }
+    if (!options?.isEdit) {
+      if (data.roleId == null || data.roleId === 0) {
+        return {
+          isValid: false,
+          error: this.isRTL ? 'يرجى اختيار دور المستخدم للفرع' : 'Please select a role for the branch',
+        };
+      }
     }
     return { isValid: true };
   }

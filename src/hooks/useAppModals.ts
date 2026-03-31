@@ -26,6 +26,9 @@ export function useAppModals() {
   const [showProductsManagement, setShowProductsManagement] = useState(false);
   const [showShelvesManagement, setShowShelvesManagement] = useState(false);
   const [showItemMovementManagement, setShowItemMovementManagement] = useState(false);
+  const [showCustomerGroupsManagement, setShowCustomerGroupsManagement] = useState(false);
+  const [showSalesRepsManagement, setShowSalesRepsManagement] = useState(false);
+  const [showCustomersManagement, setShowCustomersManagement] = useState(false);
   const [showNearExpiryManagement, setShowNearExpiryManagement] = useState(false);
   const [showInventoryMatchManagement, setShowInventoryMatchManagement] = useState(false);
   const [showInventoryCountManagement, setShowInventoryCountManagement] = useState(false);
@@ -110,6 +113,12 @@ export function useAppModals() {
     setShowShelvesManagement,
     showItemMovementManagement,
     setShowItemMovementManagement,
+    showCustomerGroupsManagement,
+    setShowCustomerGroupsManagement,
+    showSalesRepsManagement,
+    setShowSalesRepsManagement,
+    showCustomersManagement,
+    setShowCustomersManagement,
     showNearExpiryManagement,
     setShowNearExpiryManagement,
     showInventoryMatchManagement,

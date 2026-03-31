@@ -27,6 +27,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
     users,
     branches,
     employees,
+    roles,
     loading,
     saving,
     deleting,
@@ -123,6 +124,7 @@ export function UsersManagement({ language, isDarkMode, onClose }: UsersManageme
         error={error}
         branches={branches ?? []}
         employees={employees ?? []}
+        roles={roles ?? []}
         onClose={closeForm}
         onSubmit={handleSubmit}
       />

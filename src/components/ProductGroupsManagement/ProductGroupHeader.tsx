@@ -11,7 +11,7 @@ interface ProductGroupHeaderProps {
 
 export function ProductGroupHeader({ language, onAddClick, onClose }: ProductGroupHeaderProps) {
   const isRTL = language === 'ar';
-  const { allowed: canAdd } = usePermission('product-groups', PERMISSIONS.ADD);
+  const { allowed: canAdd } = usePermission('Settings_InventoryGroups', PERMISSIONS.ADD);
   return (
     <ManagementHeader
       icon={<Package className="w-8 h-8" />}
