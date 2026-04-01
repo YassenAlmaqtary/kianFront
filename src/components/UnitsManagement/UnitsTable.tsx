@@ -62,7 +62,7 @@ export function UnitsTable({ units, language, loading, deleting, onEdit, onDelet
             </th>
           </tr>
         </thead>
-        <PermissionGate moduleKey="units" permissionKey={PERMISSIONS.VIEW}>
+        <PermissionGate moduleKey="INVENTORY_UNITS" permissionKey={PERMISSIONS.VIEW}>
           <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
             {safeUnits.map((u, idx) => (
               <tr key={u.unitId} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
@@ -91,7 +91,7 @@ export function UnitsTable({ units, language, loading, deleting, onEdit, onDelet
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-2">
-                    <PermissionGate moduleKey="units" permissionKey={PERMISSIONS.EDIT}>
+                    <PermissionGate moduleKey="INVENTORY_UNITS" permissionKey={PERMISSIONS.EDIT}>
                       <button
                         onClick={() => onEdit(u)}
                         className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
@@ -100,7 +100,7 @@ export function UnitsTable({ units, language, loading, deleting, onEdit, onDelet
                         <Edit className="w-4 h-4" />
                       </button>
                     </PermissionGate>
-                    <PermissionGate moduleKey="units" permissionKey={PERMISSIONS.DELETE}>
+                    <PermissionGate moduleKey="INVENTORY_UNITS" permissionKey={PERMISSIONS.DELETE}>
                       <button
                         onClick={() => onDelete(u)}
                         disabled={deleting === u.unitId}

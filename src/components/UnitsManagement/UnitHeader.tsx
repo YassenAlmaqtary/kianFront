@@ -11,7 +11,7 @@ interface UnitHeaderProps {
 
 export function UnitHeader({ language, onAddClick, onClose }: UnitHeaderProps) {
   const isRTL = language === 'ar';
-  const { allowed: canAdd } = usePermission('units', PERMISSIONS.ADD);
+  const { allowed: canAdd } = usePermission('INVENTORY_UNITS', PERMISSIONS.ADD);
   return (
     <ManagementHeader
       icon={<Package className="w-8 h-8" />}
