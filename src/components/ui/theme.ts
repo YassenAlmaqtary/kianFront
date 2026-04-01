@@ -38,6 +38,9 @@ export function getHeaderGradient(section?: SectionColor | null): string {
 /** طبقة التعتيم الموحدة لجميع النوافذ المنبثقة */
 export const overlay = 'fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4';
 
+/** فوق `overlay` — عند فتح نافذة ثانية فوق قائمة إدارة (مثل فاتورة جديدة من قائمة الفواتير) */
+export const overlayStack = 'fixed inset-0 bg-black/50 backdrop-blur-sm z-[60] flex items-center justify-center p-4';
+
 /** محتوى النافذة المنبثقة (بطاقة) */
 export const modalCard = 'bg-white dark:bg-slate-900 rounded-2xl shadow-2xl w-full max-h-[90vh] overflow-hidden flex flex-col';
 

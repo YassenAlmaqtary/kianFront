@@ -110,14 +110,14 @@ export class UsersService {
     if (!data.branchId || data.branchId === 0) {
       return { isValid: false, error: this.isRTL ? 'يرجى اختيار الفرع' : 'Please select a branch' };
     }
-    if (!options?.isEdit) {
-      if (data.roleId == null || data.roleId === 0) {
-        return {
-          isValid: false,
-          error: this.isRTL ? 'يرجى اختيار دور المستخدم للفرع' : 'Please select a role for the branch',
-        };
-      }
-    }
+    // if (!options?.isEdit) {
+    //   if (data.roleId == null || data.roleId === 0) {
+    //     return {
+    //       isValid: false,
+    //       error: this.isRTL ? 'يرجى اختيار دور المستخدم للفرع' : 'Please select a role for the branch',
+    //     };
+    //   }
+    // }
     return { isValid: true };
   }
 }

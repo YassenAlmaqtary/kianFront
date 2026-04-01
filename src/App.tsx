@@ -60,6 +60,8 @@ import { PricingManagement } from './components/PricingManagement';
 import { ItemPoliciesManagement } from './components/ItemPoliciesManagement';
 import { SalesRepsManagement } from './components/SalesRepsManagement';
 import { CustomersManagement } from './components/CustomersManagement';
+import { SalesInvoiceManagement } from './components/SalesInvoiceManagement';
+import { SalesInvoicesManagement } from './components/SalesInvoicesManagement';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
@@ -169,6 +171,8 @@ function MainApp() {
     showCustomerGroupsManagement, setShowCustomerGroupsManagement,
     showSalesRepsManagement, setShowSalesRepsManagement,
     showCustomersManagement, setShowCustomersManagement,
+    showSalesInvoiceManagement, setShowSalesInvoiceManagement,
+    showSalesInvoicesManagement, setShowSalesInvoicesManagement,
     showNearExpiryManagement, setShowNearExpiryManagement,
     showInventoryMatchManagement, setShowInventoryMatchManagement,
     showInventoryCountManagement, setShowInventoryCountManagement,
@@ -223,16 +227,7 @@ function MainApp() {
         { id: 'pos-shifts', icon: RefreshCw, nameAr: 'الورديات', nameEn: 'Shifts' },
         { id: 'pos-daily-report', icon: BarChart3, nameAr: 'تقرير يومي', nameEn: 'Daily Report' },
       ],
-      'invoices': [
-        { id: 'inv-new', icon: Plus, nameAr: 'فاتورة جديدة', nameEn: 'New Invoice' },
-        { id: 'inv-cash', icon: DollarSign, nameAr: 'نقدية', nameEn: 'Cash' },
-        { id: 'inv-credit', icon: Clock, nameAr: 'آجلة', nameEn: 'Credit' },
-        { id: 'inv-tax', icon: Receipt, nameAr: 'ضريبية', nameEn: 'Tax' },
-        { id: 'inv-paid', icon: CheckSquare, nameAr: 'مدفوعة', nameEn: 'Paid' },
-        { id: 'inv-pending', icon: AlertCircle, nameAr: 'معلقة', nameEn: 'Pending' },
-        { id: 'inv-cancelled', icon: XCircle, nameAr: 'ملغاة', nameEn: 'Cancelled' },
-        { id: 'inv-reports', icon: BarChart3, nameAr: 'التقارير', nameEn: 'Reports' },
-      ],
+      // invoices: فتح فواتير المبيعات مباشرة بدون قائمة فرعية (بدون سهم الجروب)
       'returns': [
         { id: 'ret-new', icon: Plus, nameAr: 'مرتجع جديد', nameEn: 'New Return' },
         { id: 'ret-full', icon: RotateCcw, nameAr: 'مرتجع كامل', nameEn: 'Full Return' },
@@ -1032,7 +1027,10 @@ function MainApp() {
       } else if (searchSections.includes(subItem.id)) {
         setSearchType(subItem.id);
         setShowSearch(true);
-      } else if (subItem.id === 'invoices' || subItem.id === 'purchase-invoices') {
+      } else if (subItem.id === 'invoices') {
+        setCurrentSubSection('');
+        setShowSalesInvoicesManagement(true);
+      } else if (subItem.id === 'purchase-invoices') {
         setCurrentSubSection(subItem.id);
       } else {
         setUniversalModule(currentSectionId);
@@ -1533,7 +1531,10 @@ function MainApp() {
                           } else if (searchSections.includes(subItem.id)) {
                             setSearchType(subItem.id);
                             setShowSearch(true);
-                          } else if (subItem.id === 'invoices' || subItem.id === 'purchase-invoices') {
+                          } else if (subItem.id === 'invoices') {
+                            setCurrentSubSection('');
+                            setShowSalesInvoicesManagement(true);
+                          } else if (subItem.id === 'purchase-invoices') {
                             setCurrentSubSection(subItem.id);
                           } else {
                             setUniversalModule(currentSection);
@@ -1680,27 +1681,6 @@ function MainApp() {
 
             {currentSection === 'sales' && currentSubSection === 'loyalty' && (
               <LoyaltyProgram language={language} isDarkMode={isDarkMode} />
-            )}
-
-            {currentSubSection === 'invoices' && (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between">
-                  <h3 className={`text-2xl font-black text-shadow ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                    {language === 'ar' ? 'فواتير المبيعات' : 'Sales Invoices'}
-                  </h3>
-                  <button
-                    onClick={() => {
-                      setInvoiceType('sale');
-                      setShowInvoiceForm(true);
-                    }}
-                    className="px-6 py-3 bg-gradient-to-r from-emerald-500 to-teal-600 text-white rounded-2xl font-bold hover:from-emerald-600 hover:to-teal-700 transition-all duration-300 shadow-lg hover:shadow-xl flex items-center gap-2"
-                  >
-                    <span className="text-2xl">+</span>
-                    {language === 'ar' ? 'فاتورة جديدة' : 'New Invoice'}
-                  </button>
-                </div>
-                <InvoicesList language={language} isDarkMode={isDarkMode} type="sale" />
-              </div>
             )}
 
             {currentSubSection === 'purchase-invoices' && (
@@ -2037,6 +2017,23 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowCustomersManagement(false)}
+        />
+      )}
+
+      {showSalesInvoiceManagement && (
+        <SalesInvoiceManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowSalesInvoiceManagement(false)}
+        />
+      )}
+
+      {showSalesInvoicesManagement && (
+        <SalesInvoicesManagement
+          language={language}
+          isDarkMode={isDarkMode}
+          onClose={() => setShowSalesInvoicesManagement(false)}
+          onNewInvoice={() => setShowSalesInvoiceManagement(true)}
         />
       )}
 
