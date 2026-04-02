@@ -10,7 +10,7 @@ import { InventoryCountHeader } from './InventoryCountHeader';
 import { InventoryCountFilters } from './InventoryCountFilters';
 import { InventoryCountDocumentsTable } from './InventoryCountDocumentsTable';
 import { InventoryCountNewDocumentForm, type NewInventoryCountValues } from './InventoryCountNewDocumentForm';
-import { overlay, modalCard, tableCard } from '../ui/theme';
+import { overlay, modalCard, tableCard, managementMaxWidth, contentPadding } from '../ui/theme';
 import { branchesApi } from '../../lib/api/endpoints/branches';
 import { storesApi } from '../../lib/api/endpoints/stores';
 import { stockTakingApi, type StockTakingDto } from '../../lib/api/endpoints/stockTaking';
@@ -319,13 +319,13 @@ export function InventoryCountManagement({
       onClick={onClose ? (e) => e.target === e.currentTarget && onClose() : undefined}
     >
       <div
-        className={`${modalCard} max-w-5xl w-full mx-auto`}
+        className={`${modalCard} ${managementMaxWidth} w-full mx-auto`}
         onClick={(e) => e.stopPropagation()}
       >
         <InventoryCountHeader language={language} onClose={onClose} />
 
-        <div className="flex-1 overflow-y-auto p-2 sm:p-3">
-          <div className="max-w-6xl mx-auto space-y-3">
+        <div className={`flex-1 overflow-y-auto ${contentPadding}`}>
+          <div className="w-full max-w-none mx-auto space-y-6">
             {isCreatingNew || editingDocumentId != null ? (
               <InventoryCountNewDocumentForm
                 language={language}

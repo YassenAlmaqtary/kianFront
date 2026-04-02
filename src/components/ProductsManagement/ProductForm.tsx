@@ -231,9 +231,16 @@ export function ProductForm({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const mainId = formData.mainUnitId ?? 0;
-    const buyId = formData.buyUnitId ?? 0;
-    const saleId = formData.saleUnitId ?? 0;
+    const firstUnitId = units[0]?.unitId ?? 0;
+    let mainId = formData.mainUnitId ?? 0;
+    let buyId = formData.buyUnitId ?? 0;
+    let saleId = formData.saleUnitId ?? 0;
+    // بدون وحدة أساسية (إضافة أو تعديل): أول وحدة في القائمة مؤقتاً حتى يكتمل المستخدم تبويب الوحدات لاحقاً
+    if (!mainId && firstUnitId) {
+      mainId = firstUnitId;
+      if (!buyId) buyId = firstUnitId;
+      if (!saleId) saleId = firstUnitId;
+    }
 
     // بناء مصفوفة الوحدات مع ضمان وجود وحدة شراء ووحدة بيع (الـ API يتطلبها)
     const unitEntries: { unitId: number; conversionFactor: number; isBaseUnit: boolean; isPurchasingUnit: boolean; isSalesUnit: boolean; unitName: string; barcode?: string }[] = [];
@@ -282,10 +289,24 @@ export function ProductForm({
 
     const unitsArray = unitEntries;
 
+    const resolvedGroupId =
+      !editingProduct && (!formData.groupId || formData.groupId === 0)
+        ? groups[0]?.groupId ?? 0
+        : formData.groupId;
+    const resolvedBrandId =
+      !editingProduct && (!formData.brandId || formData.brandId === 0)
+        ? brands[0]?.brandId ?? 0
+        : formData.brandId;
+
     const images = formData.images ?? [];
     const mainImg = images.find((i) => i.isMainImage) ?? images[0];
     const submitData: CreateInventoryProductData = {
       ...formData,
+      groupId: resolvedGroupId,
+      brandId: resolvedBrandId,
+      mainUnitId: mainId,
+      buyUnitId: buyId,
+      saleUnitId: saleId,
       units: unitsArray,
       productImage: mainImg?.imagePath ?? formData.productImage,
       images,
@@ -365,6 +386,13 @@ export function ProductForm({
               </button>
             ))}
           </div>
+          {!editingProduct && (
+            <p className="text-xs text-gray-500 dark:text-slate-400 mb-5 -mt-2">
+              {isRTL
+                ? 'كل التبويبات متاحة: انتقل إليها متى شئت، أو احفظ من هنا وأكمل لاحقاً عبر «تعديل» على الصنف.'
+                : 'All tabs stay available: switch anytime, or save here and finish later using Edit on the product.'}
+            </p>
+          )}
 
           {/* Tab: البيانات الأساسية */}
           {activeTab === 'basic' && (

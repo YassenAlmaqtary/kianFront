@@ -329,7 +329,8 @@ function MainApp() {
         { id: 'eval-reports', icon: BarChart3, nameAr: 'تقارير التقييم', nameEn: 'Evaluation Reports' },
       ],
 
-      // ===== إدارة المخزون =====
+      // ===== إدارة المخزون (قوائم فرعية معطّلة مع إخفاء أزرار لوحة المخزون) =====
+      /*
       'warehouses': [
         { id: 'wh-new', icon: Plus, nameAr: 'مستودع جديد', nameEn: 'New Warehouse' },
         { id: 'wh-main', icon: Building2, nameAr: 'رئيسي', nameEn: 'Main' },
@@ -345,6 +346,7 @@ function MainApp() {
         { id: 'st-completed', icon: CheckCircle, nameAr: 'مكتمل', nameEn: 'Completed' },
         { id: 'st-reports', icon: BarChart3, nameAr: 'تقارير النقل', nameEn: 'Transfer Reports' },
       ],
+      */
       // 'stock-count': [
       //   { id: 'sc-new', icon: Plus, nameAr: 'جرد جديد', nameEn: 'New Count' },
       //   { id: 'sc-full', icon: ClipboardCheck, nameAr: 'جرد شامل', nameEn: 'Full Count' },
@@ -352,6 +354,7 @@ function MainApp() {
       //   { id: 'sc-cycle', icon: RefreshCw, nameAr: 'جرد دوري', nameEn: 'Cycle Count' },
       //   { id: 'sc-reports', icon: BarChart3, nameAr: 'تقارير الجرد', nameEn: 'Count Reports' },
       // ],
+      /*
       'stock-alerts': [
         { id: 'sa-low', icon: AlertTriangle, nameAr: 'منخفض', nameEn: 'Low Stock' },
         { id: 'sa-out', icon: PackageX, nameAr: 'نفذ', nameEn: 'Out of Stock' },
@@ -371,8 +374,9 @@ function MainApp() {
         { id: 'bc-scan', icon: Search, nameAr: 'مسح', nameEn: 'Scan' },
         { id: 'bc-reports', icon: BarChart3, nameAr: 'التقارير', nameEn: 'Reports' },
       ],
+      */
       'inventory-operations': [
-        { id: 'invop-receive-transfer', icon: PackageCheck, nameAr: 'استلام أمر التحويل', nameEn: 'Receive Transfer Order' },
+        // { id: 'invop-receive-transfer', icon: PackageCheck, nameAr: 'استلام أمر التحويل', nameEn: 'Receive Transfer Order' },
         { id: 'invop-transfer', icon: ArrowRightLeft, nameAr: 'تحويل مخزني', nameEn: 'Inventory Transfer' },
         { id: 'invop-issue', icon: ArrowUp, nameAr: 'صرف مخزني', nameEn: 'Inventory Issue' },
         { id: 'invop-receipt', icon: ArrowDown, nameAr: 'توريد مخزني', nameEn: 'Inventory Receipt' },
@@ -689,9 +693,12 @@ function MainApp() {
       subItems: [
         { id: 'categories', icon: ClipboardList, nameAr: 'المجموعات المخزنية', nameEn: 'Categories' },
         { id: 'products', icon: Package, nameAr: 'إدارة الأصناف', nameEn: 'Product Management' },
+        /* مخفي مؤقتاً — إلغاء التعليق لإظهار الأزرار في لوحة المخزون
         { id: 'warehouses', icon: Warehouse, nameAr: 'المستودعات', nameEn: 'Warehouses' },
         { id: 'stock-transfer', icon: TrendingUp, nameAr: 'نقل المخزون', nameEn: 'Stock Transfer' },
+        */
         { id: 'stock-count', icon: ClipboardList, nameAr: 'جرد المخزون', nameEn: 'Stock Count' },
+        /*
         { id: 'stock-alerts', icon: Bell, nameAr: 'تنبيهات المخزون', nameEn: 'Stock Alerts' },
         { id: 'expiry-tracking', icon: Activity, nameAr: 'تتبع الصلاحيات', nameEn: 'Expiry Tracking' },
         { id: 'barcode', icon: Package, nameAr: 'إدارة الباركود', nameEn: 'Barcode Management' },
@@ -699,8 +706,9 @@ function MainApp() {
         { id: 'item-movement', icon: ArrowRightLeft, nameAr: 'حركة الأصناف', nameEn: 'Item Movement' },
         { id: 'near-expiry', icon: AlertTriangle, nameAr: 'الأصناف قريبة الانتهاء', nameEn: 'Near Expiry Items' },
         { id: 'inventory-match', icon: ClipboardCheck, nameAr: 'مطابقة الأصناف المجرودة', nameEn: 'Matching Inventoried Items' },
-        { id: 'item-pricing', icon: Tag, nameAr: 'تسعير الأصناف', nameEn: 'Item Pricing' },
         { id: 'item-policies', icon: Shield, nameAr: 'سياسة الأصناف', nameEn: 'Item Policies' },
+        */
+        { id: 'item-pricing', icon: Tag, nameAr: 'تسعير الأصناف', nameEn: 'Item Pricing' },
         { id: 'inventory-operations', icon: ArrowRightLeft, nameAr: 'العمليات المخزنية', nameEn: 'Inventory Operations' },
       ]
     },
@@ -1404,38 +1412,31 @@ function MainApp() {
                           return;
                         }
 
-                        // فتح modal إدارة الرفوف المخزنية
+                        /* معطّل مع إخفاء أزرار المخزون — إلغاء التعليق مع إعادة بنود القائمة
                         if (subItem.id === 'shelves') {
                           setShowShelvesManagement(true);
                           return;
                         }
-
-                        // فتح حركة الأصناف
                         if (subItem.id === 'item-movement') {
                           setShowItemMovementManagement(true);
                           return;
                         }
-
-                        // فتح الأصناف قريبة الانتهاء
                         if (subItem.id === 'near-expiry') {
                           setShowNearExpiryManagement(true);
                           return;
                         }
-
-                        // فتح مطابقة الأصناف المجرودة
                         if (subItem.id === 'inventory-match') {
                           setShowInventoryMatchManagement(true);
                           return;
                         }
-
+                        if (subItem.id === 'item-policies') {
+                          setShowItemPoliciesManagement(true);
+                          return;
+                        }
+                        */
                         // فتح إدارة التسعير (تسعير الأصناف)
                         if (subItem.id === 'item-pricing') {
                           setShowPricingManagement(true);
-                          return;
-                        }
-                        // فتح سياسة الأصناف
-                        if (subItem.id === 'item-policies') {
-                          setShowItemPoliciesManagement(true);
                           return;
                         }
 

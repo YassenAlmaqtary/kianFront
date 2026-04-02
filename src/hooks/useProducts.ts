@@ -39,7 +39,9 @@ export function useProducts({ language }: UseProductsOptions) {
 
   const handleSubmit = useCallback(
     async (formData: CreateInventoryProductData) => {
-      const validation = service.validateForm(formData);
+      const validation = service.validateForm(formData, {
+        isEdit: !!formModal.editingItem,
+      });
       if (!validation.isValid) {
         setError(validation.error ?? '');
         return;

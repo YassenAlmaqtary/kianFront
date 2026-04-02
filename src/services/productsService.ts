@@ -127,7 +127,15 @@ export class ProductsService {
     };
   }
 
-  validateForm(data: CreateInventoryProductData): {
+  /**
+   * التحقق من النموذج.
+   * عند الإنشاء: يكفي اسم المنتج؛ المجموعة/العلامة/الوحدات تُكمَّل تلقائياً إن لم تُختر (مع بقاء كل التابات للتعديل لاحقاً).
+   * عند التعديل: تبقى المجموعة والعلامة مطلوبة.
+   */
+  validateForm(
+    data: CreateInventoryProductData,
+    options?: { isEdit?: boolean }
+  ): {
     isValid: boolean;
     error?: string;
   } {
@@ -137,21 +145,23 @@ export class ProductsService {
         error: this.isRTL ? 'يرجى إدخال اسم المنتج' : 'Please enter product name',
       };
     }
-    if (!data.groupId || data.groupId === 0) {
-      return {
-        isValid: false,
-        error: this.isRTL
-          ? 'يرجى اختيار المجموعة المخزنية'
-          : 'Please select inventory group',
-      };
-    }
-    if (!data.brandId || data.brandId === 0) {
-      return {
-        isValid: false,
-        error: this.isRTL
-          ? 'يرجى اختيار العلامة التجارية'
-          : 'Please select brand',
-      };
+    if (options?.isEdit) {
+      if (!data.groupId || data.groupId === 0) {
+        return {
+          isValid: false,
+          error: this.isRTL
+            ? 'يرجى اختيار المجموعة المخزنية'
+            : 'Please select inventory group',
+        };
+      }
+      if (!data.brandId || data.brandId === 0) {
+        return {
+          isValid: false,
+          error: this.isRTL
+            ? 'يرجى اختيار العلامة التجارية'
+            : 'Please select brand',
+        };
+      }
     }
     return { isValid: true };
   }
