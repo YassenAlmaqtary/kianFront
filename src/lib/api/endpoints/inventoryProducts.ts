@@ -1,7 +1,25 @@
 /**
  * API الأصناف (المخزون) والأصناف القديمة - /Products و /products
+ *
+ * يطابق POST/PUT /api/Products (Swagger): proCode، التسعير، الضريبة، الوحدات، البدائل، إلخ.
  */
-import { apiRequest } from '../client';
+import { apiRequest, getApiBaseUrl } from '../client';
+
+/** تحويل قيم الـ API (نص/رقم) إلى منطقي للعرض في النموذج */
+export function parseApiBoolean(v: unknown): boolean {
+  if (typeof v === 'boolean') return v;
+  if (typeof v === 'string') {
+    const s = v.trim().toLowerCase();
+    return s === 'true' || s === '1' || s === 'yes' || s === 'y';
+  }
+  if (typeof v === 'number') return v !== 0;
+  return Boolean(v);
+}
+
+function num(v: unknown, def = 0): number {
+  const x = Number(v);
+  return Number.isFinite(x) ? x : def;
+}
 
 export interface InventoryProduct {
   productId: number;
@@ -10,7 +28,8 @@ export interface InventoryProduct {
   barcode: string;
   minQty: number;
   maxDiscount: number;
-  isTax: string;
+  /** قد يعيد الخادم نصاً أو منطقياً */
+  isTax?: boolean | string;
   groupId: number;
   groupName?: string;
   mainUnitName?: string;
@@ -29,12 +48,28 @@ export interface InventoryProduct {
   typeId: number;
   createdUserId: number;
   productImage?: string | null;
+  /** كود الصنف (Swagger: proCode) */
+  proCode?: string;
+  /** تسعير وتكلفة من الـ API */
+  defaultSalesPrice?: number;
+  minSalesPrice?: number;
+  currentCost?: number;
+  priceTaxInclusive?: boolean;
+  taxTypeId?: number;
+  accountingPolicyId?: number;
   /** صور المنتج */
   images?: ProductImageInput[];
+  /** وحدات الصنف كما ترجع من GET بالمعرف */
+  units?: ProductUnitInput[];
+  alternatives?: ProductAlternativeInput[];
+  components?: ProductComponentInput[];
   /** صنف مجمع */
   isBundled?: boolean;
+  /** أسماء Swagger */
+  isBundle?: boolean;
   /** نظام تشغيلات (Batches) */
   useBatches?: boolean;
+  isBatchManaged?: boolean;
 }
 
 export interface ProductUnitInput {
@@ -61,7 +96,45 @@ export interface ProductAlternativeInput {
   priority: number;
   isActive: boolean;
   notes?: string;
+  /** للعرض في الواجهة فقط — لا يُرسل للـ API */
+  alternativeProductName?: string;
 }
+
+/** قيم نوع البديل كما في أنظمة الـ ERP الشائعة (تأكد من توافقها مع الخادم) */
+export const PRODUCT_ALTERNATIVE_TYPE_OPTIONS: {
+  value: number;
+  ar: string;
+  en: string;
+}[] = [
+  { value: 1, ar: 'مطابق', en: 'Identical / equivalent' },
+  { value: 2, ar: 'بديل أفضل', en: 'Better alternative' },
+  { value: 3, ar: 'بديل أرخص', en: 'Cheaper alternative' },
+  { value: 4, ar: 'مكمل', en: 'Complementary' },
+];
+
+export interface CreateProductAlternativePayload {
+  productId: number;
+  alternativeProductId: number;
+  alternativeType: number;
+  priority: number;
+  isActive: boolean;
+  notes?: string;
+}
+
+export const productAlternativesApi = {
+  async create(body: CreateProductAlternativePayload): Promise<void> {
+    const response = await apiRequest<{ success?: boolean; message?: string }>(
+      '/ProductAlternatives',
+      {
+        method: 'POST',
+        body: JSON.stringify(body),
+      }
+    );
+    if (response && typeof response === 'object' && response.success === false) {
+      throw new Error(response.message || 'فشل حفظ الصنف البديل');
+    }
+  },
+};
 
 export interface ProductComponentInput {
   childProductId: number;
@@ -138,6 +211,221 @@ interface ProductSingleResponse {
   data: InventoryProduct;
 }
 
+export function buildProductPayload(
+  data: CreateInventoryProductData,
+  options?: { productIdForAlternatives?: number; includeAlternatives?: boolean }
+): Record<string, unknown> {
+  const parentAltId = options?.productIdForAlternatives ?? 0;
+  const includeAlternatives = options?.includeAlternatives !== false;
+  const unitRows = (data.units ?? []).map((u) => ({
+    unitId: num(u.unitId),
+    unitName: u.unitName,
+    conversionFactor: Math.max(0.0001, num(u.conversionFactor, 1)),
+    isBaseUnit: Boolean(u.isBaseUnit),
+    isPurchasingUnit: Boolean(u.isPurchasingUnit),
+    isSalesUnit: Boolean(u.isSalesUnit),
+    barcode: u.barcode,
+  }));
+  return {
+    productName: (data.productName?.trim() || '').toString(),
+    productNameScientific: (data.productNameScientific?.trim() || '').toString(),
+    proCode: (data.proCode ?? data.barcode ?? '').toString(),
+    minQty: Math.max(0, num(data.minQty)),
+    maxDiscount: Math.min(100, Math.max(0, num(data.maxDiscount))),
+    isTax: parseApiBoolean(data.isTax),
+    /** عند عدم الخضوع للضريبة يُرسل null حتى لا يطبق الخادم تحققاً على taxTypeId */
+    taxTypeId: parseApiBoolean(data.isTax) ? num(data.taxTypeId) : null,
+    priceTaxInclusive: parseApiBoolean(data.isTax)
+      ? data.priceTaxInclusive !== undefined
+        ? Boolean(data.priceTaxInclusive)
+        : true
+      : false,
+    groupId: num(data.groupId),
+    typeId: num(data.typeId, 1),
+    shelfsName: (data.shelfsName?.trim() || '').toString(),
+    brandId: num(data.brandId),
+    units: unitRows,
+    hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
+    warningExpiry: (() => {
+      const w = num(data.warningExpiry);
+      const hasEx = data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false;
+      if (hasEx) {
+        return Math.min(9999, Math.max(1, w < 1 ? 1 : w));
+      }
+      return Math.min(9999, Math.max(1, w < 1 || w > 9999 ? 9999 : w));
+    })(),
+    isBundle:
+      data.isBundled !== undefined ? Boolean(data.isBundled) : false,
+    isBatchManaged:
+      data.useBatches !== undefined ? Boolean(data.useBatches) : false,
+    accountingPolicyId: num(data.accountingPolicyId),
+    defaultSalesPrice: Math.max(0.01, num(data.defaultSalesPrice, 0.01)),
+    minSalesPrice: Math.max(0.01, num(data.minSalesPrice, 0.01)),
+    currentCost: Math.max(0.01, num(data.currentCost, 0.01)),
+    status: data.status !== undefined ? Boolean(data.status) : true,
+    createdUserId:
+      data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
+    productImage: data.productImage || null,
+    mainUnitId:
+      unitRows.find((u) => u.isBaseUnit)?.unitId ??
+      data.mainUnitId ??
+      0,
+    saleUnitId:
+      unitRows.find((u) => u.isSalesUnit)?.unitId ??
+      data.saleUnitId ??
+      unitRows[0]?.unitId ??
+      0,
+    buyUnitId:
+      unitRows.find((u) => u.isPurchasingUnit)?.unitId ??
+      data.buyUnitId ??
+      unitRows[0]?.unitId ??
+      0,
+    images: (data.images ?? []).map((img) => ({
+      imagePath: img.imagePath,
+      isMainImage: Boolean(img.isMainImage),
+      sortOrder: Number(img.sortOrder ?? 0),
+      imageType: img.imageType,
+    })),
+    alternatives: includeAlternatives
+      ? (data.alternatives ?? [])
+          .filter((alt) => Number(alt.alternativeProductId) > 0)
+          .map((alt) => ({
+            productId:
+              parentAltId > 0 ? parentAltId : Number(alt.productId) || 0,
+            alternativeProductId: Number(alt.alternativeProductId),
+            alternativeType: Number(alt.alternativeType),
+            priority: Number(alt.priority),
+            isActive: Boolean(alt.isActive),
+            notes: alt.notes,
+          }))
+      : [],
+    components: (data.components ?? []).map((c) => ({
+      childProductId: Number(c.childProductId),
+      quantity: Number(c.quantity),
+      unitId: Number(c.unitId),
+    })),
+    openingBalance: (() => {
+      const ob = data.openingBalance;
+      if (!ob) return null;
+      const storeId = Number(ob.storeId ?? 0);
+      const quantity = Number(ob.quantity ?? 0);
+      if (storeId === 0 && quantity === 0) return null;
+      return {
+        storeId,
+        quantity,
+        buyPrice: Number(ob.buyPrice ?? 0),
+        salePrice: Number(ob.salePrice ?? 0),
+        expiryDate: ob.expiryDate,
+        currencyId: Number(ob.currencyId ?? 0),
+        currencyValue: Number(ob.currencyValue ?? 0),
+      };
+    })(),
+  };
+}
+
+/** استجابة POST /Products/upload-image (Swagger: multipart file → JSON) */
+export interface ProductUploadImageResponse {
+  success?: boolean;
+  message?: string;
+  data?: string;
+  errors?: string[];
+}
+
+/**
+ * رفع صورة صنف: multipart/form-data، الحقل `file` كما في Swagger.
+ * يعيد `data` (مسار/اسم الملف المخزّن على الخادم) ليُمرَّر في مصفوفة images.
+ */
+export async function uploadProductImage(file: File): Promise<string> {
+  const url = `${getApiBaseUrl()}/Products/upload-image`;
+  const formData = new FormData();
+  formData.append('file', file);
+  const headers: HeadersInit = {};
+  const token = localStorage.getItem('auth_token');
+  if (token) headers.Authorization = `Bearer ${token}`;
+
+  const response = await fetch(url, { method: 'POST', headers, body: formData });
+  const text = await response.text();
+
+  let parsed: ProductUploadImageResponse | null = null;
+  try {
+    parsed = text ? (JSON.parse(text) as ProductUploadImageResponse) : null;
+  } catch {
+    parsed = null;
+  }
+
+  if (parsed && typeof parsed === 'object') {
+    if (!response.ok) {
+      const msg =
+        parsed.message ||
+        (Array.isArray(parsed.errors) ? parsed.errors.filter(Boolean).join('; ') : '') ||
+        `HTTP ${response.status}`;
+      throw new Error(msg || 'فشل رفع الصورة');
+    }
+    if (parsed.success === false) {
+      const msg =
+        parsed.message ||
+        (Array.isArray(parsed.errors) ? parsed.errors.filter(Boolean).join('; ') : '') ||
+        'فشل رفع الصورة';
+      throw new Error(msg);
+    }
+    const path = parsed.data != null ? String(parsed.data).trim() : '';
+    if (path) return path;
+    throw new Error(parsed.message || 'لم يُعاد مسار الصورة من الخادم');
+  }
+
+  if (response.ok && text?.trim() && !text.trim().startsWith('{')) {
+    return text.trim();
+  }
+
+  throw new Error(!response.ok ? text || `HTTP ${response.status}` : 'لم يُعاد مسار الصورة من الخادم');
+}
+
+/**
+ * مسار الصورة للعرض: productImage أو صورة رئيسية من images[] أو الأولى حسب sortOrder.
+ * قائمة GET /Products قد لا تملأ productImage رغم وجود مصفوفة images.
+ */
+export function pickPrimaryProductImagePath(p: {
+  productImage?: string | null;
+  images?: { imagePath?: string; isMainImage?: boolean; sortOrder?: number }[] | null;
+}): string {
+  const direct = (p.productImage ?? '').trim();
+  if (direct) return direct;
+  const imgs = p.images ?? [];
+  if (imgs.length === 0) return '';
+  const withMain = imgs.find((i) => i.isMainImage && (i.imagePath ?? '').trim());
+  if (withMain?.imagePath) return withMain.imagePath.trim();
+  const sorted = [...imgs].sort(
+    (a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0)
+  );
+  return (sorted[0]?.imagePath ?? '').trim();
+}
+
+/**
+ * لعرض الصورة في <img>: data URL، روابط كاملة، مسار مطلق، أو اسم ملف فقط.
+ * أسماء الملفات فقط (مثل P_xxx.png) تُربَط بمجلد على أصل الخادم (افتراضي uploads).
+ * يمكن ضبط المجلد عبر VITE_PRODUCT_IMAGE_UPLOADS_FOLDER (مثل product-images بدون شرطات).
+ */
+export function resolveProductImageDisplayUrl(imagePath: string): string {
+  const t = (imagePath ?? '').trim();
+  if (!t) return '';
+  if (t.startsWith('data:') || /^https?:\/\//i.test(t)) return t;
+  try {
+    const base = getApiBaseUrl();
+    const root = new URL(base);
+    const origin = root.origin;
+    if (t.startsWith('/')) return `${origin}${t}`;
+    if (t.includes('/') || t.includes('\\')) {
+      return `${origin}/${t.replace(/^\/+/, '')}`;
+    }
+    const folder = String(
+      import.meta.env.VITE_PRODUCT_IMAGE_UPLOADS_FOLDER ?? 'uploads'
+    ).replace(/^\/+|\/+$/g, '');
+    return `${origin}/${folder}/${t}`;
+  } catch {
+    return t;
+  }
+}
+
 export const inventoryProductsApi = {
   async getAll(): Promise<InventoryProduct[]> {
     const response = await apiRequest<InventoryProduct[] | ProductListResponse>('/Products');
@@ -171,87 +459,10 @@ export const inventoryProductsApi = {
   },
 
   async create(data: CreateInventoryProductData): Promise<InventoryProduct> {
-    const n = (v: unknown, def = 0) => {
-      const x = Number(v);
-      return Number.isFinite(x) ? x : def;
-    };
-    const payload: Record<string, unknown> = {
-      productName: (data.productName?.trim() || '').toString(),
-      productNameScientific: (data.productNameScientific?.trim() || '').toString(),
-      proCode: (data.proCode ?? data.barcode ?? '').toString(),
-      minQty: Math.max(0, n(data.minQty)),
-      maxDiscount: Math.min(100, Math.max(0, n(data.maxDiscount))),
-      isTax: data.isTax !== undefined ? Boolean(data.isTax) : false,
-      taxTypeId: n(data.taxTypeId),
-      groupId: n(data.groupId),
-      typeId: n(data.typeId, 1),
-      shelfsName: (data.shelfsName?.trim() || '').toString(),
-      brandId: n(data.brandId),
-      units: (data.units ?? []).map((u) => ({
-        unitId: n(u.unitId),
-        unitName: u.unitName,
-        conversionFactor: Math.max(0.0001, n(u.conversionFactor, 1)),
-        isBaseUnit: Boolean(u.isBaseUnit),
-        isPurchasingUnit: Boolean(u.isPurchasingUnit),
-        isSalesUnit: Boolean(u.isSalesUnit),
-        barcode: u.barcode,
-      })),
-      hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
-      warningExpiry: Math.max(0, n(data.warningExpiry)),
-      isBundle: data.isBundled !== undefined ? Boolean(data.isBundled) : false,
-      isBatchManaged:
-        data.useBatches !== undefined ? Boolean(data.useBatches) : false,
-      accountingPolicyId: n(data.accountingPolicyId),
-      defaultSalesPrice: Math.max(0, n(data.defaultSalesPrice)),
-      minSalesPrice: Math.max(0, n(data.minSalesPrice)),
-      currentCost: Math.max(0, n(data.currentCost)),
-      priceTaxInclusive:
-        data.priceTaxInclusive !== undefined
-          ? Boolean(data.priceTaxInclusive)
-          : true,
-      status: data.status !== undefined ? Boolean(data.status) : true,
-      createdUserId:
-        data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
-      productImage: data.productImage || null,
-      mainUnitId: (data.units ?? []).find((u) => u.isBaseUnit)?.unitId ?? data.mainUnitId ?? 0,
-      saleUnitId: (data.units ?? []).find((u) => u.isSalesUnit)?.unitId ?? data.saleUnitId ?? (data.units ?? [])[0]?.unitId ?? 0,
-      buyUnitId: (data.units ?? []).find((u) => u.isPurchasingUnit)?.unitId ?? data.buyUnitId ?? (data.units ?? [])[0]?.unitId ?? 0,
-      images: (data.images ?? []).map((img) => ({
-        imagePath: img.imagePath,
-        isMainImage: Boolean(img.isMainImage),
-        sortOrder: Number(img.sortOrder ?? 0),
-        imageType: img.imageType,
-      })),
-      alternatives: (data.alternatives ?? []).map((alt) => ({
-        productId: Number(alt.productId),
-        alternativeProductId: Number(alt.alternativeProductId),
-        alternativeType: Number(alt.alternativeType),
-        priority: Number(alt.priority),
-        isActive: Boolean(alt.isActive),
-        notes: alt.notes,
-      })),
-      components: (data.components ?? []).map((c) => ({
-        childProductId: Number(c.childProductId),
-        quantity: Number(c.quantity),
-        unitId: Number(c.unitId),
-      })),
-      openingBalance: (() => {
-        const ob = data.openingBalance;
-        if (!ob) return null;
-        const storeId = Number(ob.storeId ?? 0);
-        const quantity = Number(ob.quantity ?? 0);
-        if (storeId === 0 && quantity === 0) return null;
-        return {
-          storeId,
-          quantity,
-          buyPrice: Number(ob.buyPrice ?? 0),
-          salePrice: Number(ob.salePrice ?? 0),
-          expiryDate: ob.expiryDate,
-          currencyId: Number(ob.currencyId ?? 0),
-          currencyValue: Number(ob.currencyValue ?? 0),
-        };
-      })(),
-    };
+    const payload = buildProductPayload(data, {
+      productIdForAlternatives: 0,
+      includeAlternatives: false,
+    });
 
     if (!(payload.productName as string) || (payload.productName as string).trim() === '') {
       throw new Error('اسم المنتج مطلوب');
@@ -266,7 +477,34 @@ export const inventoryProductsApi = {
       throw new Error(response.message || 'فشل إنشاء المنتج');
     }
 
-    return response.data;
+    const created = response.data;
+    const altRows = (data.alternatives ?? []).filter(
+      (a) => Number(a.alternativeProductId) > 0
+    );
+    const altErrors: string[] = [];
+    for (const alt of altRows) {
+      try {
+        await productAlternativesApi.create({
+          productId: created.productId,
+          alternativeProductId: Number(alt.alternativeProductId),
+          alternativeType: Number(alt.alternativeType) || 1,
+          priority: Number(alt.priority) || 0,
+          isActive: Boolean(alt.isActive),
+          notes: alt.notes ?? '',
+        });
+      } catch (e) {
+        altErrors.push(e instanceof Error ? e.message : String(e));
+      }
+    }
+    if (altErrors.length > 0) {
+      throw new Error(
+        altErrors.length === 1
+          ? altErrors[0]
+          : `تم إنشاء الصنف لكن فشل ربط بعض البدائل: ${altErrors.join(' — ')}`
+      );
+    }
+
+    return created;
   },
 
   async update(id: number, data: CreateInventoryProductData): Promise<InventoryProduct> {
@@ -274,87 +512,7 @@ export const inventoryProductsApi = {
       throw new Error('معرف المنتج مطلوب للتحديث');
     }
 
-    const n = (v: unknown, def = 0) => {
-      const x = Number(v);
-      return Number.isFinite(x) ? x : def;
-    };
-    const payload: Record<string, unknown> = {
-      productName: (data.productName?.trim() || '').toString(),
-      productNameScientific: (data.productNameScientific?.trim() || '').toString(),
-      proCode: (data.proCode ?? data.barcode ?? '').toString(),
-      minQty: Math.max(0, n(data.minQty)),
-      maxDiscount: Math.min(100, Math.max(0, n(data.maxDiscount))),
-      isTax: data.isTax !== undefined ? Boolean(data.isTax) : false,
-      taxTypeId: n(data.taxTypeId),
-      groupId: n(data.groupId),
-      typeId: n(data.typeId, 1),
-      shelfsName: (data.shelfsName?.trim() || '').toString(),
-      brandId: n(data.brandId),
-      units: (data.units ?? []).map((u) => ({
-        unitId: n(u.unitId),
-        unitName: u.unitName,
-        conversionFactor: Math.max(0.0001, n(u.conversionFactor, 1)),
-        isBaseUnit: Boolean(u.isBaseUnit),
-        isPurchasingUnit: Boolean(u.isPurchasingUnit),
-        isSalesUnit: Boolean(u.isSalesUnit),
-        barcode: u.barcode,
-      })),
-      hasExpiry: data.hasExpiry !== undefined ? Boolean(data.hasExpiry) : false,
-      warningExpiry: Math.max(0, n(data.warningExpiry)),
-      isBundle: data.isBundled !== undefined ? Boolean(data.isBundled) : false,
-      isBatchManaged:
-        data.useBatches !== undefined ? Boolean(data.useBatches) : false,
-      accountingPolicyId: n(data.accountingPolicyId),
-      defaultSalesPrice: Math.max(0, n(data.defaultSalesPrice)),
-      minSalesPrice: Math.max(0, n(data.minSalesPrice)),
-      currentCost: Math.max(0, n(data.currentCost)),
-      priceTaxInclusive:
-        data.priceTaxInclusive !== undefined
-          ? Boolean(data.priceTaxInclusive)
-          : true,
-      status: data.status !== undefined ? Boolean(data.status) : true,
-      createdUserId:
-        data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
-      productImage: data.productImage || null,
-      mainUnitId: (data.units ?? []).find((u) => u.isBaseUnit)?.unitId ?? data.mainUnitId ?? 0,
-      saleUnitId: (data.units ?? []).find((u) => u.isSalesUnit)?.unitId ?? data.saleUnitId ?? (data.units ?? [])[0]?.unitId ?? 0,
-      buyUnitId: (data.units ?? []).find((u) => u.isPurchasingUnit)?.unitId ?? data.buyUnitId ?? (data.units ?? [])[0]?.unitId ?? 0,
-      images: (data.images ?? []).map((img) => ({
-        imagePath: img.imagePath,
-        isMainImage: Boolean(img.isMainImage),
-        sortOrder: Number(img.sortOrder ?? 0),
-        imageType: img.imageType,
-      })),
-      alternatives: (data.alternatives ?? []).map((alt) => ({
-        productId: Number(alt.productId),
-        alternativeProductId: Number(alt.alternativeProductId),
-        alternativeType: Number(alt.alternativeType),
-        priority: Number(alt.priority),
-        isActive: Boolean(alt.isActive),
-        notes: alt.notes,
-      })),
-      components: (data.components ?? []).map((c) => ({
-        childProductId: Number(c.childProductId),
-        quantity: Number(c.quantity),
-        unitId: Number(c.unitId),
-      })),
-      openingBalance: (() => {
-        const ob = data.openingBalance;
-        if (!ob) return null;
-        const storeId = Number(ob.storeId ?? 0);
-        const quantity = Number(ob.quantity ?? 0);
-        if (storeId === 0 && quantity === 0) return null;
-        return {
-          storeId,
-          quantity,
-          buyPrice: Number(ob.buyPrice ?? 0),
-          salePrice: Number(ob.salePrice ?? 0),
-          expiryDate: ob.expiryDate,
-          currencyId: Number(ob.currencyId ?? 0),
-          currencyValue: Number(ob.currencyValue ?? 0),
-        };
-      })(),
-    };
+    const payload = buildProductPayload(data, { productIdForAlternatives: id });
 
     if (!(payload.productName as string) || (payload.productName as string).trim() === '') {
       throw new Error('اسم المنتج مطلوب');

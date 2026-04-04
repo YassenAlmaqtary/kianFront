@@ -7,6 +7,7 @@ import { TaxSetupHeader } from './TaxSetupHeader';
 import { TaxSetupsTable } from './TaxSetupsTable';
 import { TaxSetupForm } from './TaxSetupForm';
 import { ManagementLayout } from '../ui';
+import { managementErrorContent } from '../ui/ManagementErrorContent';
 
 interface TaxSetupsManagementProps {
   language: 'ar' | 'en';
@@ -22,7 +23,7 @@ export function TaxSetupsManagement({ language, isDarkMode, onClose }: TaxSetups
     taxSetups,
     accounts,
     loading,
-    saving,
+    saving, 
     deleting,
     error,
     isFormOpen,

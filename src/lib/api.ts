@@ -39,10 +39,22 @@ export {
 // ============================================
 export {
   inventoryProductsApi,
+  productAlternativesApi,
   productsApi,
+  parseApiBoolean,
+  buildProductPayload,
+  uploadProductImage,
+  pickPrimaryProductImagePath,
+  resolveProductImageDisplayUrl,
+  PRODUCT_ALTERNATIVE_TYPE_OPTIONS,
   type InventoryProduct,
   type CreateInventoryProductData,
+  type CreateProductAlternativePayload,
   type Product,
+  type ProductUnitInput,
+  type ProductAlternativeInput,
+  type ProductComponentInput,
+  type ProductUploadImageResponse,
 } from './api/endpoints/inventoryProducts';
 
 // ============================================

@@ -1,5 +1,6 @@
 import {
   inventoryProductsApi,
+  parseApiBoolean,
   unitsApi,
   productGroupsApi,
   brandsApi,
@@ -78,8 +79,12 @@ export class ProductsService {
       barcode: (data.barcode ?? '').trim(),
       minQty: data.minQty !== undefined ? Number(data.minQty) : 0,
       maxDiscount: data.maxDiscount !== undefined ? Number(data.maxDiscount) : 0,
-      isTax: Boolean(data.isTax),
-      taxTypeId: data.taxTypeId !== undefined ? Number(data.taxTypeId) : undefined,
+      isTax: parseApiBoolean(data.isTax),
+      taxTypeId: parseApiBoolean(data.isTax)
+        ? data.taxTypeId !== undefined
+          ? Number(data.taxTypeId)
+          : 0
+        : 0,
       groupId: data.groupId !== undefined ? Number(data.groupId) : 0,
       typeId: data.typeId !== undefined ? Number(data.typeId) : 1,
       shelfsName: (data.shelfsName ?? '').trim(),
@@ -103,10 +108,11 @@ export class ProductsService {
           : undefined,
       currentCost:
         data.currentCost !== undefined ? Number(data.currentCost) : undefined,
-      priceTaxInclusive:
-        data.priceTaxInclusive !== undefined
+      priceTaxInclusive: parseApiBoolean(data.isTax)
+        ? data.priceTaxInclusive !== undefined
           ? Boolean(data.priceTaxInclusive)
-          : undefined,
+          : true
+        : false,
       status: data.status !== undefined ? data.status : true,
       createdUserId:
         data.createdUserId !== undefined ? Number(data.createdUserId) : 0,
@@ -129,8 +135,8 @@ export class ProductsService {
 
   /**
    * التحقق من النموذج.
-   * عند الإنشاء: يكفي اسم المنتج؛ المجموعة/العلامة/الوحدات تُكمَّل تلقائياً إن لم تُختر (مع بقاء كل التابات للتعديل لاحقاً).
-   * عند التعديل: تبقى المجموعة والعلامة مطلوبة.
+   * عند الإنشاء: يكفي اسم المنتج؛ المجموعة/العلامة/الوحدات تُكمَّل تلقائياً إن لزم.
+   * عند التعديل: المجموعة المخزنية مطلوبة؛ العلامة تُؤخذ من البيانات أو أول علامة في القائمة.
    */
   validateForm(
     data: CreateInventoryProductData,
@@ -154,12 +160,38 @@ export class ProductsService {
             : 'Please select inventory group',
         };
       }
-      if (!data.brandId || data.brandId === 0) {
+    }
+
+    const dsp = Number(data.defaultSalesPrice ?? 0);
+    const msp = Number(data.minSalesPrice ?? 0);
+    const cc = Number(data.currentCost ?? 0);
+    if (!(dsp > 0) || !(msp > 0) || !(cc > 0)) {
+      return {
+        isValid: false,
+        error: this.isRTL
+          ? 'سعر البيع الافتراضي وأقل سعر بيع والتكلفة الحالية يجب أن تكون أكبر من صفر (مطابقةً لتحقق الخادم).'
+          : 'Default sale price, minimum sale price, and current cost must be greater than zero (server validation).',
+      };
+    }
+    if (data.hasExpiry) {
+      const w = Number(data.warningExpiry);
+      if (!Number.isFinite(w) || w < 1 || w > 9999) {
         return {
           isValid: false,
           error: this.isRTL
-            ? 'يرجى اختيار العلامة التجارية'
-            : 'Please select brand',
+            ? 'حقل «تنبيه قبل (يوم)» يجب أن يكون بين 1 و 9999 عند تفعيل تاريخ الانتهاء.'
+            : 'Alert days must be between 1 and 9999 when expiry is enabled.',
+        };
+      }
+    }
+    if (parseApiBoolean(data.isTax)) {
+      const tid = Number(data.taxTypeId ?? 0);
+      if (!tid || tid <= 0) {
+        return {
+          isValid: false,
+          error: this.isRTL
+            ? 'يجب اختيار نوع الضريبة عند تفعيل «خاضع للضريبة».'
+            : 'Select a tax type when «Taxable» is enabled.',
         };
       }
     }

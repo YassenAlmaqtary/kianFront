@@ -27,12 +27,14 @@ export function ProductsManagement({
 
   const {
     products,
+    allProducts,
     units,
     groups,
     brands,
     loading,
     saving,
     deleting,
+    loadingEditId,
     error,
     isFormOpen,
     editingProduct,
@@ -88,10 +90,10 @@ export function ProductsManagement({
           products={products}
           units={units}
           groups={groups}
-          brands={brands}
           language={language}
           loading={loading}
           deleting={deleting}
+          loadingEditId={loadingEditId}
           onEdit={openEditForm}
           onDelete={onDeleteClick}
         />
@@ -106,6 +108,7 @@ export function ProductsManagement({
         units={units}
         groups={groups}
         brands={brands}
+        productsForAlternativeLookup={allProducts}
         loadingLookups={loading}
         createdUserId={createdUserId}
         onClose={closeForm}

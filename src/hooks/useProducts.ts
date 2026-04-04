@@ -4,6 +4,7 @@ import type {
   CreateInventoryProductData,
   ProductsPageData,
 } from '../types/products';
+import { inventoryProductsApi } from '../lib/api';
 import { ProductsService } from '../services/productsService';
 import { useApiQuery } from './useApiQuery';
 import { useFormModal } from './useFormModal';
@@ -19,8 +20,15 @@ export function useProducts({ language }: UseProductsOptions) {
   const service = useMemo(() => new ProductsService({ language }), [language]);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [loadingEditId, setLoadingEditId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const formModal = useFormModal<InventoryProduct>();
+  const {
+    isOpen,
+    editingItem,
+    openCreate,
+    openEdit,
+    close,
+  } = useFormModal<InventoryProduct>();
 
   const { data, loading, refetch } = useApiQuery<ProductsPageData>({
     queryFn: () => service.loadAll(),
@@ -34,13 +42,34 @@ export function useProducts({ language }: UseProductsOptions) {
 
   const search = useSearch<InventoryProduct>({
     data: products,
-    searchFields: ['productName', 'barcode', 'groupName', 'brandName'],
+    searchFields: ['productName', 'barcode', 'proCode', 'groupName', 'brandName'],
   });
+
+  const openEditForm = useCallback(
+    async (item: InventoryProduct) => {
+      setLoadingEditId(item.productId);
+      setError(null);
+      try {
+        const full = await inventoryProductsApi.getById(item.productId);
+        openEdit({ ...item, ...full });
+      } catch {
+        openEdit(item);
+        setError(
+          language === 'ar'
+            ? 'تعذر تحميل تفاصيل الصنف بالكامل؛ يُعرض ما توفر من القائمة.'
+            : 'Could not load full product details; showing list data.'
+        );
+      } finally {
+        setLoadingEditId(null);
+      }
+    },
+    [openEdit, language]
+  );
 
   const handleSubmit = useCallback(
     async (formData: CreateInventoryProductData) => {
       const validation = service.validateForm(formData, {
-        isEdit: !!formModal.editingItem,
+        isEdit: !!editingItem,
       });
       if (!validation.isValid) {
         setError(validation.error ?? '');
@@ -53,13 +82,13 @@ export function useProducts({ language }: UseProductsOptions) {
       setSaving(true);
       setError(null);
       try {
-        if (formModal.editingItem) {
-          await service.update(formModal.editingItem.productId, dataWithUser);
+        if (editingItem) {
+          await service.update(editingItem.productId, dataWithUser);
         } else {
           await service.create(dataWithUser);
         }
         await refetch();
-        formModal.close();
+        close();
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : String(err);
         setError(msg);
@@ -67,7 +96,7 @@ export function useProducts({ language }: UseProductsOptions) {
         setSaving(false);
       }
     },
-    [service, formModal, refetch, user?.id]
+    [service, editingItem, close, refetch, user?.id]
   );
 
   const handleDelete = useCallback(
@@ -93,21 +122,23 @@ export function useProducts({ language }: UseProductsOptions) {
 
   return {
     products: search.filteredData,
+    allProducts: data?.products ?? [],
     units,
     groups,
     brands,
     loading,
     saving,
     deleting,
+    loadingEditId,
     error,
     setError,
-    isFormOpen: formModal.isOpen,
-    editingProduct: formModal.editingItem,
+    isFormOpen: isOpen,
+    editingProduct: editingItem,
     searchTerm: search.searchTerm,
     setSearchTerm: search.setSearchTerm,
-    openCreateForm: formModal.openCreate,
-    openEditForm: formModal.openEdit,
-    closeForm: formModal.close,
+    openCreateForm: openCreate,
+    openEditForm,
+    closeForm: close,
     handleSubmit,
     handleDelete,
     refetch,
