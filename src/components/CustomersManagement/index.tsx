@@ -1,10 +1,20 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Trash2 } from 'lucide-react';
+import {
+  accountsApi,
+  customerGroupsApi,
+  erpCustomersApi,
+  salesmenApi,
+} from '../../lib/api';
+import { toast } from '../Toast';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { ManagementLayout } from '../ui';
+import { ManagementLayout, managementErrorContent } from '../ui';
 import { CustomerHeader } from './CustomerHeader';
 import { CustomersTable, type CustomerRow } from './CustomersTable';
-import { CustomerForm, type CustomerFormValues } from './CustomerForm';
+import { CustomerForm } from './CustomerForm';
+import type { AccountOption, CustomerFormValues } from './customerFormTypes';
+import { mapErpCustomerToRow } from './mapErpCustomerToRow';
+import { buildCreateErpCustomerPayload } from './buildCustomerPayload';
 
 interface CustomersManagementProps {
   language: 'ar' | 'en';
@@ -14,40 +24,8 @@ interface CustomersManagementProps {
 
 type Option = { id: number; nameAr: string; nameEn: string };
 
-type AccountOption = { code: string; nameAr: string; nameEn: string };
-
-const mockCategories: Option[] = [
-  { id: 1, nameAr: 'عملاء VIP', nameEn: 'VIP customers' },
-  { id: 2, nameAr: 'عملاء جملة', nameEn: 'Wholesale customers' },
-];
-
-const mockSalesReps: Option[] = [
-  { id: 1, nameAr: 'عمر عبدالعزيز', nameEn: 'Omar abdulaziz' },
-];
-
-const mockAccounts: AccountOption[] = [
-  { code: '1010003', nameAr: 'العملاء', nameEn: 'Customers' },
-  { code: '1010004', nameAr: 'عملاء جملة', nameEn: 'Wholesale Customers' },
-];
-
-const seedRows: CustomerRow[] = [
-  {
-    id: 1,
-    nameAr: 'ماريا',
-    nameEn: 'Maria',
-    mobile: '774260842',
-    taxNumber: '',
-    commercialRegister: '',
-    fileNumber: '',
-    creditLimit: 0,
-    categoryName: 'عملاء VIP',
-    salesRepName: 'عمر عبدالعزيز',
-    accountCode: '1010003',
-    isActive: true,
-  },
-];
-
-function emptyValues(): CustomerFormValues {
+function emptyValues(accounts: AccountOption[]): CustomerFormValues {
+  const first = accounts[0];
   return {
     nameAr: '',
     nameEn: '',
@@ -60,21 +38,100 @@ function emptyValues(): CustomerFormValues {
     creditLimit: 0,
     categoryId: null,
     salesRepId: null,
-    accountCode: mockAccounts[0]?.code ?? '',
+    accountId: first?.id ?? null,
+    accountCode: first?.code ?? '',
     isActive: true,
   };
 }
 
 export function CustomersManagement({ language, isDarkMode: _isDarkMode, onClose }: CustomersManagementProps) {
   const isRTL = language === 'ar';
-  const [rows, setRows] = useState<CustomerRow[]>(seedRows);
+  const [rows, setRows] = useState<CustomerRow[]>([]);
+  const [listLoading, setListLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
+
+  const [categories, setCategories] = useState<Option[]>([]);
+  const [salesReps, setSalesReps] = useState<Option[]>([]);
+  const [accounts, setAccounts] = useState<AccountOption[]>([]);
+  const [lookupsLoading, setLookupsLoading] = useState(true);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<CustomerRow | null>(null);
-  const [values, setValues] = useState<CustomerFormValues>(() => emptyValues());
+  const [values, setValues] = useState<CustomerFormValues>(() => emptyValues([]));
+
+  const [formSaving, setFormSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const [toDelete, setToDelete] = useState<CustomerRow | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  const fetchCustomers = useCallback(async () => {
+    setListLoading(true);
+    setLoadError(null);
+    try {
+      const list = await erpCustomersApi.getAll();
+      setRows(list.map(mapErpCustomerToRow));
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : isRTL ? 'فشل تحميل العملاء' : 'Failed to load customers';
+      setLoadError(msg);
+      setRows([]);
+    } finally {
+      setListLoading(false);
+    }
+  }, [isRTL]);
+
+  useEffect(() => {
+    fetchCustomers();
+  }, [fetchCustomers]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      setLookupsLoading(true);
+      try {
+        const [groups, men, accs] = await Promise.all([
+          customerGroupsApi.getAll(),
+          salesmenApi.getAll(),
+          accountsApi.getAll(),
+        ]);
+        if (cancelled) return;
+        setCategories(
+          groups.map((g) => ({
+            id: g.groupId,
+            nameAr: g.groupNameAr,
+            nameEn: g.groupNameEn,
+          })),
+        );
+        setSalesReps(
+          men.map((s) => ({
+            id: s.salesmanId,
+            nameAr: s.salesmanNameAr,
+            nameEn: s.salesmanNameEn,
+          })),
+        );
+        setAccounts(
+          accs.map((a) => ({
+            id: a.accId,
+            code: String(a.accCode),
+            nameAr: a.accName,
+            nameEn: (a.accName2 || a.accName).trim() || a.accName,
+          })),
+        );
+      } catch {
+        if (!cancelled) {
+          setCategories([]);
+          setSalesReps([]);
+          setAccounts([]);
+        }
+      } finally {
+        if (!cancelled) setLookupsLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filteredRows = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();
@@ -87,12 +144,17 @@ export function CustomersManagement({ language, isDarkMode: _isDarkMode, onClose
 
   const openNew = () => {
     setEditingRow(null);
-    setValues(emptyValues());
+    setFormError(null);
+    setValues(emptyValues(accounts));
     setIsFormOpen(true);
   };
 
   const openEdit = (r: CustomerRow) => {
     setEditingRow(r);
+    setFormError(null);
+    const accByCode = accounts.find((a) => a.code === r.accountCode);
+    const resolvedAccountId = r.accountId ?? accByCode?.id ?? null;
+    const resolvedCode = r.accountCode || accByCode?.code || accounts[0]?.code || '';
     setValues({
       nameAr: r.nameAr,
       nameEn: r.nameEn,
@@ -100,12 +162,13 @@ export function CustomersManagement({ language, isDarkMode: _isDarkMode, onClose
       taxNumber: r.taxNumber,
       commercialRegister: r.commercialRegister,
       fileNumber: r.fileNumber,
-      address: '',
-      notes: '',
+      address: r.address,
+      notes: r.notes,
       creditLimit: r.creditLimit,
-      categoryId: mockCategories.find((c) => c.nameAr === r.categoryName || c.nameEn === r.categoryName)?.id ?? null,
-      salesRepId: mockSalesReps.find((s) => s.nameAr === r.salesRepName || s.nameEn === r.salesRepName)?.id ?? null,
-      accountCode: r.accountCode,
+      categoryId: r.groupId,
+      salesRepId: r.salesmanId,
+      accountId: resolvedAccountId,
+      accountCode: resolvedCode,
       isActive: r.isActive,
     });
     setIsFormOpen(true);
@@ -114,70 +177,56 @@ export function CustomersManagement({ language, isDarkMode: _isDarkMode, onClose
   const closeForm = () => {
     setIsFormOpen(false);
     setEditingRow(null);
+    setFormError(null);
   };
 
-  const submit = () => {
+  const submit = async () => {
     const nameAr = values.nameAr.trim();
     const nameEn = values.nameEn.trim();
-    if (!nameAr && !nameEn) return;
+    if (!nameAr && !nameEn) {
+      setFormError(isRTL ? 'أدخل اسم العميل بالعربية أو الإنجليزية' : 'Enter customer name in Arabic or English');
+      return;
+    }
 
-    const categoryName =
-      values.categoryId != null
-        ? (mockCategories.find((c) => c.id === values.categoryId)?.nameAr ?? '')
-        : '';
-    const salesRepName =
-      values.salesRepId != null
-        ? (mockSalesReps.find((s) => s.id === values.salesRepId)?.nameAr ?? '')
-        : '';
-
-    setRows((prev) => {
+    setFormSaving(true);
+    setFormError(null);
+    try {
+      const payload = buildCreateErpCustomerPayload(values, accounts);
       if (editingRow) {
-        return prev.map((x) =>
-          x.id === editingRow.id
-            ? {
-                ...x,
-                nameAr,
-                nameEn,
-                mobile: values.mobile.trim(),
-                taxNumber: values.taxNumber.trim(),
-                commercialRegister: values.commercialRegister.trim(),
-                fileNumber: values.fileNumber.trim(),
-                creditLimit: Number(values.creditLimit) || 0,
-                categoryName,
-                salesRepName,
-                accountCode: values.accountCode,
-                isActive: Boolean(values.isActive),
-              }
-            : x,
-        );
+        await erpCustomersApi.update(editingRow.id, payload);
+        toast.updateSuccess(isRTL ? 'العميل' : 'Customer');
+      } else {
+        await erpCustomersApi.create(payload);
+        toast.addSuccess(isRTL ? 'العميل' : 'Customer');
       }
-      const nextId = prev.length ? Math.max(...prev.map((x) => x.id)) + 1 : 1;
-      const created: CustomerRow = {
-        id: nextId,
-        nameAr,
-        nameEn,
-        mobile: values.mobile.trim(),
-        taxNumber: values.taxNumber.trim(),
-        commercialRegister: values.commercialRegister.trim(),
-        fileNumber: values.fileNumber.trim(),
-        creditLimit: Number(values.creditLimit) || 0,
-        categoryName,
-        salesRepName,
-        accountCode: values.accountCode,
-        isActive: Boolean(values.isActive),
-      };
-      return [created, ...prev];
-    });
-
-    closeForm();
+      await fetchCustomers();
+      closeForm();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : isRTL ? 'فشل الحفظ' : 'Save failed';
+      setFormError(msg);
+      toast.saveError(msg);
+    } finally {
+      setFormSaving(false);
+    }
   };
 
   const requestDelete = (r: CustomerRow) => setToDelete(r);
-  const confirmDelete = () => {
+
+  const confirmDelete = async () => {
     if (!toDelete) return;
-    setRows((prev) => prev.filter((x) => x.id !== toDelete.id));
-    if (editingRow?.id === toDelete.id) closeForm();
-    setToDelete(null);
+    setDeleteLoading(true);
+    try {
+      await erpCustomersApi.delete(toDelete.id);
+      toast.deleteSuccess(isRTL ? 'العميل' : 'Customer');
+      if (editingRow?.id === toDelete.id) closeForm();
+      setToDelete(null);
+      await fetchCustomers();
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : isRTL ? 'فشل الحذف' : 'Delete failed';
+      toast.deleteError(msg);
+    } finally {
+      setDeleteLoading(false);
+    }
   };
 
   return (
@@ -188,10 +237,18 @@ export function CustomersManagement({ language, isDarkMode: _isDarkMode, onClose
         onSearchChange={setSearchTerm}
         searchPlaceholder={isRTL ? 'بحث بالاسم أو الجوال...' : 'Search by name or mobile...'}
         isRTL={isRTL}
+        error={managementErrorContent(loadError, isRTL)}
         onClose={onClose}
         footer={<>{isRTL ? 'إجمالي السجلات:' : 'Total Records:'} {filteredRows.length}</>}
       >
-        <CustomersTable rows={filteredRows} language={language} onEdit={openEdit} onDelete={requestDelete} />
+        <CustomersTable
+          rows={filteredRows}
+          language={language}
+          loading={listLoading}
+          deleting={deleteLoading ? toDelete?.id ?? null : null}
+          onEdit={openEdit}
+          onDelete={requestDelete}
+        />
       </ManagementLayout>
 
       <CustomerForm
@@ -202,15 +259,17 @@ export function CustomersManagement({ language, isDarkMode: _isDarkMode, onClose
         onChange={setValues}
         onClose={closeForm}
         onSubmit={submit}
-        categories={mockCategories}
-        salesReps={mockSalesReps}
-        accounts={mockAccounts}
+        saving={formSaving || lookupsLoading}
+        error={formError}
+        categories={categories}
+        salesReps={salesReps}
+        accounts={accounts}
       />
 
       {toDelete && (
         <ConfirmDialog
           isOpen={!!toDelete}
-          onClose={() => setToDelete(null)}
+          onClose={() => !deleteLoading && setToDelete(null)}
           onConfirm={confirmDelete}
           title={isRTL ? 'تأكيد الحذف' : 'Confirm Deletion'}
           message={
@@ -221,7 +280,7 @@ export function CustomersManagement({ language, isDarkMode: _isDarkMode, onClose
           confirmText={isRTL ? 'حذف' : 'Delete'}
           cancelText={isRTL ? 'إلغاء' : 'Cancel'}
           confirmButtonColor="red"
-          isLoading={false}
+          isLoading={deleteLoading}
           isRTL={isRTL}
           icon={<Trash2 className="w-6 h-6" />}
           section="sales"
@@ -230,4 +289,3 @@ export function CustomersManagement({ language, isDarkMode: _isDarkMode, onClose
     </>
   );
 }
-

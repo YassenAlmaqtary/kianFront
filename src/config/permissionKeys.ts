@@ -52,7 +52,9 @@ export const MODULE_KEYS: Record<string, string> = {
 
   // مخزون
   'product-groups': 'PRODUCT_GROUPS',
-  products: 'PRODUCTS',
+  /** إدارة الأصناف — يطابق moduleKey في API (INVENTORY_ITEMS) */
+  products: 'INVENTORY_ITEMS',
+  'inventory-items': 'INVENTORY_ITEMS',
   'storage-shelves': 'STORAGE_SHELVES',
   'item-movement': 'ITEM_MOVEMENT',
   'near-expiry': 'NEAR_EXPIRY',
@@ -105,12 +107,22 @@ export const MODULE_KEYS: Record<string, string> = {
   dashboard: 'DASHBOARD',
   pos: 'POS',
   invoices: 'INVOICES',
+  /**
+   * مبيعات — مفاتيح الوحدات في API الصلاحيات (يجب أن تطابق الخادم):
+   * - القسم: إدارة المبيعات والعملاء → sales_coustoer_input (يُحوَّل للمقارنة إلى SALES_COUSTOER_INPUT)
+   * - تصنيفات العملاء → Sales_CustomerGroups
+   * - المناديب → Sales_Salesmen
+   * - إدارة العملاء → Sales_Customers
+   */
+  'customer-groups': 'Sales_CustomerGroups',
+  'sales-reps': 'Sales_Salesmen',
+  customers: 'Sales_Customers',
   reports: 'REPORTS',
 
   // أقسام رئيسية (للتحقق من الصلاحية على مستوى القسم)
   accounting: 'ACCOUNTING',
   inventory: 'INVENTORY',
-  sales: 'SALES',
+  sales: 'sales_coustoer_input',
   purchases: 'PURCHASES',
   inquiries: 'INQUIRIES',
   hr: 'HR',

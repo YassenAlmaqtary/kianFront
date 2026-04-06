@@ -66,6 +66,15 @@ export {
 } from './api/endpoints/customers';
 
 // ============================================
+// ERP Customers API (إدارة العملاء — قائمة من الخادم)
+// ============================================
+export {
+  erpCustomersApi,
+  type ErpCustomer,
+  type CreateErpCustomerData,
+} from './api/endpoints/erpCustomers';
+
+// ============================================
 // Branches API
 // ============================================
 export {
@@ -356,6 +365,24 @@ export {
   type ProductGroup,
   type CreateProductGroupData,
 } from './api/endpoints/productGroups';
+
+// ============================================
+// Customer Groups API (تصنيفات العملاء)
+// ============================================
+export {
+  customerGroupsApi,
+  type CustomerGroup,
+  type CreateCustomerGroupData,
+} from './api/endpoints/customerGroups';
+
+// ============================================
+// Salesmen API (المناديب)
+// ============================================
+export {
+  salesmenApi,
+  type Salesman,
+  type CreateSalesmanData,
+} from './api/endpoints/salesmen';
 
 // ============================================
 // Pricing API

@@ -1,27 +1,15 @@
-import { Plus, Save } from 'lucide-react';
+import { Loader2, Plus, Save } from 'lucide-react';
 import { FormModal } from '../ui/FormModal';
 import { button, form, getSectionTheme } from '../ui/theme';
 import type { CustomerRow } from './CustomersTable';
 import { toast } from '../Toast';
+import { usePermission } from '../../hooks/usePermission';
+import { PERMISSIONS } from '../../config/permissionKeys';
+import type { AccountOption, CustomerFormValues } from './customerFormTypes';
+
+export type { CustomerFormValues } from './customerFormTypes';
 
 type Option = { id: number; nameAr: string; nameEn: string };
-type AccountOption = { code: string; nameAr: string; nameEn: string };
-
-export type CustomerFormValues = {
-  nameAr: string;
-  nameEn: string;
-  mobile: string;
-  taxNumber: string;
-  commercialRegister: string;
-  fileNumber: string;
-  address: string;
-  notes: string;
-  creditLimit: number;
-  categoryId: number | null;
-  salesRepId: number | null;
-  accountCode: string;
-  isActive: boolean;
-};
 
 interface CustomerFormProps {
   isOpen: boolean;
@@ -31,6 +19,8 @@ interface CustomerFormProps {
   onChange: (next: CustomerFormValues) => void;
   onClose: () => void;
   onSubmit: () => void;
+  saving?: boolean;
+  error?: string | null;
   categories: Option[];
   salesReps: Option[];
   accounts: AccountOption[];
@@ -44,12 +34,17 @@ export function CustomerForm({
   onChange,
   onClose,
   onSubmit,
+  saving = false,
+  error = null,
   categories,
   salesReps,
   accounts,
 }: CustomerFormProps) {
   const isRTL = language === 'ar';
   const theme = getSectionTheme('sales');
+  const { allowed: canAdd } = usePermission('customers', PERMISSIONS.ADD);
+  const { allowed: canEdit } = usePermission('customers', PERMISSIONS.EDIT);
+  const canSave = editingRow ? canEdit : canAdd;
 
   const optLabel = (o: Option) => (isRTL ? o.nameAr : o.nameEn);
   const accountLabel = (a: AccountOption) => (isRTL ? `${a.code} - ${a.nameAr}` : `${a.code} - ${a.nameEn}`);
@@ -62,7 +57,9 @@ export function CustomerForm({
   return (
     <FormModal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={() => {
+        if (!saving) onClose();
+      }}
       title={
         editingRow
           ? isRTL ? 'تعديل عميل' : 'Edit Customer'
@@ -71,12 +68,19 @@ export function CustomerForm({
       size="lg"
       dir={isRTL ? 'rtl' : 'ltr'}
       section="sales"
+      overlayClassName="!z-[60]"
       footer={
         <>
-          <button type="button" onClick={onClose} className={button.secondary}>
+          <button type="button" onClick={onClose} disabled={saving} className={button.secondary}>
             {isRTL ? 'إلغاء' : 'Cancel'}
           </button>
-          <button type="button" onClick={onSubmit} className={`${button.primary} ${theme.buttonPrimary} ${theme.buttonPrimaryHover}`}>
+          <button
+            type="button"
+            onClick={onSubmit}
+            disabled={saving || !canSave}
+            className={`${button.primary} ${theme.buttonPrimary} ${theme.buttonPrimaryHover} inline-flex items-center gap-2 disabled:opacity-60`}
+          >
+            {saving && <Loader2 className="w-4 h-4 animate-spin" />}
             <Save className="w-4 h-4" />
             <span>{isRTL ? 'حفظ' : 'Save'}</span>
           </button>
@@ -84,6 +88,16 @@ export function CustomerForm({
       }
     >
       <div className="p-6">
+        {error ? (
+          <div className="mb-4 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 rounded-xl px-4 py-3">
+            {error}
+          </div>
+        ) : null}
+        {!canSave ? (
+          <div className="mb-4 text-sm text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 rounded-xl px-4 py-3">
+            {isRTL ? 'لا تملك صلاحية الحفظ لهذه العملية.' : 'You do not have permission to save for this action.'}
+          </div>
+        ) : null}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
           <div className="lg:col-span-6">
             <label className={form.label(isRTL)}>{isRTL ? 'اسم العميل (عربي)' : 'Arabic Name'}</label>
@@ -210,15 +224,28 @@ export function CustomerForm({
             <label className={form.label(isRTL)}>{isRTL ? 'الحساب المالي' : 'Accounting Account'}</label>
             <div className={`flex items-center gap-2 ${isRTL ? 'flex-row-reverse' : ''}`}>
               <select
-                value={values.accountCode}
-                onChange={(e) => onChange({ ...values, accountCode: e.target.value })}
+                value={values.accountId != null ? String(values.accountId) : ''}
+                onChange={(e) => {
+                  const id = e.target.value ? Number(e.target.value) : null;
+                  const acc = accounts.find((a) => a.id === id);
+                  onChange({
+                    ...values,
+                    accountId: id,
+                    accountCode: acc?.code ?? '',
+                  });
+                }}
                 className={form.select}
+                disabled={accounts.length === 0}
               >
-                {accounts.map((a) => (
-                  <option key={a.code} value={a.code}>
-                    {accountLabel(a)}
-                  </option>
-                ))}
+                {accounts.length === 0 ? (
+                  <option value="">{isRTL ? 'لا توجد حسابات' : 'No accounts'}</option>
+                ) : (
+                  accounts.map((a) => (
+                    <option key={a.id} value={String(a.id)}>
+                      {accountLabel(a)}
+                    </option>
+                  ))
+                )}
               </select>
               <button
                 type="button"

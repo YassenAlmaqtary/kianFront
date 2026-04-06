@@ -1,13 +1,16 @@
 import React, { useState } from 'react';
 import type { InventoryProduct } from '../../types/products';
 import { ConfirmDialog } from '../ConfirmDialog';
-import { Trash2 } from 'lucide-react';
+import { Trash2, Loader2, ShieldOff } from 'lucide-react';
 import { useProducts } from '../../hooks/useProducts';
 import { ProductsHeader } from './ProductsHeader';
 import { ProductsTable } from './ProductsTable';
 import { ProductForm } from './ProductForm';
 import { useAuth } from '../../contexts/AuthContext';
+import { usePermissions } from '../../contexts/PermissionsContext';
+import { getModuleKey, PERMISSIONS } from '../../config/permissionKeys';
 import { ManagementLayout, managementErrorContent } from '../ui';
+import { overlay, modalCard, button } from '../ui/theme';
 
 interface ProductsManagementProps {
   language: 'ar' | 'en';
@@ -22,6 +25,10 @@ export function ProductsManagement({
 }: ProductsManagementProps) {
   const isRTL = language === 'ar';
   const { user } = useAuth();
+  const { hasPermission, loading: permissionsLoading } = usePermissions();
+  const inventoryItemsModuleKey = getModuleKey('products');
+  const canViewItems = hasPermission(inventoryItemsModuleKey, PERMISSIONS.VIEW);
+
   const [productToDelete, setProductToDelete] =
     useState<InventoryProduct | null>(null);
 
@@ -56,6 +63,48 @@ export function ProductsManagement({
   };
 
   const createdUserId = user?.id ? Number(user.id) : 0;
+
+  if (permissionsLoading) {
+    return (
+      <div className={overlay} dir={isRTL ? 'rtl' : 'ltr'}>
+        <div
+          className={`${modalCard} max-w-sm w-full p-10 flex flex-col items-center justify-center gap-4 text-center`}
+        >
+          <Loader2 className="w-10 h-10 animate-spin text-rose-600 shrink-0" aria-hidden />
+          <p className="text-sm text-gray-600 dark:text-slate-400">
+            {isRTL ? 'جاري التحقق من الصلاحيات…' : 'Checking permissions…'}
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!canViewItems) {
+    return (
+      <div className={overlay} dir={isRTL ? 'rtl' : 'ltr'}>
+        <div className={`${modalCard} max-w-md w-full p-8 space-y-5`}>
+          <div className={`flex items-start gap-3 ${isRTL ? 'flex-row-reverse text-right' : ''}`}>
+            <div className="p-2 rounded-xl bg-amber-100 dark:bg-amber-950/50 text-amber-800 dark:text-amber-200 shrink-0">
+              <ShieldOff className="w-7 h-7" aria-hidden />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <h3 className="text-lg font-semibold text-gray-900 dark:text-white">
+                {isRTL ? 'لا صلاحية للوصول' : 'Access denied'}
+              </h3>
+              <p className="text-sm text-gray-600 dark:text-slate-400 leading-relaxed">
+                {isRTL
+                  ? 'ليس لديك صلاحية عرض «أصناف المخزون» (INVENTORY_ITEMS — عرض). اطلب من المسؤول تفعيل الصلاحية للدور الحالي.'
+                  : 'You do not have permission to view inventory items (INVENTORY_ITEMS — VIEW). Ask an administrator to grant this permission for your role.'}
+              </p>
+            </div>
+          </div>
+          <button type="button" onClick={onClose} className={`w-full ${button.secondary}`}>
+            {isRTL ? 'إغلاق' : 'Close'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
