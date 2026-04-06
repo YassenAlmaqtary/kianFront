@@ -1,5 +1,5 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, PieChart, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, ChevronRight, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag, Key, Monitor } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, ChevronRight, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag, Key, Monitor } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PermissionsProvider, usePermissions } from './contexts/PermissionsContext';
@@ -719,18 +719,21 @@ function MainApp() {
       nameEn: 'Sales Management',
       color: 'from-emerald-500 to-teal-600',
       subItems: [
-        { id: 'pos', icon: Store, nameAr: 'نقاط البيع', nameEn: 'Point of Sale' },
         { id: 'invoices', icon: Receipt, nameAr: 'فواتير المبيعات', nameEn: 'Sales Invoices' },
-        { id: 'returns', icon: RotateCcw, nameAr: 'مرتجع المبيعات', nameEn: 'Sales Returns' },
-        { id: 'quotes', icon: FileCheck, nameAr: 'عروض الأسعار', nameEn: 'Price Quotes' },
+        { id: 'sales-reps', icon: UserCheck, nameAr: 'المناديب', nameEn: 'Sales Reps' },
         { id: 'customers', icon: UserPlus, nameAr: 'إدارة العملاء', nameEn: 'Customer Management' },
         { id: 'customer-groups', icon: Users, nameAr: 'تصنيفات العملاء', nameEn: 'Customer Categories' },
-        { id: 'sales-reps', icon: UserCheck, nameAr: 'المناديب', nameEn: 'Sales Reps' },
+        /* مخفي — إلغاء التعليق لإظهار أزرار إضافية في لوحة المبيعات
+        { id: 'pos', icon: Store, nameAr: 'نقاط البيع', nameEn: 'Point of Sale' },
+        { id: 'returns', icon: RotateCcw, nameAr: 'مرتجع المبيعات', nameEn: 'Sales Returns' },
+        { id: 'quotes', icon: FileCheck, nameAr: 'عروض الأسعار', nameEn: 'Price Quotes' },
         { id: 'loyalty', icon: Gift, nameAr: '🎁 برنامج الولاء - جديد', nameEn: '🎁 Loyalty Program - NEW' },
         { id: 'delivery', icon: Truck, nameAr: 'إدارة التوصيل', nameEn: 'Delivery Management' },
         { id: 'discounts', icon: Award, nameAr: 'الخصومات والعروض', nameEn: 'Discounts & Offers' },
+        */
       ]
     },
+    /* مخفي مؤقتاً — إلغاء التعليق لإظهار قسم إدارة المشتريات في القائمة
     {
       id: 'purchases',
       icon: ShoppingBag,
@@ -746,7 +749,8 @@ function MainApp() {
         { id: 'supplier-evaluation', icon: Award, nameAr: 'تقييم الموردين', nameEn: 'Supplier Evaluation' },
       ]
     },
-
+    */
+    /* مخفي مؤقتاً — إلغاء التعليق لإظهار قسم التقارير والتحليلات في القائمة
     {
       id: 'reports',
       icon: FileText,
@@ -764,6 +768,7 @@ function MainApp() {
         { id: 'product-performance', icon: Activity, nameAr: 'أداء الأصناف', nameEn: 'Product Performance' },
       ]
     },
+    */
     {
       id: 'inquiries',
       icon: Search,
