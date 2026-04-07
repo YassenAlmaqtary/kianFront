@@ -11,7 +11,7 @@ interface StoreHeaderProps {
 
 export function StoreHeader({ language, onAddClick, onClose }: StoreHeaderProps) {
   const isRTL = language === 'ar';
-  const { allowed: canAdd } = usePermission('stores', PERMISSIONS.ADD);
+  const { allowed: canAdd } = usePermission('Inventory_WarehouseSetup', PERMISSIONS.ADD);
   return (
     <ManagementHeader
       icon={<Warehouse className="w-8 h-8" />}

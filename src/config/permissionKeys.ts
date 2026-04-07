@@ -36,7 +36,7 @@ export const MODULE_KEYS: Record<string, string> = {
   'payment-methods': 'PAYMENT_METHODS',
   brands: 'BRANDS',
   units: 'UNITS',
-  stores: 'STORES',
+  stores: 'Inventory_WarehouseSetup',
   loyalty: 'LOYALTY',
   ai: 'AI',
   notifications: 'NOTIFICATIONS',

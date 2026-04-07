@@ -81,7 +81,7 @@ export function StoresTable({
             </th>
           </tr>
         </thead>
-        <PermissionGate moduleKey="stores" permissionKey={PERMISSIONS.VIEW}>
+        <PermissionGate moduleKey="Inventory_WarehouseSetup" permissionKey={PERMISSIONS.VIEW}>
           <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
             {stores.map((s, idx) => (
               <tr key={s.storeId} className="hover:bg-gray-50 dark:hover:bg-slate-800 transition-colors">
@@ -126,7 +126,7 @@ export function StoresTable({
                 </td>
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-2">
-                    <PermissionGate moduleKey="stores" permissionKey={PERMISSIONS.EDIT}>
+                    <PermissionGate moduleKey="Inventory_WarehouseSetup" permissionKey={PERMISSIONS.EDIT}>
                       <button
                         onClick={() => onEdit(s)}
                         className="p-2 text-blue-600 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-blue-900/40 rounded-lg transition-colors"
@@ -135,7 +135,7 @@ export function StoresTable({
                         <Edit className="w-4 h-4" />
                       </button>
                     </PermissionGate>
-                    <PermissionGate moduleKey="stores" permissionKey={PERMISSIONS.DELETE}>
+                    <PermissionGate moduleKey="Inventory_WarehouseSetup" permissionKey={PERMISSIONS.DELETE}>
                       <button
                         onClick={() => onDelete(s)}
                         disabled={deleting === s.storeId}
