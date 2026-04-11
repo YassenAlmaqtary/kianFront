@@ -4,7 +4,7 @@
  * GET /StockReceiving/:id - سند واحد مع التفاصيل
  * POST /StockReceiving - إنشاء سند
  * PUT /StockReceiving/:id - تحديث سند
- * POST /StockReceiving/:id/Post - ترحيل السند
+ * POST /StockReceiving/:id/post - ترحيل السند
  */
 import { apiRequest } from '../client';
 
@@ -301,8 +301,20 @@ export const stockReceivingApi = {
     return response as StockReceivingDto;
   },
 
-  /** ترحيل سند التوريد */
+  /** ترحيل سند التوريد - POST /StockReceiving/{id}/post */
   async post(id: number): Promise<void> {
-    await apiRequest<unknown>(`/StockReceiving/${id}/Post`, { method: 'POST' });
+    if (!id || id <= 0) throw new Error('معرّف سند التوريد مطلوب للترحيل');
+
+    const response = await apiRequest<{ success?: boolean; message?: string; errors?: string[] }>(
+      `/StockReceiving/${id}/post`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+
+    if (response.errors && response.errors.length) {
+      throw new Error(response.errors.join(', ') || response.message || 'فشل ترحيل سند التوريد');
+    }
+    if (response.success === false) {
+      throw new Error(response.message || 'فشل ترحيل سند التوريد');
+    }
   },
 };

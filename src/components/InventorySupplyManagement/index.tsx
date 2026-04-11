@@ -19,6 +19,7 @@ import { PERMISSIONS } from '../../config/permissionKeys';
 import { toast } from '../Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { stockReceivingApi, type StockReceivingDto, type StockReceivingDetailDto } from '../../lib/api/endpoints/stockReceiving';
+import { enrichStockDetailDisplayRows } from '../../lib/inventory/enrichStockDetailDisplay';
 import { branchesApi } from '../../lib/api/endpoints/branches';
 import { storesApi } from '../../lib/api/endpoints/stores';
 import { lookupsApi } from '../../lib/api/endpoints/lookups';
@@ -264,37 +265,59 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
       return;
     }
     setLoading(true);
-    stockReceivingApi.getById(selectedId).then((r) => {
-      setReceiving(r ?? null);
-      if (r) {
-        setDate(r.receivingDate?.slice(0, 10) ?? todayIso());
-        setBranchId(r.branchId);
-        setStoreId(r.storeId);
-        setSupplierId(r.supplierId);
-        setCurrencyId(r.currencyId);
-        setExchangeRate(String(r.exchangeRate ?? 1));
-        setReceivingTypeId(r.receivingTypeId ?? '');
-        setReference(r.reference ?? '');
-        setNotes(r.notes ?? '');
-        const mapped: SupplyLineForm[] = (r.details ?? []).map((d: StockReceivingDetailDto, i: number) => ({
-          id: d.detailId || i + 1,
-          itemId: d.itemId,
-          unitId: d.unitId,
-          itemNumber: d.barcode ?? '',
-          itemName: d.itemName ?? '',
-          unit: d.unitName ?? '',
-          availableQuantity: d.availableQty ?? 0,
-          quantity: d.quantity,
-          price: d.price,
-          expiryDate: d.expiryDate ?? undefined,
-          location: d.locationName ?? undefined,
-          notes: d.notes ?? undefined,
-        }));
-        setLines(mapped);
-        setNextLineId(mapped.length + 1);
-      }
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    stockReceivingApi
+      .getById(selectedId)
+      .then(async (r) => {
+        setReceiving(r ?? null);
+        if (r) {
+          setDate(r.receivingDate?.slice(0, 10) ?? todayIso());
+          setBranchId(r.branchId);
+          setStoreId(r.storeId);
+          setSupplierId(r.supplierId);
+          setCurrencyId(r.currencyId);
+          setExchangeRate(String(r.exchangeRate ?? 1));
+          setReceivingTypeId(r.receivingTypeId ?? '');
+          setReference(r.reference ?? '');
+          setNotes(r.notes ?? '');
+          let mapped: SupplyLineForm[];
+          try {
+            const displayRows = await enrichStockDetailDisplayRows(r.details ?? []);
+            mapped = (r.details ?? []).map((d: StockReceivingDetailDto, i: number) => ({
+              id: d.detailId || i + 1,
+              itemId: d.itemId,
+              unitId: d.unitId,
+              itemNumber: displayRows[i]?.itemNumber ?? d.barcode ?? '',
+              itemName: displayRows[i]?.itemName ?? d.itemName ?? '',
+              unit: displayRows[i]?.unit ?? d.unitName ?? '',
+              availableQuantity: d.availableQty ?? 0,
+              quantity: d.quantity,
+              price: d.price,
+              expiryDate: d.expiryDate ?? undefined,
+              location: d.locationName ?? undefined,
+              notes: d.notes ?? undefined,
+            }));
+          } catch {
+            mapped = (r.details ?? []).map((d: StockReceivingDetailDto, i: number) => ({
+              id: d.detailId || i + 1,
+              itemId: d.itemId,
+              unitId: d.unitId,
+              itemNumber: d.barcode ?? '',
+              itemName: d.itemName ?? '',
+              unit: d.unitName ?? '',
+              availableQuantity: d.availableQty ?? 0,
+              quantity: d.quantity,
+              price: d.price,
+              expiryDate: d.expiryDate ?? undefined,
+              location: d.locationName ?? undefined,
+              notes: d.notes ?? undefined,
+            }));
+          }
+          setLines(mapped);
+          setNextLineId(mapped.length + 1);
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, [selectedId]);
 
   const handleAddLine = () => {
@@ -387,13 +410,17 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
       if (!receivingNumberToSend && branchId) {
         receivingNumberToSend = await stockReceivingApi.getNextNumber(Number(branchId));
       }
-      if (!receiving?.receivingId && !receivingNumberToSend) {
+      const existingReceivingId = receiving?.receivingId ?? selectedId ?? null;
+      if (!existingReceivingId && !receivingNumberToSend) {
         setError(isRTL ? 'رقم السند غير متوفر. تأكد من اختيار الفرع ثم أعد المحاولة.' : 'Document number not available. Select branch and try again.');
         setSaving(false);
         return;
       }
       const payload = {
-        receivingNumber: receiving?.receivingId ? receiving.receivingNumber : receivingNumberToSend,
+        receivingNumber:
+          receiving?.receivingId != null
+            ? receiving.receivingNumber
+            : receivingNumberToSend,
         receivingDate: date,
         branchId: Number(branchId) || 0,
         storeId: Number(storeId) || 0,
@@ -414,14 +441,14 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
           notes: l.notes ?? '',
         })),
       };
-      if (receiving?.receivingId) {
-        await stockReceivingApi.update(receiving.receivingId, payload);
-        if (selectedId === receiving.receivingId) await loadList();
+      if (existingReceivingId) {
+        await stockReceivingApi.update(existingReceivingId, payload);
+        if (selectedId === existingReceivingId) await loadList();
         toast.success(isRTL ? 'تم الحفظ' : 'Saved', isRTL ? 'تم تحديث سند التوريد بنجاح' : 'Receiving document updated successfully');
       } else {
-        await stockReceivingApi.create(payload);
+        const created = await stockReceivingApi.create(payload);
         await loadList();
-        handleNew();
+        if (created?.receivingId) setSelectedId(created.receivingId);
         toast.success(isRTL ? 'تم الحفظ' : 'Saved', isRTL ? 'تم حفظ سند التوريد بنجاح' : 'Receiving document saved successfully');
       }
     } catch (e) {
@@ -433,18 +460,22 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
   };
 
   const handlePost = async () => {
-    if (!receiving?.receivingId) {
+    const docId = receiving?.receivingId ?? selectedId ?? null;
+    if (!docId || docId <= 0) {
       setError(isRTL ? 'احفظ السند أولاً ثم ترحيله' : 'Save the document first, then post');
+      toast.warning(isRTL ? 'ترحيل' : 'Post', isRTL ? 'احفظ السند أولاً' : 'Save the document first');
       return;
     }
     setPosting(true);
     setError(null);
     try {
-      await stockReceivingApi.post(receiving.receivingId);
+      await stockReceivingApi.post(docId);
       await loadList();
-      setReceiving(await stockReceivingApi.getById(receiving.receivingId) ?? null);
+      setReceiving(await stockReceivingApi.getById(docId) ?? null);
+      toast.success(isRTL ? 'تم الترحيل' : 'Posted', isRTL ? 'تم ترحيل سند التوريد بنجاح' : 'Receiving document posted successfully');
     } catch (e) {
       setError(e instanceof Error ? e.message : (isRTL ? 'فشل الترحيل' : 'Post failed'));
+      toast.error(isRTL ? 'فشل الترحيل' : 'Post failed', e instanceof Error ? e.message : '');
     } finally {
       setPosting(false);
     }
@@ -799,13 +830,13 @@ export function InventorySupplyManagement({ language, isDarkMode, onClose }: Inv
                     <Printer className="w-4 h-4" />
                     <span>{isRTL ? 'طباعة' : 'Print'}</span>
                   </button>
-                  <button type="button" onClick={handleSave} disabled={saving || !canEdit} className={button.secondary}>
+                  <button type="button" onClick={handleSave} disabled={saving} className={button.secondary}>
                     {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                    <span>{isRTL ? 'حفظ' : 'Save'}</span>
+                    <span>{saving ? (isRTL ? 'جاري الحفظ...' : 'Saving...') : (isRTL ? 'حفظ' : 'Save')}</span>
                   </button>
-                  <button type="button" onClick={handlePost} disabled={posting || !receiving?.receivingId || isPosted} className={button.primary}>
+                  <button type="button" onClick={handlePost} disabled={posting} className={button.primary}>
                     {posting ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
-                    <span>{isRTL ? 'ترحيل' : 'Post'}</span>
+                    <span>{posting ? (isRTL ? 'جاري الترحيل...' : 'Posting...') : (isRTL ? 'ترحيل' : 'Post')}</span>
                   </button>
                 </div>
               </div>

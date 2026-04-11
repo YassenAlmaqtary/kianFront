@@ -322,10 +322,19 @@ export const stockIssueApi = {
   },
 
   /** ترحيل سند الصرف - POST /StockIssue/{id}/post */
-  async post(id: number, userId: number): Promise<void> {
-    await apiRequest<unknown>(`/StockIssue/${id}/post`, {
-      method: 'POST',
-      body: JSON.stringify({ userId }),
-    });
+  async post(id: number): Promise<void> {
+    if (!id || id <= 0) throw new Error('معرّف سند الصرف مطلوب للترحيل');
+
+    const response = await apiRequest<{ success?: boolean; message?: string; errors?: string[] }>(
+      `/StockIssue/${id}/post`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+
+    if (response.errors && response.errors.length) {
+      throw new Error(response.errors.join(', ') || response.message || 'فشل ترحيل سند الصرف');
+    }
+    if (response.success === false) {
+      throw new Error(response.message || 'فشل ترحيل سند الصرف');
+    }
   },
 };

@@ -22,6 +22,7 @@ import { PERMISSIONS } from '../../config/permissionKeys';
 import { toast } from '../Toast';
 import { useAuth } from '../../contexts/AuthContext';
 import { stockIssueApi, type StockIssueDto, type StockIssueDetailDto } from '../../lib/api/endpoints/stockIssue';
+import { enrichStockDetailDisplayRows } from '../../lib/inventory/enrichStockDetailDisplay';
 import { branchesApi } from '../../lib/api/endpoints/branches';
 import { storesApi } from '../../lib/api/endpoints/stores';
 import { lookupsApi } from '../../lib/api/endpoints/lookups';
@@ -249,38 +250,61 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
       return;
     }
     setLoading(true);
-    stockIssueApi.getById(selectedId).then((r) => {
-      setIssue(r ?? null);
-      if (r) {
-        setDate(r.issueDate?.slice(0, 10) ?? todayIso());
-        setBranchId(r.branchId);
-        setStoreId(r.storeId);
-        setCurrencyId(r.currencyId);
-        setExchangeRate(String(r.exchangeRate ?? 1));
-        setIssueTypeId(r.issueTypeId ?? '');
-        setReference(r.reference ?? '');
-        setIssueParty(r.issueToName ?? '');
-        setNotes(r.notes ?? '');
-        const mapped: IssueLineForm[] = (r.details ?? []).map((d: StockIssueDetailDto, i: number) => ({
-          id: d.detailId || i + 1,
-          itemId: d.itemId,
-          unitId: d.unitId,
-          itemNumber: d.barcode ?? '',
-          itemName: d.itemName ?? '',
-          unit: d.unitName ?? '',
-          availableQuantity: d.availableQty ?? 0,
-          quantity: d.quantity,
-          price: d.price,
-          expiryDate: d.expiryDate ?? undefined,
-          location: d.locationName ?? undefined,
-          notes: d.note ?? undefined,
-          batchNumber: d.batchNumber ?? undefined,
-        }));
-        setLines(mapped);
-        setNextLineId(mapped.length + 1);
-      }
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    stockIssueApi
+      .getById(selectedId)
+      .then(async (r) => {
+        setIssue(r ?? null);
+        if (r) {
+          setDate(r.issueDate?.slice(0, 10) ?? todayIso());
+          setBranchId(r.branchId);
+          setStoreId(r.storeId);
+          setCurrencyId(r.currencyId);
+          setExchangeRate(String(r.exchangeRate ?? 1));
+          setIssueTypeId(r.issueTypeId ?? '');
+          setReference(r.reference ?? '');
+          setIssueParty(r.issueToName ?? '');
+          setNotes(r.notes ?? '');
+          let mapped: IssueLineForm[];
+          try {
+            const displayRows = await enrichStockDetailDisplayRows(r.details ?? []);
+            mapped = (r.details ?? []).map((d: StockIssueDetailDto, i: number) => ({
+              id: d.detailId || i + 1,
+              itemId: d.itemId,
+              unitId: d.unitId,
+              itemNumber: displayRows[i]?.itemNumber ?? d.barcode ?? '',
+              itemName: displayRows[i]?.itemName ?? d.itemName ?? '',
+              unit: displayRows[i]?.unit ?? d.unitName ?? '',
+              availableQuantity: d.availableQty ?? 0,
+              quantity: d.quantity,
+              price: d.price,
+              expiryDate: d.expiryDate ?? undefined,
+              location: d.locationName ?? undefined,
+              notes: d.note ?? undefined,
+              batchNumber: d.batchNumber ?? undefined,
+            }));
+          } catch {
+            mapped = (r.details ?? []).map((d: StockIssueDetailDto, i: number) => ({
+              id: d.detailId || i + 1,
+              itemId: d.itemId,
+              unitId: d.unitId,
+              itemNumber: d.barcode ?? '',
+              itemName: d.itemName ?? '',
+              unit: d.unitName ?? '',
+              availableQuantity: d.availableQty ?? 0,
+              quantity: d.quantity,
+              price: d.price,
+              expiryDate: d.expiryDate ?? undefined,
+              location: d.locationName ?? undefined,
+              notes: d.note ?? undefined,
+              batchNumber: d.batchNumber ?? undefined,
+            }));
+          }
+          setLines(mapped);
+          setNextLineId(mapped.length + 1);
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, [selectedId]);
 
   const handleAddLine = () => {
@@ -397,9 +421,9 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
           note: l.notes || undefined,
         })),
       };
-      await stockIssueApi.create(payload);
+      const created = await stockIssueApi.create(payload);
       await loadList();
-      handleNew();
+      if (created?.issueId) setSelectedId(created.issueId);
       toast.success(isRTL ? 'تم الحفظ' : 'Saved', isRTL ? 'تم حفظ سند الصرف بنجاح' : 'Stock issue saved successfully');
     } catch (e) {
       setError(e instanceof Error ? e.message : (isRTL ? 'فشل الحفظ' : 'Save failed'));
@@ -410,22 +434,18 @@ export function InventoryIssueManagement({ language, isDarkMode, onClose }: Inve
   };
 
   const handlePost = async () => {
-    if (!issue?.issueId) {
+    const docId = issue?.issueId ?? selectedId ?? null;
+    if (!docId || docId <= 0) {
       setError(isRTL ? 'احفظ السند أولاً ثم ترحيله' : 'Save the document first, then post');
       toast.warning(isRTL ? 'ترحيل' : 'Post', isRTL ? 'احفظ السند أولاً' : 'Save the document first');
-      return;
-    }
-    const userId = user?.id ? Number(user.id) : 0;
-    if (!userId) {
-      setError(isRTL ? 'يجب تسجيل الدخول لترحيل السند' : 'Please log in to post');
       return;
     }
     setPosting(true);
     setError(null);
     try {
-      await stockIssueApi.post(issue.issueId, userId);
+      await stockIssueApi.post(docId);
       await loadList();
-      setIssue(await stockIssueApi.getById(issue.issueId) ?? null);
+      setIssue(await stockIssueApi.getById(docId) ?? null);
       toast.success(isRTL ? 'تم الترحيل' : 'Posted', isRTL ? 'تم ترحيل سند الصرف بنجاح' : 'Stock issue posted successfully');
     } catch (e) {
       setError(e instanceof Error ? e.message : (isRTL ? 'فشل الترحيل' : 'Post failed'));

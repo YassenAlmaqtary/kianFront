@@ -4,7 +4,7 @@
  * GET /StockTransfer/:id - سند واحد مع التفاصيل
  * POST /StockTransfer - إنشاء
  * PUT /StockTransfer/:id - تحديث
- * POST /StockTransfer/:id/Post - ترحيل
+ * POST /StockTransfer/:id/post - ترحيل
  * GET /StockTransfer/exchange-rate/{currencyId} - سعر الصرف
  */
 import { apiRequest } from '../client';
@@ -220,8 +220,20 @@ export const stockTransferApi = {
     return response as StockTransferDto;
   },
 
-  /** ترحيل سند التحويل */
+  /** ترحيل سند التحويل - POST /StockTransfer/{id}/post */
   async post(id: number): Promise<void> {
-    await apiRequest<unknown>(`/StockTransfer/${id}/Post`, { method: 'POST' });
+    if (!id || id <= 0) throw new Error('معرّف سند التحويل مطلوب للترحيل');
+
+    const response = await apiRequest<{ success?: boolean; message?: string; errors?: string[] }>(
+      `/StockTransfer/${id}/post`,
+      { method: 'POST', body: JSON.stringify({}) },
+    );
+
+    if (response.errors && response.errors.length) {
+      throw new Error(response.errors.join(', ') || response.message || 'فشل ترحيل التحويل المخزني');
+    }
+    if (response.success === false) {
+      throw new Error(response.message || 'فشل ترحيل التحويل المخزني');
+    }
   },
 };

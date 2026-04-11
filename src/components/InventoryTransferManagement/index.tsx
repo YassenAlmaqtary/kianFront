@@ -27,6 +27,7 @@ import { storesApi } from '../../lib/api/endpoints/stores';
 import { lookupsApi } from '../../lib/api/endpoints/lookups';
 import { currenciesApi } from '../../lib/api/endpoints/currencies';
 import { unitsApi } from '../../lib/api/endpoints/units';
+import { enrichStockDetailDisplayRows } from '../../lib/inventory/enrichStockDetailDisplay';
 
 interface InventoryTransferManagementProps {
   language: 'ar' | 'en';
@@ -220,34 +221,53 @@ export function InventoryTransferManagement({ language, isDarkMode, onClose }: I
       return;
     }
     setLoading(true);
-    stockTransferApi.getById(selectedId).then((r) => {
-      setTransfer(r ?? null);
-      if (r) {
-        setDate(r.transferDate?.slice(0, 10) ?? todayIso());
-        setFromBranchId(r.fromBranchId);
-        setFromStoreId(r.fromStoreId);
-        setToBranchId(r.toBranchId);
-        setToStoreId(r.toStoreId);
-        setCurrencyId(r.currencyId);
-        setExchangeRate(String(r.exchangeRate ?? 1));
-        setReference(r.reference ?? '');
-        setNotes(r.notes ?? '');
-        const mapped: TransferLineForm[] = (r.details ?? []).map((d: StockTransferDetailDto, i: number) => ({
-          id: d.detailId || i + 1,
-          itemId: d.itemId,
-          unitId: d.unitId,
-          itemNumber: d.barcode ?? '',
-          itemName: d.itemName ?? '',
-          unit: d.unitName ?? '',
-          availableQuantity: d.availableQty ?? 0,
-          quantity: d.quantity,
-          price: d.price,
-        }));
-        setLines(mapped);
-        setNextLineId(mapped.length + 1);
-      }
-      setLoading(false);
-    }).catch(() => setLoading(false));
+    stockTransferApi
+      .getById(selectedId)
+      .then(async (r) => {
+        setTransfer(r ?? null);
+        if (r) {
+          setDate(r.transferDate?.slice(0, 10) ?? todayIso());
+          setFromBranchId(r.fromBranchId);
+          setFromStoreId(r.fromStoreId);
+          setToBranchId(r.toBranchId);
+          setToStoreId(r.toStoreId);
+          setCurrencyId(r.currencyId);
+          setExchangeRate(String(r.exchangeRate ?? 1));
+          setReference(r.reference ?? '');
+          setNotes(r.notes ?? '');
+          let mapped: TransferLineForm[];
+          try {
+            const displayRows = await enrichStockDetailDisplayRows(r.details ?? []);
+            mapped = (r.details ?? []).map((d: StockTransferDetailDto, i: number) => ({
+              id: d.detailId || i + 1,
+              itemId: d.itemId,
+              unitId: d.unitId,
+              itemNumber: displayRows[i]?.itemNumber ?? d.barcode ?? '',
+              itemName: displayRows[i]?.itemName ?? d.itemName ?? '',
+              unit: displayRows[i]?.unit ?? d.unitName ?? '',
+              availableQuantity: d.availableQty ?? 0,
+              quantity: d.quantity,
+              price: d.price,
+            }));
+          } catch {
+            mapped = (r.details ?? []).map((d: StockTransferDetailDto, i: number) => ({
+              id: d.detailId || i + 1,
+              itemId: d.itemId,
+              unitId: d.unitId,
+              itemNumber: d.barcode ?? '',
+              itemName: d.itemName ?? '',
+              unit: d.unitName ?? '',
+              availableQuantity: d.availableQty ?? 0,
+              quantity: d.quantity,
+              price: d.price,
+            }));
+          }
+          setLines(mapped);
+          setNextLineId(mapped.length + 1);
+        }
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
   }, [selectedId]);
 
   const handleAddLine = () => {
@@ -343,9 +363,9 @@ export function InventoryTransferManagement({ language, isDarkMode, onClose }: I
         await stockTransferApi.update(transfer.transferId, payload);
         if (selectedId === transfer.transferId) await loadList();
       } else {
-        await stockTransferApi.create(payload);
+        const created = await stockTransferApi.create(payload);
         await loadList();
-        handleNew();
+        if (created?.transferId) setSelectedId(created.transferId);
       }
       toast.success(isRTL ? 'تم الحفظ' : 'Saved', isRTL ? 'تم حفظ سند التحويل بنجاح' : 'Transfer saved successfully');
     } catch (e) {
@@ -357,7 +377,8 @@ export function InventoryTransferManagement({ language, isDarkMode, onClose }: I
   };
 
   const handlePost = async () => {
-    if (!transfer?.transferId) {
+    const docId = transfer?.transferId ?? selectedId ?? null;
+    if (!docId || docId <= 0) {
       setError(isRTL ? 'احفظ السند أولاً ثم ترحيله' : 'Save the document first, then post');
       toast.warning(isRTL ? 'ترحيل' : 'Post', isRTL ? 'احفظ السند أولاً' : 'Save the document first');
       return;
@@ -365,9 +386,9 @@ export function InventoryTransferManagement({ language, isDarkMode, onClose }: I
     setPosting(true);
     setError(null);
     try {
-      await stockTransferApi.post(transfer.transferId);
+      await stockTransferApi.post(docId);
       await loadList();
-      setTransfer(await stockTransferApi.getById(transfer.transferId) ?? null);
+      setTransfer(await stockTransferApi.getById(docId) ?? null);
       toast.success(isRTL ? 'تم الترحيل' : 'Posted', isRTL ? 'تم ترحيل السند بنجاح' : 'Transfer posted successfully');
     } catch (e) {
       setError(e instanceof Error ? e.message : (isRTL ? 'فشل الترحيل' : 'Post failed'));

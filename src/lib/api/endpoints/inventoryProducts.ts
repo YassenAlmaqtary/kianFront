@@ -83,6 +83,8 @@ export interface ProductUnitInput {
 }
 
 export interface ProductImageInput {
+  /** من GET /Products — مطلوب لبناء رابط العرض: الأصل / المجلد / imageId / اسم الملف */
+  imageId?: number;
   imagePath: string;
   isMainImage: boolean;
   sortOrder: number;
@@ -380,46 +382,81 @@ export async function uploadProductImage(file: File): Promise<string> {
   throw new Error(!response.ok ? text || `HTTP ${response.status}` : 'لم يُعاد مسار الصورة من الخادم');
 }
 
+type ProductImagePickSource = {
+  imagePath?: string;
+  isMainImage?: boolean;
+  sortOrder?: number;
+  imageId?: number;
+};
+
+/**
+ * الصورة المعروضة الأولى: المسار + imageId (من images[] أو productImage بدون معرف).
+ */
+export function pickPrimaryProductImage(p: {
+  productImage?: string | null;
+  images?: ProductImagePickSource[] | null;
+}): { imagePath: string; imageId?: number } {
+  const direct = (p.productImage ?? '').trim();
+  if (direct) return { imagePath: direct };
+  const imgs = p.images ?? [];
+  if (imgs.length === 0) return { imagePath: '' };
+  const withMain = imgs.find((i) => i.isMainImage && (i.imagePath ?? '').trim());
+  if (withMain?.imagePath) {
+    return {
+      imagePath: withMain.imagePath.trim(),
+      imageId: withMain.imageId != null && Number(withMain.imageId) > 0 ? Number(withMain.imageId) : undefined,
+    };
+  }
+  const sorted = [...imgs].sort(
+    (a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0)
+  );
+  const first = sorted[0];
+  const path = (first?.imagePath ?? '').trim();
+  return {
+    imagePath: path,
+    imageId: first?.imageId != null && Number(first.imageId) > 0 ? Number(first.imageId) : undefined,
+  };
+}
+
 /**
  * مسار الصورة للعرض: productImage أو صورة رئيسية من images[] أو الأولى حسب sortOrder.
  * قائمة GET /Products قد لا تملأ productImage رغم وجود مصفوفة images.
  */
 export function pickPrimaryProductImagePath(p: {
   productImage?: string | null;
-  images?: { imagePath?: string; isMainImage?: boolean; sortOrder?: number }[] | null;
+  images?: ProductImagePickSource[] | null;
 }): string {
-  const direct = (p.productImage ?? '').trim();
-  if (direct) return direct;
-  const imgs = p.images ?? [];
-  if (imgs.length === 0) return '';
-  const withMain = imgs.find((i) => i.isMainImage && (i.imagePath ?? '').trim());
-  if (withMain?.imagePath) return withMain.imagePath.trim();
-  const sorted = [...imgs].sort(
-    (a, b) => (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0)
-  );
-  return (sorted[0]?.imagePath ?? '').trim();
+  return pickPrimaryProductImage(p).imagePath;
 }
 
 /**
  * لعرض الصورة في <img>: data URL، روابط كاملة، مسار مطلق، أو اسم ملف فقط.
- * أسماء الملفات فقط (مثل P_xxx.png) تُربَط بمجلد على أصل الخادم (افتراضي uploads).
- * يمكن ضبط المجلد عبر VITE_PRODUCT_IMAGE_UPLOADS_FOLDER (مثل product-images بدون شرطات).
+ * عند تمرير `imageId` يُبنى الرابط: `{أصل_الخادم}/{مجلد}/{imageId}/{اسم_الملف}` (كما في استجابة Swagger: imageId + imagePath).
+ * المجلد: VITE_PRODUCT_IMAGE_UPLOADS_FOLDER (افتراضي uploads).
  */
-export function resolveProductImageDisplayUrl(imagePath: string): string {
+export function resolveProductImageDisplayUrl(imagePath: string, imageId?: number | null): string {
   const t = (imagePath ?? '').trim();
   if (!t) return '';
   if (t.startsWith('data:') || /^https?:\/\//i.test(t)) return t;
+  const idNum = imageId != null && Number.isFinite(Number(imageId)) ? Number(imageId) : 0;
+
   try {
     const base = getApiBaseUrl();
     const root = new URL(base);
     const origin = root.origin;
+    const folder = String(
+      import.meta.env.VITE_PRODUCT_IMAGE_UPLOADS_FOLDER ?? 'uploads'
+    ).replace(/^\/+|\/+$/g, '');
+
+    if (idNum > 0) {
+      const fileName = t.split(/[/\\]/).pop() ?? t;
+      return `${origin}/${folder}/${idNum}/${encodeURIComponent(fileName)}`;
+    }
+
     if (t.startsWith('/')) return `${origin}${t}`;
     if (t.includes('/') || t.includes('\\')) {
       return `${origin}/${t.replace(/^\/+/, '')}`;
     }
-    const folder = String(
-      import.meta.env.VITE_PRODUCT_IMAGE_UPLOADS_FOLDER ?? 'uploads'
-    ).replace(/^\/+|\/+$/g, '');
     return `${origin}/${folder}/${t}`;
   } catch {
     return t;
@@ -456,6 +493,40 @@ export const inventoryProductsApi = {
     }
 
     return response as InventoryProduct;
+  },
+
+  /**
+   * GET /Products/{id}/details — تفاصيل الصنف (Swagger) للعرض في تفاصيل التحويل/المخزون عندما لا يعيد الـ API اسم الصنف.
+   */
+  async getDetailsById(id: number): Promise<{ productName: string; proCode?: string; barcode?: string } | null> {
+    if (!id || id <= 0) return null;
+    try {
+      const response = await apiRequest<
+        InventoryProduct | ProductSingleResponse | { success?: boolean; data?: Partial<InventoryProduct> }
+      >(`/Products/${id}/details`);
+      if (response && typeof response === 'object' && 'data' in response) {
+        const singleResponse = response as ProductSingleResponse;
+        if (singleResponse.success === false || !singleResponse.data) return null;
+        const d = singleResponse.data;
+        const productName = (d.productName ?? '').trim();
+        if (!productName) return null;
+        return {
+          productName,
+          proCode: d.proCode,
+          barcode: (d.barcode ?? '').trim() || undefined,
+        };
+      }
+      const p = response as InventoryProduct;
+      const productName = (p?.productName ?? '').trim();
+      if (!productName) return null;
+      return {
+        productName,
+        proCode: p.proCode,
+        barcode: (p.barcode ?? '').trim() || undefined,
+      };
+    } catch {
+      return null;
+    }
   },
 
   async create(data: CreateInventoryProductData): Promise<InventoryProduct> {

@@ -48,6 +48,27 @@ export const unitsApi = {
     return response.data || [];
   },
 
+  /** GET /Units/{id} — اسم الوحدة عندما لا يُعاد من تفاصيل السند */
+  async getById(id: number): Promise<Unit | null> {
+    if (!id || id <= 0) return null;
+    try {
+      const response = await apiRequest<Unit | UnitCreateResponse | { success?: boolean; data?: Unit }>(
+        `/Units/${id}`
+      );
+      if (response && typeof response === 'object' && 'data' in response) {
+        const wrapped = response as { success?: boolean; data?: Unit };
+        if (wrapped.success === false || !wrapped.data) return null;
+        return wrapped.data;
+      }
+      if (response && typeof response === 'object' && 'unitId' in response && 'unitName' in response) {
+        return response as Unit;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  },
+
   async create(data: CreateUnitData): Promise<Unit> {
     const payload = {
       unitName: data.unitName.trim(),
