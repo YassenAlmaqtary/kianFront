@@ -385,6 +385,24 @@ export {
 } from './api/endpoints/salesmen';
 
 // ============================================
+// Sales Invoice API (قائمة فواتير المبيعات)
+// ============================================
+export {
+  salesInvoiceApi,
+  type SalesInvoiceListItem,
+  type ListSalesInvoicesParams,
+  type CreateSalesInvoicePayload,
+  type SalesInvoiceDetailPayload,
+  type SalesInvoiceChargePayload,
+  type SalesInvoicePaymentPayload,
+  type SalesInvoiceDetailsData,
+  type SalesInvoiceDetailItem,
+  type SalesInvoiceChargeItem,
+  type SalesInvoicePaymentItem,
+  type PostSalesInvoicePayload,
+} from './api/endpoints/salesInvoice';
+
+// ============================================
 // Pricing API
 // ============================================
 export {

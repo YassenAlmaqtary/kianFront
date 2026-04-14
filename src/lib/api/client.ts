@@ -50,11 +50,18 @@ export async function apiRequest<T>(endpoint: string, options: RequestInit = {})
                 .map(([, v]) => (Array.isArray(v) ? v.join(', ') : String(v)))
                 .join('; ')
             : null;
+        const d =
+          (errorData as { detail?: string }).detail ??
+          (errorData as { Detail?: string }).Detail;
+        const title = (errorData as { title?: string }).title;
+        const composed =
+          title && d && d !== title ? `${title}: ${d}` : d || title || null;
         errorMessage =
           errorsText ||
           (errorData as { error?: string }).error ||
           (errorData as { message?: string }).message ||
-          (errorData as { title?: string }).title ||
+          (errorData as { Message?: string }).Message ||
+          composed ||
           errorMessage;
       } catch {
         const text = await response.text().catch(() => '');

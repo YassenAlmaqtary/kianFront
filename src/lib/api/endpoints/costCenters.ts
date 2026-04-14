@@ -26,10 +26,43 @@ export interface CreateCostCenterData {
   fullPath?: string | null;
 }
 
-interface CostCenterListResponse {
-  success: boolean;
-  message: string;
-  data: CostCenter[];
+function normalizeCostCenterRow(raw: unknown): CostCenter | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const r = raw as Record<string, unknown>;
+  const id = Number(r.costCenterId ?? r.CostCenterId);
+  if (!Number.isFinite(id) || id <= 0) return null;
+  const branchId = Number(r.branchId ?? r.BranchId ?? 0);
+  const isActiveRaw = r.isActive ?? r.IsActive;
+  const isActive = typeof isActiveRaw === 'boolean' ? isActiveRaw : isActiveRaw !== false && String(isActiveRaw).toLowerCase() !== 'false';
+  return {
+    costCenterId: id,
+    costCenterCode: String(r.costCenterCode ?? r.CostCenterCode ?? ''),
+    costCenterName: String(r.costCenterName ?? r.CostCenterName ?? ''),
+    branchId: Number.isFinite(branchId) ? branchId : 0,
+    isActive,
+    notes: (r.notes ?? r.Notes) as string | null | undefined,
+    parentId: (r.parentId ?? r.ParentId) != null ? Number(r.parentId ?? r.ParentId) : null,
+    level: r.level != null ? Number(r.level) : (r.Level != null ? Number(r.Level) : undefined),
+    fullPath: (r.fullPath ?? r.FullPath) as string | undefined,
+  };
+}
+
+function unwrapCostCenterList(response: unknown): CostCenter[] {
+  if (Array.isArray(response)) {
+    return response.map(normalizeCostCenterRow).filter(Boolean) as CostCenter[];
+  }
+  if (response && typeof response === 'object') {
+    const env = response as Record<string, unknown>;
+    const ok = env.success ?? env.Success;
+    if (ok === false) {
+      throw new Error(String(env.message ?? env.Message ?? 'فشل جلب مراكز التكلفة'));
+    }
+    const data = (env.data ?? env.Data) as unknown;
+    if (Array.isArray(data)) {
+      return data.map(normalizeCostCenterRow).filter(Boolean) as CostCenter[];
+    }
+  }
+  return [];
 }
 
 interface CostCenterCreateResponse {
@@ -55,15 +88,8 @@ interface CostCenterDeleteResponse {
 
 export const costCentersApi = {
   async getAll(): Promise<CostCenter[]> {
-    const response = await apiRequest<CostCenter[] | CostCenterListResponse>('/CostCenters');
-    if (Array.isArray(response)) return response;
-    if (response && typeof response === 'object' && 'data' in response) {
-      const listResponse = response as CostCenterListResponse;
-      if (!listResponse.success) throw new Error(listResponse.message || 'فشل جلب مراكز التكلفة');
-      if (!listResponse.data) return [];
-      return listResponse.data;
-    }
-    return [];
+    const response = await apiRequest<unknown>('/CostCenters');
+    return unwrapCostCenterList(response);
   },
 
   async create(data: CreateCostCenterData): Promise<CostCenter> {

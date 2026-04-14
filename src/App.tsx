@@ -60,8 +60,8 @@ import { PricingManagement } from './components/PricingManagement';
 import { ItemPoliciesManagement } from './components/ItemPoliciesManagement';
 import { SalesRepsManagement } from './components/SalesRepsManagement';
 import { CustomersManagement } from './components/CustomersManagement';
-import { SalesInvoiceManagement } from './components/SalesInvoiceManagement';
 import { SalesInvoicesManagement } from './components/SalesInvoicesManagement';
+import { SalesInvoiceForm } from './components/SalesInvoicesManagement/SalesInvoiceForm';
 import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
 import { CostCentersManagement } from './components/CostCentersManagement';
 import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
@@ -210,6 +210,7 @@ function MainApp() {
   const [savedInvoiceId, setSavedInvoiceId] = useState<string>('');
   const [savedInvoiceNumber, setSavedInvoiceNumber] = useState<string>('');
   const [viewInvoiceId, setViewInvoiceId] = useState<string>('');
+  const [salesInvoiceViewId, setSalesInvoiceViewId] = useState<number | null>(null);
   const [managementModule, setManagementModule] = useState<'sales' | 'purchases' | 'inventory'>('sales');
   const [universalModule, setUniversalModule] = useState('');
   const [universalSubModule, setUniversalSubModule] = useState('');
@@ -2027,10 +2028,14 @@ function MainApp() {
       )}
 
       {showSalesInvoiceManagement && (
-        <SalesInvoiceManagement
+        <SalesInvoiceForm
           language={language}
           isDarkMode={isDarkMode}
-          onClose={() => setShowSalesInvoiceManagement(false)}
+          invoiceIdToView={salesInvoiceViewId}
+          onClose={() => {
+            setShowSalesInvoiceManagement(false);
+            setSalesInvoiceViewId(null);
+          }}
         />
       )}
 
@@ -2039,7 +2044,15 @@ function MainApp() {
           language={language}
           isDarkMode={isDarkMode}
           onClose={() => setShowSalesInvoicesManagement(false)}
-          onNewInvoice={() => setShowSalesInvoiceManagement(true)}
+          onNewInvoice={() => {
+            setSalesInvoiceViewId(null);
+            setShowSalesInvoiceManagement(true);
+          }}
+          onViewInvoice={(invoiceId) => {
+            setShowSalesInvoicesManagement(false);
+            setSalesInvoiceViewId(invoiceId);
+            setShowSalesInvoiceManagement(true);
+          }}
         />
       )}
 

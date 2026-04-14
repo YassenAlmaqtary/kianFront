@@ -7,9 +7,16 @@ interface SalesInvoicesManagementProps {
   isDarkMode: boolean;
   onClose?: () => void;
   onNewInvoice: () => void;
+  onViewInvoice: (invoiceId: number) => void;
 }
 
-export function SalesInvoicesManagement({ language, isDarkMode, onClose, onNewInvoice }: SalesInvoicesManagementProps) {
+export function SalesInvoicesManagement({
+  language,
+  isDarkMode,
+  onClose,
+  onNewInvoice,
+  onViewInvoice,
+}: SalesInvoicesManagementProps) {
   const isRTL = language === 'ar';
 
   return (
@@ -22,7 +29,7 @@ export function SalesInvoicesManagement({ language, isDarkMode, onClose, onNewIn
       onClose={onClose}
       hideSearch
     >
-      <InvoicesList language={language} isDarkMode={isDarkMode} type="sale" />
+      <InvoicesList language={language} isDarkMode={isDarkMode} type="sale" onViewSaleInvoice={onViewInvoice} />
     </ManagementLayout>
   );
 }
