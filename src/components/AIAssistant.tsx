@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Bot, Send, X, Sparkles, Lightbulb, TrendingUp, AlertCircle, CheckCircle, Zap, Brain, MessageSquare } from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
+import { Bot, Send, X, Sparkles, Lightbulb, TrendingUp, AlertCircle, Brain } from 'lucide-react';
+import { sqlAgentApi } from '../lib/api';
 
 interface Message {
   id: string;
@@ -9,38 +10,12 @@ interface Message {
   suggestions?: string[];
 }
 
-const AI_RESPONSES = {
-  greeting: [
-    'مرحباً! أنا المساعد الذكي الخاص بك. كيف يمكنني مساعدتك اليوم؟',
-    'أهلاً بك! أنا هنا لمساعدتك في إدارة أعمالك بذكاء. ماذا تحتاج؟',
-    'السلام عليكم! أنا جاهز لتقديم المشورة والتحليلات. كيف يمكنني خدمتك؟'
-  ],
-  sales: [
-    'بناءً على تحليلي، مبيعاتك في نمو مستمر بنسبة 23%. أنصحك بزيادة المخزون من الأصناف الأكثر مبيعاً.',
-    'لاحظت أن هناك زيادة في الطلب على فئة معينة. هل تريد تفاصيل أكثر؟',
-    'مبيعات هذا الشهر متميزة! استمر على نفس الاستراتيجية مع التركيز على العملاء الجدد.'
-  ],
-  inventory: [
-    'تحذير: 5 منتجات على وشك النفاد. يجب إعادة الطلب خلال 48 ساعة لتجنب خسارة المبيعات.',
-    'المخزون متوازن حالياً، ولكن أتوقع نقصاً في منتج X خلال أسبوع بناءً على معدل البيع.',
-    'مخزونك يحتوي على منتجات راكدة بقيمة 15,000 ر.س. أقترح عمل عرض ترويجي.'
-  ],
-  customers: [
-    'لديك 45 عميل جديد هذا الشهر! معدل الاحتفاظ بالعملاء ممتاز عند 87%.',
-    'أفضل 10 عملاء يشكلون 40% من إيراداتك. أقترح برنامج ولاء خاص لهم.',
-    'لاحظت انخفاضاً طفيفاً في نشاط بعض العملاء. هل تريد قائمة بهم لمتابعتهم؟'
-  ],
-  financial: [
-    'الأداء المالي ممتاز! هامش الربح عند 35% وهو أعلى من متوسط الصناعة.',
-    'أتوقع وصول الإيرادات إلى 720,000 ر.س الشهر القادم بناءً على الاتجاه الحالي.',
-    'لديك فرصة لتحسين التدفق النقدي بتقليل فترة تحصيل المدفوعات.'
-  ],
-  predictions: [
-    'بناءً على التحليل التنبؤي، أتوقع زيادة 28% في المبيعات خلال الربع القادم.',
-    'نموذج الذكاء الاصطناعي يشير إلى فرصة ذهبية: زيادة الطلب على منتج Y بنسبة 45%.',
-    'تحذير: أتوقع موسم بطيء الشهر القادم. أنصح بتخفيض الطلبيات بنسبة 15%.'
-  ]
-};
+const INITIAL_SUGGESTIONS = [
+  'اعرض أول 5 جداول في قاعدة البيانات',
+  'ما هي أكثر الجداول استخداما؟',
+  'اعرض ملخصا لبيانات المبيعات',
+  'تحقق من أي بيانات ناقصة أو غير منطقية',
+];
 
 export function AIAssistant() {
   const [isOpen, setIsOpen] = useState(false);
@@ -51,12 +26,7 @@ export function AIAssistant() {
 
   useEffect(() => {
     if (messages.length === 0) {
-      addAIMessage(AI_RESPONSES.greeting[0], [
-        'تحليل المبيعات',
-        'حالة المخزون',
-        'توقعات الطلب',
-        'نصائح مالية'
-      ]);
+      addAIMessage('مرحباً! أنا وكيل SQL. اكتب سؤالك وسأنفذه عبر قاعدة البيانات.', INITIAL_SUGGESTIONS);
     }
   }, []);
 
@@ -79,7 +49,15 @@ export function AIAssistant() {
     setMessages(prev => [...prev, newMessage]);
   };
 
-  const handleSend = (text?: string) => {
+  const updateAIMessage = (id: string, content: string, suggestions?: string[]) => {
+    setMessages((prev) =>
+      prev.map((message) =>
+        message.id === id ? { ...message, content, suggestions } : message
+      )
+    );
+  };
+
+  const handleSend = async (text?: string) => {
     const messageText = text || input;
     if (!messageText.trim()) return;
 
@@ -93,63 +71,39 @@ export function AIAssistant() {
     setInput('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      const response = generateAIResponse(messageText);
+    const aiMessageId = `${Date.now()}-ai`;
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: aiMessageId,
+        type: 'ai',
+        content: '',
+        timestamp: new Date(),
+      },
+    ]);
+
+    let streamedOutput = '';
+
+    try {
+      const response = await sqlAgentApi.askStream(messageText.trim(), (delta) => {
+        if (isTyping) setIsTyping(false);
+        streamedOutput += delta;
+        updateAIMessage(aiMessageId, streamedOutput);
+      });
+
       setIsTyping(false);
-      addAIMessage(response.message, response.suggestions);
-    }, 1500);
-  };
 
-  const generateAIResponse = (userInput: string): { message: string; suggestions: string[] } => {
-    const input = userInput.toLowerCase();
+      if (!streamedOutput && response.output) {
+        streamedOutput = response.output;
+        updateAIMessage(aiMessageId, streamedOutput);
+      }
 
-    if (input.includes('مبيعات') || input.includes('بيع')) {
-      return {
-        message: AI_RESPONSES.sales[Math.floor(Math.random() * AI_RESPONSES.sales.length)],
-        suggestions: ['عرض تفاصيل المبيعات', 'أفضل الأصناف', 'توقعات الربع القادم']
-      };
+      updateAIMessage(aiMessageId, streamedOutput || 'تم استلام رد فارغ من الوكيل.', INITIAL_SUGGESTIONS);
+    } catch (error) {
+      setIsTyping(false);
+      const message = error instanceof Error ? error.message : 'حدث خطأ غير متوقع في وكيل SQL';
+      updateAIMessage(aiMessageId, `تعذر تنفيذ الطلب: ${message}`, INITIAL_SUGGESTIONS);
     }
-
-    if (input.includes('مخزون') || input.includes('منتج')) {
-      return {
-        message: AI_RESPONSES.inventory[Math.floor(Math.random() * AI_RESPONSES.inventory.length)],
-        suggestions: ['الأصناف الناقصة', 'الأصناف الراكدة', 'توصيات الطلب']
-      };
-    }
-
-    if (input.includes('عميل') || input.includes('زبون')) {
-      return {
-        message: AI_RESPONSES.customers[Math.floor(Math.random() * AI_RESPONSES.customers.length)],
-        suggestions: ['أفضل العملاء', 'العملاء الجدد', 'معدل الاحتفاظ']
-      };
-    }
-
-    if (input.includes('مالي') || input.includes('ربح') || input.includes('إيراد')) {
-      return {
-        message: AI_RESPONSES.financial[Math.floor(Math.random() * AI_RESPONSES.financial.length)],
-        suggestions: ['التقرير المالي', 'هامش الربح', 'التدفق النقدي']
-      };
-    }
-
-    if (input.includes('توقع') || input.includes('مستقبل')) {
-      return {
-        message: AI_RESPONSES.predictions[Math.floor(Math.random() * AI_RESPONSES.predictions.length)],
-        suggestions: ['توقعات المبيعات', 'تحليل الاتجاهات', 'فرص النمو']
-      };
-    }
-
-    const allResponses = [
-      ...AI_RESPONSES.sales,
-      ...AI_RESPONSES.inventory,
-      ...AI_RESPONSES.customers,
-      ...AI_RESPONSES.financial,
-      ...AI_RESPONSES.predictions
-    ];
-
-    return {
-      message: allResponses[Math.floor(Math.random() * allResponses.length)],
-      suggestions: ['تحليل شامل', 'نصائح ذكية', 'تقرير تفصيلي']
-    };
   };
 
   if (!isOpen) {

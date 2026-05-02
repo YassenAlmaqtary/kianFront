@@ -452,6 +452,15 @@ export {
 } from './api/endpoints/roles';
 
 // ============================================
+// SQL Agent API
+// ============================================
+export {
+  sqlAgentApi,
+  type SqlAgentAskRequest,
+  type SqlAgentAskResponse,
+} from './api/endpoints/aiAgent';
+
+// ============================================
 // System Log API (Legacy - قد لا يكون موجوداً في endpoints/)
 // ============================================
 // Note: systemLogApi قد لا يكون موجوداً في endpoints/ بعد

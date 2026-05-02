@@ -1,86 +1,27 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
-import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, DollarSign as Budget, LineChart, PieChart as PieChartIcon, FileBarChart, FolderTree, Command, Crown, Plus, Wallet, ChevronDown, ChevronRight, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, Grid, Layers, ArrowRightLeft, ClipboardCheck, Folder, CalendarDays, GitCompare, Scale, UserX, FolderOpen, LogIn, Heart, Minus, ArrowUp, ArrowDown, Unlock, Lock, MoreHorizontal, Printer, Coffee, X, Tag, Key, Monitor } from 'lucide-react';
+import { LayoutDashboard, ShoppingCart, ShoppingBag, Package, FileText, Search, Users, Settings, TrendingUp, Receipt, RotateCcw, FileCheck, UserPlus, Store, Warehouse, ClipboardList, BarChart3, Activity, Calculator, UserCheck, Shield, Award, Building2, Truck, Zap, Bell, Globe, Moon, Sun, Menu, LogOut, DollarSign, Laptop, Car, Home, Hammer, Wrench, FileSpreadsheet, TrendingDown, RefreshCw, Target, Phone, Mail, Star, Gift, MessageSquare, Ticket, Headphones as HeadphonesIcon, Book, BookOpen, FolderKanban, CheckSquare, Clock, Briefcase, LineChart, FileBarChart, FolderTree, Crown, Plus, Wallet, ChevronDown, CreditCard, AlertCircle, XCircle, PackageMinus, AlertTriangle, Repeat, CheckCircle, User, MapPin, Percent, Calendar, PackageCheck, PackageX, ArrowRightLeft, CalendarDays, GitCompare, Scale, ArrowUp, ArrowDown, MoreHorizontal, Tag, Key, Monitor } from 'lucide-react';
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import { supabase } from './lib/supabase';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { PermissionsProvider, usePermissions } from './contexts/PermissionsContext';
+import { UIPreferencesProvider, useUIPreferences } from './contexts/UIPreferencesContext';
 import { getModuleKey } from './config/permissionKeys';
 import { PERMISSIONS } from './config/permissionKeys';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { Login } from './components/Login';
 import { AdvancedDashboard } from './components/AdvancedDashboard';
-import { InvoiceForm } from './components/InvoiceForm';
-import { InvoiceSuccess } from './components/InvoiceSuccess';
-import { InvoiceViewer } from './components/InvoiceViewer';
 import { POSSystem } from './components/POSSystem';
-import { FullScreenPOS } from './components/FullScreenPOS';
-import { ManagementHub } from './components/ManagementHub';
-import { UniversalManagement } from './components/UniversalManagement';
-import { ReportsAnalytics } from './components/ReportsAnalytics';
-import { AdvancedSearch } from './components/AdvancedSearch';
 // import { NotificationCenter } from './components/NotificationCenter';
-import { AuditLogViewer } from './components/AuditLogViewer';
-import { InternalChat } from './components/InternalChat';
-import { AIAssistant } from './components/AIAssistant';
-import { ChartOfAccounts } from './components/ChartOfAccounts';
 import { InvoicesList } from './components/InvoicesList';
 import { BranchAnalytics } from './components/BranchAnalytics';
 // import { GlobalSearch } from './components/GlobalSearch';
 import { FinancialDashboard } from './components/FinancialDashboard';
-import { SmartNotifications } from './components/SmartNotifications';
 import { LoyaltyProgram } from './components/LoyaltyProgram';
 import { ToastContainer } from './components/Toast';
 import { CommandPalette } from './components/CommandPalette';
-import { CurrencyManagement } from './components/CurrencyManagement';
-import { PaymentMethodsManagement } from './components/PaymentMethodsManagement';
-import { BranchesManagement } from './components/BranchesManagement';
-import { CurrenciesManagement } from './components/CurrenciesManagement';
-import { BrandsManagement } from './components/BrandsManagement';
-import { CompaniesManagement } from './components/CompaniesManagement';
-import { UnitsManagement } from './components/UnitsManagement';
-import { UsersManagement } from './components/UsersManagement';
-import { RolesAndPermissions } from './components/RolesAndPermissions';
-import { PermissionsPlaceholder } from './components/PermissionsPlaceholder';
-import { PermissionsTypesManagement } from './components/PermissionsTypesManagement';
-import { ScreensManagement } from './components/ScreensManagement';
-import { StoresManagement } from './components/StoresManagement';
-import { ProductGroupsManagement } from './components/ProductGroupsManagement';
-import { ProductsManagement } from './components/ProductsManagement';
-import { StorageShelvesManagement } from './components/StorageShelvesManagement';
-import { ItemMovementManagement } from './components/ItemMovementManagement';
-import { CustomerGroupsManagement } from './components/CustomerGroupsManagement';
-import { NearExpiryManagement } from './components/NearExpiryManagement';
-import { InventoryMatchManagement } from './components/InventoryMatchManagement';
-import { InventoryCountManagement } from './components/InventoryCountManagement';
-import { InventoryTransferManagement } from './components/InventoryTransferManagement';
-import { InventoryIssueManagement } from './components/InventoryIssueManagement';
-import { InventoryTransferReceivingManagement } from './components/InventoryTransferReceivingManagement';
-import { InventorySupplyManagement } from './components/InventorySupplyManagement';
-import { InventorySettlementManagement } from './components/InventorySettlementManagement';
-import { PricingManagement } from './components/PricingManagement';
-import { ItemPoliciesManagement } from './components/ItemPoliciesManagement';
-import { SalesRepsManagement } from './components/SalesRepsManagement';
-import { CustomersManagement } from './components/CustomersManagement';
-import { SalesInvoicesManagement } from './components/SalesInvoicesManagement';
-import { SalesInvoiceForm } from './components/SalesInvoicesManagement/SalesInvoiceForm';
-import { FinancialChartOfAccounts } from './components/FinancialChartOfAccounts';
-import { CostCentersManagement } from './components/CostCentersManagement';
-import { AccountingPeriodsManagement } from './components/AccountingPeriodsManagement';
-import { FiscalYearsManagement } from './components/FiscalYearsManagement';
-import { TaxSetupsManagement } from './components/TaxSetupsManagement';
-import { JournalEntriesManagement } from './components/JournalEntriesManagement';
-import { PaymentVouchersManagement } from './components/PaymentVouchersManagement';
-import { ReceiptVouchersManagement } from './components/ReceiptVouchersManagement';
-import { OpeningBalancesManagement } from './components/OpeningBalancesManagement';
-import BanksManagement from './components/BanksManagement';
-import BankAccountsManagement from './components/BankAccountsManagement';
-import CheckBooksManagement from './components/CheckBooksManagement';
-import IssuedChecksManagement from './components/IssuedChecksManagement';
-import { PostJournalsManagement } from './components/PostJournalsManagement';
-import { UnpostJournalsManagement } from './components/UnpostJournalsManagement';
-import { ReverseEntryManagement } from './components/ReverseEntryManagement';
-import { MainLayout } from './layout/MainLayout';
-import type { SubMenuItem } from './layout/types';
+import { AppPrimaryOverlays } from './components/app/AppPrimaryOverlays';
 import { useAppModals } from './hooks/useAppModals';
+import { AppSecondaryOverlays } from './components/app/AppSecondaryOverlays';
 
 const SuperAdminDashboard = lazy(() => import('./components/SuperAdminDashboard'));
 const GeneralLedgerReport = lazy(() => import('./components/GeneralLedgerReport'));
@@ -92,10 +33,50 @@ const LazyFallback = () => (
   </div>
 );
 
+function FullScreenLoading() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
+      <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
+    </div>
+  );
+}
+
+function RequireAuth({ children }: { children: React.ReactNode }) {
+  const { user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) return <FullScreenLoading />;
+  if (!user) return <Navigate to="/login" replace state={{ from: location }} />;
+
+  return <>{children}</>;
+}
+
+function LoginRoute() {
+  const { user, loading } = useAuth();
+  const { language, isDarkMode } = useUIPreferences();
+
+  if (loading) return <FullScreenLoading />;
+  if (user) return <Navigate to="/app/dashboard" replace />;
+
+  return <Login language={language} isDarkMode={isDarkMode} />;
+}
+
+function NotFoundPage() {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-slate-100 text-slate-800">
+      <div className="text-center">
+        <h1 className="text-3xl font-bold mb-2">404</h1>
+        <p>Page not found</p>
+      </div>
+    </div>
+  );
+}
+
 function MainApp() {
   const { user, profile, loading, signOut } = useAuth();
-  const [language, setLanguage] = useState<'en' | 'ar'>('ar');
-  const [isDarkMode, setIsDarkMode] = useState(false);
+  const { language, setLanguage, isDarkMode, setIsDarkMode } = useUIPreferences();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [showSuperAdmin, setShowSuperAdmin] = useState(false);
   const [isSuperAdmin, setIsSuperAdmin] = useState(false);
@@ -211,11 +192,36 @@ function MainApp() {
   const [savedInvoiceNumber, setSavedInvoiceNumber] = useState<string>('');
   const [viewInvoiceId, setViewInvoiceId] = useState<string>('');
   const [salesInvoiceViewId, setSalesInvoiceViewId] = useState<number | null>(null);
-  const [managementModule, setManagementModule] = useState<'sales' | 'purchases' | 'inventory'>('sales');
+  const [managementModule] = useState<'sales' | 'purchases' | 'inventory'>('sales');
   const [universalModule, setUniversalModule] = useState('');
   const [universalSubModule, setUniversalSubModule] = useState('');
   const [reportType, setReportType] = useState('');
   const [searchType, setSearchType] = useState('');
+
+  useEffect(() => {
+    const parts = location.pathname.split('/').filter(Boolean);
+    if (parts[0] === 'login') return;
+    if (parts[0] !== 'app') {
+      if (currentSection !== 'dashboard') setCurrentSection('dashboard');
+      if (currentSubSection !== '') setCurrentSubSection('');
+      return;
+    }
+
+    const nextSection = parts[1] || 'dashboard';
+    const nextSubSection = parts[2] || '';
+
+    if (nextSection !== currentSection) setCurrentSection(nextSection);
+    if (nextSubSection !== currentSubSection) setCurrentSubSection(nextSubSection);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (loading || !user) return;
+
+    const appPath = `/app/${currentSection}${currentSubSection ? `/${currentSubSection}` : ''}`;
+    if (location.pathname !== appPath) {
+      navigate(appPath, { replace: true });
+    }
+  }, [loading, user, currentSection, currentSubSection, location.pathname, navigate]);
 
   const getSubMenuActions = (subItemId: string) => {
     const subMenus: Record<string, Array<{ id: string, icon: any, nameAr: string, nameEn: string }>> = {
@@ -929,171 +935,7 @@ function MainApp() {
 
   const currentMenuSection = filteredMainMenu.find((m) => m.id === currentSection);
 
-  const handleSubItemClick = (subItem: SubMenuItem, currentSectionId: string) => {
-    const subMenuActions = getSubMenuActions(subItem.id);
-    if (subItem.id === 'cost-centers') {
-      setShowCostCentersManagement(true);
-      return;
-    }
-    if (subItem.id === 'accounts') {
-      setShowChartOfAccounts(true);
-      return;
-    }
-    // if (subItem.id === 'banks') {
-    //   setShowBanksManagement(true);
-    //   return;
-    // }
-    if (subItem.id === 'accounting-periods') {
-      setShowAccountingPeriodsManagement(true);
-      return;
-    }
-    if (subItem.id === 'fiscal-years') {
-      setShowFiscalYearsManagement(true);
-      return;
-    }
-    if (subItem.id === 'payment-vouchers') {
-      setShowPaymentVouchersManagement(true);
-      return;
-    }
-    if (subItem.id === 'tax-setups') {
-      setShowTaxSetupsManagement(true);
-      return;
-    }
-    if (subItem.id === 'categories') {
-      setShowProductGroupsManagement(true);
-      return;
-    }
-    if (subItem.id === 'products') {
-      setShowProductsManagement(true);
-      return;
-    }
-
-    if (subMenuActions.length > 0) {
-      setActiveSubMenuItem(activeSubMenuItem === subItem.id ? '' : subItem.id);
-    } else {
-      setActiveSubMenuItem('');
-      const reportSections = ['sales-reports', 'purchase-reports', 'inventory-reports', 'financial-reports', 'profit-loss', 'tax-reports', 'customer-analysis', 'product-performance'];
-      const searchSections = ['quick-search', 'customer-inquiry', 'product-inquiry', 'invoice-inquiry', 'stock-inquiry', 'transaction-history'];
-      const dashboardSections = ['analytics', 'kpi', 'realtime', 'branches-analytics'];
-      if (subItem.id === 'pos') {
-        setShowPOSTypeSelector(true);
-      } else if (subItem.id === 'audit-logs') {
-        setShowAuditLogs(true);
-      } else if (subItem.id === 'accounts') {
-        setShowChartOfAccounts(true);
-      } else if (subItem.id === 'financial-chart') {
-        setShowFinancialChartOfAccounts(true);
-      } else if (subItem.id === 'journals') {
-        setShowJournalEntriesManagement(true);
-      } else if (subItem.id === 'payment-vouchers') {
-        setShowPaymentVouchersManagement(true);
-      } else if (subItem.id === 'receipt-vouchers') {
-        setShowReceiptVouchersManagement(true);
-      } else if (subItem.id === 'general-ledger') {
-        setShowGeneralLedgerReport(true);
-      } else if (subItem.id === 'trial-balance') {
-        setShowTrialBalanceReport(true);
-      }
-      // else if (subItem.id === 'banks') {
-      //     setShowBanksManagement(true);
-      // } 
-      else if (subItem.id === 'checkbooks') {
-        setShowCheckBooksManagement(true);
-      } else if (subItem.id === 'issued-checks') {
-        setShowIssuedChecksManagement(true);
-      } else if (subItem.id === 'opening-balances') {
-        setShowOpeningBalancesManagement(true);
-      } else if (subItem.id === 'currencies') {
-        setShowCurrenciesManagement(true);
-      } else if (subItem.id === 'brands' && currentSectionId === 'settings') {
-        setShowBrandsManagement(true);
-      } else if (subItem.id === 'payment-methods') {
-        setShowPaymentMethods(true);
-      } else if (subItem.id === 'branches' && currentSectionId === 'settings') {
-        setShowBranchesManagement(true);
-      } else if (subItem.id === 'company' && currentSectionId === 'settings') {
-        setShowCompaniesManagement(true);
-      } else if (subItem.id === 'units' && currentSectionId === 'settings') {
-        setShowUnitsManagement(true);
-      } else if (subItem.id === 'stores' && currentSectionId === 'settings') {
-        setShowStoresManagement(true);
-      } else if (subItem.id === 'perm-users' || (subItem.id === 'users' && currentSectionId === 'settings')) {
-        setShowUsersManagement(true);
-      } else if (subItem.id === 'perm-roles') {
-        setShowRolesAndPermissions(true);
-      } else if (subItem.id === 'perm-types') {
-        setPermissionsPlaceholderType('permission-types');
-      } else if (subItem.id === 'perm-screens') {
-        setPermissionsPlaceholderType('screens');
-      } else if (subItem.id === 'cat-manage' || subItem.id === 'cat-new') {
-        setShowProductGroupsManagement(true);
-      } else if (subItem.id === 'customer-groups') {
-        setShowCustomerGroupsManagement(true);
-      } else if (subItem.id === 'sales-reps') {
-        setShowSalesRepsManagement(true);
-      } else if (subItem.id === 'customers') {
-        setShowCustomersManagement(true);
-      } else if (dashboardSections.includes(subItem.id)) {
-        setCurrentSubSection(subItem.id);
-      } else if (reportSections.includes(subItem.id)) {
-        setReportType(subItem.id);
-        setShowReport(true);
-      } else if (searchSections.includes(subItem.id)) {
-        setSearchType(subItem.id);
-        setShowSearch(true);
-      } else if (subItem.id === 'invoices') {
-        setCurrentSubSection('');
-        setShowSalesInvoicesManagement(true);
-      } else if (subItem.id === 'purchase-invoices') {
-        setCurrentSubSection(subItem.id);
-      } else {
-        setUniversalModule(currentSectionId);
-        setUniversalSubModule(subItem.id);
-        setShowUniversalManagement(true);
-      }
-    }
-  };
-
-  const handleSubMenuActionClick = (actionId: string, activeSubMenuItemId: string) => {
-    if (activeSubMenuItemId === 'cost-centers' || actionId === 'cc-new') {
-      setShowCostCentersManagement(true);
-    }
-     if (actionId === 'bank-definitions') {
-      setShowBanksManagement(true);
-    }
-     if ( actionId === 'bank-accounts' || actionId === 'bank-new') {
-      setShowBankAccountsManagement(true);
-    }
-    // تفعيل قائمة القيود اليومية
-    if (actionId === 'jr-manage') {
-      setShowJournalEntriesManagement(true);
-    }
-    if (actionId === 'jr-post') {
-      setShowPostJournalsManagement(true);
-    }
-    if (actionId === 'jr-unpost') {
-      setShowUnpostJournalsManagement(true);
-    }
-    if (actionId === 'jr-reverse') {
-      setShowReverseEntryManagement(true);
-    }
-    if (actionId === 'perm-users') setShowUsersManagement(true);
-    if (actionId === 'perm-roles') setShowRolesAndPermissions(true);
-    if (actionId === 'perm-types') setPermissionsPlaceholderType('permission-types');
-    if (actionId === 'perm-screens') setPermissionsPlaceholderType('screens');
-  };
-
-  if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-500"></div>
-      </div>
-    );
-  }
-
-  if (!user) {
-    return <Login language={language} isDarkMode={isDarkMode} />;
-  }
+  if (loading || !user) return <FullScreenLoading />;
 
   return (
     <div className={`min-h-screen ${isDarkMode ? 'bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950' : 'bg-gradient-to-br from-slate-50 via-white to-slate-50'}`} dir={language === 'ar' ? 'rtl' : 'ltr'}>
@@ -1732,811 +1574,176 @@ function MainApp() {
         </main>
       </div>
 
-      {showInvoiceForm && (
-        <InvoiceForm
-          language={language}
-          isDarkMode={isDarkMode}
-          type={invoiceType}
-          onClose={() => setShowInvoiceForm(false)}
-          onSuccess={(invoiceId, invoiceNumber) => {
-            setShowInvoiceForm(false);
-            setSavedInvoiceId(invoiceId);
-            setSavedInvoiceNumber(invoiceNumber);
-            setShowInvoiceSuccess(true);
-          }}
-        />
-      )}
-
-      {showInvoiceSuccess && (
-        <InvoiceSuccess
-          invoiceId={savedInvoiceId}
-          invoiceNumber={savedInvoiceNumber}
-          language={language}
-          isDarkMode={isDarkMode}
-          onViewInvoice={() => {
-            setShowInvoiceSuccess(false);
-            setViewInvoiceId(savedInvoiceId);
-            setShowInvoiceViewer(true);
-          }}
-          onPrint={() => {
-            setShowInvoiceSuccess(false);
-            setViewInvoiceId(savedInvoiceId);
-            setShowInvoiceViewer(true);
-            setTimeout(() => window.print(), 500);
-          }}
-          onSendWhatsApp={() => {
-            const message = `مرحباً، إليك الفاتورة رقم: ${savedInvoiceNumber}`;
-            window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, '_blank');
-          }}
-          onSendEmail={() => {
-            const subject = `فاتورة رقم: ${savedInvoiceNumber}`;
-            const body = `مرحباً،\n\nإليك الفاتورة رقم: ${savedInvoiceNumber}\n\nشكراً لتعاملكم معنا.`;
-            window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-          }}
-          onClose={() => {
-            setShowInvoiceSuccess(false);
-            window.location.reload();
-          }}
-        />
-      )}
-
-      {showInvoiceViewer && (
-        <InvoiceViewer
-          invoiceId={viewInvoiceId}
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowInvoiceViewer(false)}
-        />
-      )}
-
-      {showManagementHub && (
-        <ManagementHub
-          module={managementModule}
-          onClose={() => setShowManagementHub(false)}
-        />
-      )}
-
-      {showUniversalManagement && (
-        <UniversalManagement
-          module={universalModule}
-          subModule={universalSubModule}
-          onClose={() => setShowUniversalManagement(false)}
-        />
-      )}
-
-      {showReport && (
-        <ReportsAnalytics
-          reportType={reportType}
-          onClose={() => setShowReport(false)}
-        />
-      )}
-
-      {showSearch && (
-        <AdvancedSearch
-          searchType={searchType}
-          onClose={() => setShowSearch(false)}
-        />
-      )}
-
-      {showFullScreenPOS && (
-        <FullScreenPOS
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowFullScreenPOS(false)}
-        />
-      )}
-
-      {showNotifications && (
-        <SmartNotifications
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowNotifications(false)}
-        />
-      )}
-
-      {showAuditLogs && (
-        <AuditLogViewer
-          onClose={() => setShowAuditLogs(false)}
-          language={language}
-          isDarkMode={isDarkMode}
-        />
-      )}
-
-      {showChat && (
-        <InternalChat
-          onClose={() => setShowChat(false)}
-        />
-      )}
-
-      {showChartOfAccounts && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setShowChartOfAccounts(false)}
-        >
-          <div
-            className="w-full max-w-7xl h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between p-6 border-b-2 border-gray-200 dark:border-slate-700 bg-gradient-to-r from-blue-50 to-cyan-50 dark:from-slate-800 dark:to-slate-700">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-xl">
-                  <FolderTree className="w-6 h-6 text-white" />
-                </div>
-                <h2 className="text-2xl font-black text-gray-900 dark:text-white">
-                  {language === 'ar' ? 'شجرة الحسابات' : 'Chart of Accounts'}
-                </h2>
-              </div>
-              <button
-                onClick={() => setShowChartOfAccounts(false)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition-all duration-300 shadow-lg hover:shadow-xl"
-                title={language === 'ar' ? 'إغلاق' : 'Close'}
-              >
-                <span className="text-lg">{language === 'ar' ? 'إغلاق' : 'Close'}</span>
-                <span className="text-2xl leading-none">×</span>
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto" style={{ height: 'calc(90vh - 96px)' }}>
-              <ChartOfAccounts />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showCurrencyManagement && (
-        <div
-          className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4"
-          onClick={() => setShowCurrencyManagement(false)}
-        >
-          <div
-            className="w-full max-w-7xl h-[90vh] bg-white dark:bg-slate-900 rounded-3xl shadow-2xl overflow-hidden"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between p-6 border-b-2 border-gray-200 dark:border-slate-700 bg-gradient-to-r from-green-50 to-emerald-50 dark:from-slate-800 dark:to-slate-700">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-gradient-to-br from-green-500 to-emerald-500 rounded-xl">
-                  <Globe className="w-6 h-6 text-white" />
-                </div>
-                <h2 className="text-2xl font-black text-gray-900 dark:text-white">
-                  {language === 'ar' ? 'إدارة العملات' : 'Currency Management'}
-                </h2>
-              </div>
-              <button
-                onClick={() => setShowCurrencyManagement(false)}
-                className="flex items-center gap-2 px-5 py-2.5 bg-red-500 hover:bg-red-600 text-white rounded-xl font-bold transition-all duration-300 shadow-lg hover:shadow-xl"
-              >
-                <span className="text-lg">{language === 'ar' ? 'إغلاق' : 'Close'}</span>
-                <span className="text-2xl leading-none">×</span>
-              </button>
-            </div>
-            <div className="p-6 overflow-y-auto" style={{ height: 'calc(90vh - 96px)' }}>
-              <CurrencyManagement language={language} isDarkMode={isDarkMode} />
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showBranchesManagement && (
-        <BranchesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowBranchesManagement(false)}
-        />
-      )}
-
-      {showCurrenciesManagement && (
-        <CurrenciesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowCurrenciesManagement(false)}
-        />
-      )}
-
-      {showBrandsManagement && (
-        <BrandsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowBrandsManagement(false)}
-        />
-      )}
-
-      {showCompaniesManagement && (
-        <CompaniesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowCompaniesManagement(false)}
-        />
-      )}
-
-      {showUnitsManagement && (
-        <UnitsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowUnitsManagement(false)}
-        />
-      )}
-
-      {showUsersManagement && (
-        <UsersManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowUsersManagement(false)}
-        />
-      )}
-
-      {showStoresManagement && (
-        <StoresManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowStoresManagement(false)}
-        />
-      )}
-
-      {showProductGroupsManagement && (
-        <ProductGroupsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowProductGroupsManagement(false)}
-        />
-      )}
-
-      {showProductsManagement && (
-        <ProductsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowProductsManagement(false)}
-        />
-      )}
-
-      {showShelvesManagement && (
-        <StorageShelvesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowShelvesManagement(false)}
-        />
-      )}
-
-      {showItemMovementManagement && (
-        <ItemMovementManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowItemMovementManagement(false)}
-        />
-      )}
-
-      {showCustomerGroupsManagement && (
-        <CustomerGroupsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowCustomerGroupsManagement(false)}
-        />
-      )}
-
-      {showSalesRepsManagement && (
-        <SalesRepsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowSalesRepsManagement(false)}
-        />
-      )}
-
-      {showCustomersManagement && (
-        <CustomersManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowCustomersManagement(false)}
-        />
-      )}
-
-      {showSalesInvoiceManagement && (
-        <SalesInvoiceForm
-          language={language}
-          isDarkMode={isDarkMode}
-          invoiceIdToView={salesInvoiceViewId}
-          onClose={() => {
-            setShowSalesInvoiceManagement(false);
-            setSalesInvoiceViewId(null);
-          }}
-        />
-      )}
-
-      {showSalesInvoicesManagement && (
-        <SalesInvoicesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowSalesInvoicesManagement(false)}
-          onNewInvoice={() => {
-            setSalesInvoiceViewId(null);
-            setShowSalesInvoiceManagement(true);
-          }}
-          onViewInvoice={(invoiceId) => {
-            setShowSalesInvoicesManagement(false);
-            setSalesInvoiceViewId(invoiceId);
-            setShowSalesInvoiceManagement(true);
-          }}
-        />
-      )}
-
-      {showInventoryTransferManagement && (
-        <InventoryTransferManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowInventoryTransferManagement(false)}
-        />
-      )}
-
-      {showInventoryIssueManagement && (
-        <InventoryIssueManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowInventoryIssueManagement(false)}
-        />
-      )}
-
-      {showInventoryTransferReceivingManagement && (
-        <InventoryTransferReceivingManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowInventoryTransferReceivingManagement(false)}
-        />
-      )}
-
-      {showInventorySupplyManagement && (
-        <InventorySupplyManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowInventorySupplyManagement(false)}
-        />
-      )}
-
-      {showNearExpiryManagement && (
-        <NearExpiryManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowNearExpiryManagement(false)}
-        />
-      )}
-
-      {showInventoryMatchManagement && (
-        <InventoryMatchManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowInventoryMatchManagement(false)}
-        />
-      )}
-
-      {showInventoryCountManagement && (
-        <InventoryCountManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowInventoryCountManagement(false)}
-          onOpenSettlement={(takingId) => {
-            // افتح التسوية المخزنية بناءً على مستند الجرد
-            setShowInventoryCountManagement(false);
-            (window as unknown as { __settlementTakingId?: number }).__settlementTakingId = takingId;
-            setShowInventorySettlementManagement(true);
-          }}
-        />
-      )}
-
-      {showInventorySettlementManagement && (
-        <InventorySettlementManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          initialTakingId={(window as unknown as { __settlementTakingId?: number }).__settlementTakingId ?? null}
-          onClose={() => {
-            (window as unknown as { __settlementTakingId?: number }).__settlementTakingId = undefined;
-            setShowInventorySettlementManagement(false);
-          }}
-        />
-      )}
-
-      {showPricingManagement && (
-        <PricingManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowPricingManagement(false)}
-        />
-      )}
-
-      {showItemPoliciesManagement && (
-        <ItemPoliciesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowItemPoliciesManagement(false)}
-        />
-      )}
-
-      {showFinancialChartOfAccounts && (
-        <FinancialChartOfAccounts
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowFinancialChartOfAccounts(false)}
-        />
-      )}
-
-      {showCostCentersManagement && (
-        <CostCentersManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowCostCentersManagement(false)}
-        />
-      )}
-
-      {showAccountingPeriodsManagement && (
-        <AccountingPeriodsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowAccountingPeriodsManagement(false)}
-        />
-      )}
-
-      {showFiscalYearsManagement && (
-        <FiscalYearsManagement
-          language={language}
-          onClose={() => setShowFiscalYearsManagement(false)}
-        />
-      )}
-
-      {showTaxSetupsManagement && (
-        <TaxSetupsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowTaxSetupsManagement(false)}
-        />
-      )}
-
-      {showJournalEntriesManagement && (
-        <JournalEntriesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowJournalEntriesManagement(false)}
-        />
-      )}
-
-      {showPostJournalsManagement && (
-        <PostJournalsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowPostJournalsManagement(false)}
-        />
-      )}
-
-      {showUnpostJournalsManagement && (
-        <UnpostJournalsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowUnpostJournalsManagement(false)}
-        />
-      )}
-
-      {showRolesAndPermissions && (
-        <RolesAndPermissions
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowRolesAndPermissions(false)}
-        />
-      )}
-
-      {permissionsPlaceholderType === 'permission-types' && (
-        <PermissionsTypesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setPermissionsPlaceholderType(null)}
-        />
-      )}
-
-      {permissionsPlaceholderType === 'screens' && (
-        <ScreensManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setPermissionsPlaceholderType(null)}
-        />
-      )}
-
-      {showReverseEntryManagement && (
-        <ReverseEntryManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowReverseEntryManagement(false)}
-        />
-      )}
-
-      {showPaymentMethods && (
-        <PaymentMethodsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowPaymentMethods(false)}
-        />
-      )}
-
-      {!showFullScreenPOS && <AIAssistant />}
-
-      {showSuperAdmin && (
-        <Suspense fallback={<LazyFallback />}>
-          <SuperAdminDashboard
-            language={language}
-            isDarkMode={isDarkMode}
-            onClose={() => setShowSuperAdmin(false)}
-          />
-        </Suspense>
-      )}
-
-      {showPOSTypeSelector && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
-          <div
-            className={`relative max-w-xl w-full ${isDarkMode
-              ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900'
-              : 'bg-gradient-to-br from-white via-emerald-50 to-white'
-              } rounded-xl shadow-2xl overflow-hidden transform transition-all duration-500`}
-          >
-            <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 via-green-500 to-teal-600"></div>
-
-            <div className="p-4">
-              <div className="flex flex-col items-center text-center space-y-3">
-                <div className="relative">
-                  <div className="absolute inset-0 bg-emerald-500 rounded-full blur-lg opacity-30"></div>
-                  <div className={`relative p-3 rounded-full ${isDarkMode
-                    ? 'bg-gradient-to-br from-emerald-600 to-teal-700'
-                    : 'bg-gradient-to-br from-emerald-500 to-teal-600'
-                    } shadow-xl`}>
-                    <ShoppingCart className="w-8 h-8 text-white" />
-                  </div>
-                </div>
-
-                <div className="space-y-1">
-                  <h3 className={`text-xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                    {language === 'ar' ? 'اختر نوع نقطة البيع' : 'Choose POS Type'}
-                  </h3>
-                  <p className={`text-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-700'}`}>
-                    {language === 'ar'
-                      ? 'اختر النظام المناسب لطبيعة عملك'
-                      : 'Choose the system suitable for your business'}
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 w-full pt-1">
-                  <button
-                    onClick={() => {
-                      setShowPOSTypeSelector(false);
-                      setShowFullScreenPOS(true);
-                    }}
-                    className={`group relative p-4 rounded-xl transition-all duration-300 transform hover:scale-105 overflow-hidden ${isDarkMode
-                      ? 'bg-gradient-to-br from-emerald-600 via-green-600 to-teal-700 hover:from-emerald-700 hover:via-green-700 hover:to-teal-800'
-                      : 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 hover:from-emerald-600 hover:via-green-600 hover:to-teal-700'
-                      } shadow-xl hover:shadow-emerald-500/50`}
-                  >
-                    <div className="absolute inset-0 bg-white/10 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
-
-                    <div className="relative flex flex-col items-center space-y-2">
-                      <div className="p-3 bg-white/20 rounded-xl backdrop-blur-sm">
-                        <ShoppingCart className="w-8 h-8 text-white" />
-                      </div>
-
-                      <div className="space-y-1">
-                        <h4 className="text-base font-black text-white">
-                          {language === 'ar' ? 'سوبر ماركت' : 'Supermarket'}
-                        </h4>
-                        <p className="text-xs text-white/80 leading-relaxed">
-                          {language === 'ar'
-                            ? 'نظام البيع بالتجزئة مع الباركود والمخزون'
-                            : 'Retail POS with barcode and inventory'}
-                        </p>
-                      </div>
-
-                      <div className="flex items-center gap-1 text-white/90 text-xs">
-                        <div className="w-1.5 h-1.5 bg-white rounded-full animate-pulse"></div>
-                        <span className="font-bold text-xs">{language === 'ar' ? 'متاح الآن' : 'Available Now'}</span>
-                      </div>
-                    </div>
-                  </button>
-
-                  <button
-                    className={`group relative p-4 rounded-xl transition-all duration-300 transform hover:scale-105 overflow-hidden ${isDarkMode
-                      ? 'bg-gradient-to-br from-slate-700 via-slate-600 to-slate-700 hover:from-slate-600 hover:via-slate-500 hover:to-slate-600'
-                      : 'bg-gradient-to-br from-slate-300 via-slate-200 to-slate-300 hover:from-slate-400 hover:via-slate-300 hover:to-slate-400'
-                      } shadow-lg cursor-not-allowed opacity-70`}
-                    disabled
-                  >
-                    <div className="absolute inset-0 bg-white/5"></div>
-
-                    <div className="relative flex flex-col items-center space-y-2">
-                      <div className="p-3 bg-white/10 rounded-xl backdrop-blur-sm">
-                        <Coffee className="w-8 h-8 text-white" />
-                      </div>
-
-                      <div className="space-y-1">
-                        <h4 className={`text-base font-black ${isDarkMode ? 'text-white' : 'text-slate-800'}`}>
-                          {language === 'ar' ? 'مطاعم وكافيهات' : 'Restaurants & Cafes'}
-                        </h4>
-                        <p className={`text-xs ${isDarkMode ? 'text-slate-300' : 'text-slate-600'} leading-relaxed`}>
-                          {language === 'ar'
-                            ? 'نظام متخصص للطاولات والطلبات'
-                            : 'Specialized system for tables and orders'}
-                        </p>
-                      </div>
-
-                      <div className={`flex items-center gap-1 ${isDarkMode ? 'text-slate-400' : 'text-slate-600'} text-xs`}>
-                        <Clock className="w-3 h-3" />
-                        <span className="font-bold text-xs">{language === 'ar' ? 'قريباً' : 'Coming Soon'}</span>
-                      </div>
-                    </div>
-
-                    <div className="absolute top-2 right-2">
-                      <div className={`px-2 py-0.5 rounded-full text-xs font-bold ${isDarkMode ? 'bg-slate-800 text-slate-300' : 'bg-slate-400 text-white'
-                        }`}>
-                        {language === 'ar' ? 'قيد التطوير' : 'In Development'}
-                      </div>
-                    </div>
-                  </button>
-                </div>
-
-                <button
-                  onClick={() => setShowPOSTypeSelector(false)}
-                  className={`px-6 py-2 rounded-lg font-semibold text-sm transition-all duration-300 transform hover:scale-105 ${isDarkMode
-                    ? 'bg-slate-700 hover:bg-slate-600 text-white'
-                    : 'bg-slate-200 hover:bg-slate-300 text-slate-900'
-                    } shadow-md mt-2`}
-                >
-                  {language === 'ar' ? 'إلغاء' : 'Cancel'}
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {showLogoutConfirm && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-md z-[9999] flex items-center justify-center p-4 animate-in fade-in duration-300">
-          <div
-            className={`relative max-w-md w-full ${isDarkMode
-              ? 'bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 border-2 border-red-500/30'
-              : 'bg-gradient-to-br from-white via-red-50 to-white border-2 border-red-400/50'
-              } rounded-3xl shadow-2xl overflow-hidden transform transition-all duration-500 scale-100 hover:scale-[1.02]`}
-          >
-            <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-red-500 via-rose-500 to-pink-600"></div>
-
-            <div className="p-8">
-              <div className="flex flex-col items-center text-center space-y-6">
-                <div className="relative">
-                  <div className="absolute inset-0 bg-red-500 rounded-full blur-2xl opacity-40 animate-pulse"></div>
-                  <div className={`relative p-6 rounded-full ${isDarkMode
-                    ? 'bg-gradient-to-br from-red-600 to-rose-700'
-                    : 'bg-gradient-to-br from-red-500 to-rose-600'
-                    } shadow-2xl`}>
-                    <AlertCircle className="w-16 h-16 text-white" />
-                  </div>
-                </div>
-
-                <div className="space-y-3">
-                  <h3 className={`text-3xl font-black ${isDarkMode ? 'text-white' : 'text-slate-900'}`}>
-                    {language === 'ar' ? 'تأكيد تسجيل الخروج' : 'Confirm Sign Out'}
-                  </h3>
-                  <p className={`text-lg ${isDarkMode ? 'text-slate-300' : 'text-slate-700'} leading-relaxed`}>
-                    {language === 'ar'
-                      ? 'هل أنت متأكد من رغبتك في تسجيل الخروج من النظام؟'
-                      : 'Are you sure you want to sign out of the system?'}
-                  </p>
-                  <p className={`text-sm ${isDarkMode ? 'text-slate-400' : 'text-slate-600'}`}>
-                    {language === 'ar'
-                      ? 'سيتم فقد جميع البيانات غير المحفوظة'
-                      : 'All unsaved data will be lost'}
-                  </p>
-                </div>
-
-                <div className="flex gap-4 w-full pt-4">
-                  <button
-                    onClick={() => setShowLogoutConfirm(false)}
-                    className={`flex-1 px-6 py-4 rounded-2xl font-black text-lg transition-all duration-300 transform hover:scale-105 ${isDarkMode
-                      ? 'bg-gradient-to-r from-slate-700 to-slate-800 hover:from-slate-600 hover:to-slate-700 text-white'
-                      : 'bg-gradient-to-r from-slate-200 to-slate-300 hover:from-slate-300 hover:to-slate-400 text-slate-900'
-                      } shadow-lg hover:shadow-2xl`}
-                  >
-                    {language === 'ar' ? 'إلغاء' : 'Cancel'}
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setShowLogoutConfirm(false);
-                      signOut();
-                    }}
-                    className="flex-1 px-6 py-4 bg-gradient-to-r from-red-500 via-rose-500 to-pink-600 hover:from-red-600 hover:via-rose-600 hover:to-pink-700 text-white rounded-2xl font-black text-lg shadow-lg hover:shadow-2xl hover:shadow-red-500/50 transition-all duration-300 transform hover:scale-105 flex items-center justify-center gap-2"
-                  >
-                    <LogOut className="w-5 h-5" />
-                    <span>{language === 'ar' ? 'تسجيل الخروج' : 'Sign Out'}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className={`h-1 ${isDarkMode
-              ? 'bg-gradient-to-r from-slate-800 via-red-900 to-slate-800'
-              : 'bg-gradient-to-r from-red-100 via-rose-200 to-red-100'
-              }`}></div>
-          </div>
-        </div>
-      )}
-
-      {showPaymentVouchersManagement && (
-        <PaymentVouchersManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowPaymentVouchersManagement(false)}
-        />
-      )}
-
-      {showReceiptVouchersManagement && (
-        <ReceiptVouchersManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowReceiptVouchersManagement(false)}
-        />
-      )}
-
-      {showOpeningBalancesManagement && (
-        <OpeningBalancesManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowOpeningBalancesManagement(false)}
-        />
-      )}
-
-      {showGeneralLedgerReport && (
-        <div className="fixed inset-0 z-50 overflow-auto bg-gray-50">
-          <div className="absolute top-4 right-4 z-50">
-            <button onClick={() => setShowGeneralLedgerReport(false)} className="p-2 bg-red-500 text-white rounded-full">
-              <X className="w-6 h-6" />
-            </button>
-          </div>
+      <AppPrimaryOverlays
+        language={language}
+        isDarkMode={isDarkMode}
+        invoiceType={invoiceType}
+        savedInvoiceId={savedInvoiceId}
+        setSavedInvoiceId={setSavedInvoiceId}
+        savedInvoiceNumber={savedInvoiceNumber}
+        setSavedInvoiceNumber={setSavedInvoiceNumber}
+        viewInvoiceId={viewInvoiceId}
+        setViewInvoiceId={setViewInvoiceId}
+        managementModule={managementModule}
+        universalModule={universalModule}
+        universalSubModule={universalSubModule}
+        reportType={reportType}
+        searchType={searchType}
+        salesInvoiceViewId={salesInvoiceViewId}
+        setSalesInvoiceViewId={setSalesInvoiceViewId}
+        showInvoiceForm={showInvoiceForm}
+        setShowInvoiceForm={setShowInvoiceForm}
+        showInvoiceSuccess={showInvoiceSuccess}
+        setShowInvoiceSuccess={setShowInvoiceSuccess}
+        showInvoiceViewer={showInvoiceViewer}
+        setShowInvoiceViewer={setShowInvoiceViewer}
+        showManagementHub={showManagementHub}
+        setShowManagementHub={setShowManagementHub}
+        showUniversalManagement={showUniversalManagement}
+        setShowUniversalManagement={setShowUniversalManagement}
+        showReport={showReport}
+        setShowReport={setShowReport}
+        showSearch={showSearch}
+        setShowSearch={setShowSearch}
+        showFullScreenPOS={showFullScreenPOS}
+        setShowFullScreenPOS={setShowFullScreenPOS}
+        showNotifications={showNotifications}
+        setShowNotifications={setShowNotifications}
+        showAuditLogs={showAuditLogs}
+        setShowAuditLogs={setShowAuditLogs}
+        showChat={showChat}
+        setShowChat={setShowChat}
+        showChartOfAccounts={showChartOfAccounts}
+        setShowChartOfAccounts={setShowChartOfAccounts}
+        showCurrencyManagement={showCurrencyManagement}
+        setShowCurrencyManagement={setShowCurrencyManagement}
+        showBranchesManagement={showBranchesManagement}
+        setShowBranchesManagement={setShowBranchesManagement}
+        showCurrenciesManagement={showCurrenciesManagement}
+        setShowCurrenciesManagement={setShowCurrenciesManagement}
+        showBrandsManagement={showBrandsManagement}
+        setShowBrandsManagement={setShowBrandsManagement}
+        showCompaniesManagement={showCompaniesManagement}
+        setShowCompaniesManagement={setShowCompaniesManagement}
+        showUnitsManagement={showUnitsManagement}
+        setShowUnitsManagement={setShowUnitsManagement}
+        showUsersManagement={showUsersManagement}
+        setShowUsersManagement={setShowUsersManagement}
+        showStoresManagement={showStoresManagement}
+        setShowStoresManagement={setShowStoresManagement}
+        showProductGroupsManagement={showProductGroupsManagement}
+        setShowProductGroupsManagement={setShowProductGroupsManagement}
+        showProductsManagement={showProductsManagement}
+        setShowProductsManagement={setShowProductsManagement}
+        showShelvesManagement={showShelvesManagement}
+        setShowShelvesManagement={setShowShelvesManagement}
+        showItemMovementManagement={showItemMovementManagement}
+        setShowItemMovementManagement={setShowItemMovementManagement}
+        showCustomerGroupsManagement={showCustomerGroupsManagement}
+        setShowCustomerGroupsManagement={setShowCustomerGroupsManagement}
+        showSalesRepsManagement={showSalesRepsManagement}
+        setShowSalesRepsManagement={setShowSalesRepsManagement}
+        showCustomersManagement={showCustomersManagement}
+        setShowCustomersManagement={setShowCustomersManagement}
+        showSalesInvoiceManagement={showSalesInvoiceManagement}
+        setShowSalesInvoiceManagement={setShowSalesInvoiceManagement}
+        showSalesInvoicesManagement={showSalesInvoicesManagement}
+        setShowSalesInvoicesManagement={setShowSalesInvoicesManagement}
+        showInventoryTransferManagement={showInventoryTransferManagement}
+        setShowInventoryTransferManagement={setShowInventoryTransferManagement}
+        showInventoryIssueManagement={showInventoryIssueManagement}
+        setShowInventoryIssueManagement={setShowInventoryIssueManagement}
+        showInventoryTransferReceivingManagement={showInventoryTransferReceivingManagement}
+        setShowInventoryTransferReceivingManagement={setShowInventoryTransferReceivingManagement}
+        showInventorySupplyManagement={showInventorySupplyManagement}
+        setShowInventorySupplyManagement={setShowInventorySupplyManagement}
+        showNearExpiryManagement={showNearExpiryManagement}
+        setShowNearExpiryManagement={setShowNearExpiryManagement}
+        showInventoryMatchManagement={showInventoryMatchManagement}
+        setShowInventoryMatchManagement={setShowInventoryMatchManagement}
+        showInventoryCountManagement={showInventoryCountManagement}
+        setShowInventoryCountManagement={setShowInventoryCountManagement}
+        showInventorySettlementManagement={showInventorySettlementManagement}
+        setShowInventorySettlementManagement={setShowInventorySettlementManagement}
+        showPricingManagement={showPricingManagement}
+        setShowPricingManagement={setShowPricingManagement}
+        showItemPoliciesManagement={showItemPoliciesManagement}
+        setShowItemPoliciesManagement={setShowItemPoliciesManagement}
+        showFinancialChartOfAccounts={showFinancialChartOfAccounts}
+        setShowFinancialChartOfAccounts={setShowFinancialChartOfAccounts}
+        showCostCentersManagement={showCostCentersManagement}
+        setShowCostCentersManagement={setShowCostCentersManagement}
+        showAccountingPeriodsManagement={showAccountingPeriodsManagement}
+        setShowAccountingPeriodsManagement={setShowAccountingPeriodsManagement}
+        showFiscalYearsManagement={showFiscalYearsManagement}
+        setShowFiscalYearsManagement={setShowFiscalYearsManagement}
+        showTaxSetupsManagement={showTaxSetupsManagement}
+        setShowTaxSetupsManagement={setShowTaxSetupsManagement}
+        showJournalEntriesManagement={showJournalEntriesManagement}
+        setShowJournalEntriesManagement={setShowJournalEntriesManagement}
+        showPostJournalsManagement={showPostJournalsManagement}
+        setShowPostJournalsManagement={setShowPostJournalsManagement}
+        showUnpostJournalsManagement={showUnpostJournalsManagement}
+        setShowUnpostJournalsManagement={setShowUnpostJournalsManagement}
+      />
+
+      <AppSecondaryOverlays
+        language={language}
+        isDarkMode={isDarkMode}
+        showFullScreenPOS={showFullScreenPOS}
+        showRolesAndPermissions={showRolesAndPermissions}
+        setShowRolesAndPermissions={setShowRolesAndPermissions}
+        permissionsPlaceholderType={permissionsPlaceholderType}
+        setPermissionsPlaceholderType={setPermissionsPlaceholderType}
+        showReverseEntryManagement={showReverseEntryManagement}
+        setShowReverseEntryManagement={setShowReverseEntryManagement}
+        showPaymentMethods={showPaymentMethods}
+        setShowPaymentMethods={setShowPaymentMethods}
+        showSuperAdmin={showSuperAdmin}
+        superAdminContent={(
+          <Suspense fallback={<LazyFallback />}>
+            <SuperAdminDashboard
+              language={language}
+              isDarkMode={isDarkMode}
+              onClose={() => setShowSuperAdmin(false)}
+            />
+          </Suspense>
+        )}
+        showPOSTypeSelector={showPOSTypeSelector}
+        setShowPOSTypeSelector={setShowPOSTypeSelector}
+        setShowFullScreenPOS={setShowFullScreenPOS}
+        showLogoutConfirm={showLogoutConfirm}
+        setShowLogoutConfirm={setShowLogoutConfirm}
+        signOut={signOut}
+        showPaymentVouchersManagement={showPaymentVouchersManagement}
+        setShowPaymentVouchersManagement={setShowPaymentVouchersManagement}
+        showReceiptVouchersManagement={showReceiptVouchersManagement}
+        setShowReceiptVouchersManagement={setShowReceiptVouchersManagement}
+        showOpeningBalancesManagement={showOpeningBalancesManagement}
+        setShowOpeningBalancesManagement={setShowOpeningBalancesManagement}
+        showGeneralLedgerReport={showGeneralLedgerReport}
+        setShowGeneralLedgerReport={setShowGeneralLedgerReport}
+        generalLedgerContent={(
           <Suspense fallback={<LazyFallback />}>
             <GeneralLedgerReport language={language} />
           </Suspense>
-        </div>
-      )}
-
-      {showTrialBalanceReport && (
-        <div className="fixed inset-0 z-50 overflow-auto bg-gray-50">
-          <div className="absolute top-4 right-4 z-50">
-            <button onClick={() => setShowTrialBalanceReport(false)} className="p-2 bg-red-500 text-white rounded-full">
-              <X className="w-6 h-6" />
-            </button>
-          </div>
+        )}
+        showTrialBalanceReport={showTrialBalanceReport}
+        setShowTrialBalanceReport={setShowTrialBalanceReport}
+        trialBalanceContent={(
           <Suspense fallback={<LazyFallback />}>
             <TrialBalanceReport language={language} />
           </Suspense>
-        </div>
-      )}
-
-      {showBanksManagement && (
-        <BanksManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowBanksManagement(false)}
-        />
-      )}
-
-      {showBankAccountsManagement && (
-        <BankAccountsManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowBankAccountsManagement(false)}
-        />
-      )}
-
-      {showCheckBooksManagement && (
-        <CheckBooksManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowCheckBooksManagement(false)}
-        />
-      )}
-
-      {showIssuedChecksManagement && (
-        <IssuedChecksManagement
-          language={language}
-          isDarkMode={isDarkMode}
-          onClose={() => setShowIssuedChecksManagement(false)}
-        />
-      )}
+        )}
+        showBanksManagement={showBanksManagement}
+        setShowBanksManagement={setShowBanksManagement}
+        showBankAccountsManagement={showBankAccountsManagement}
+        setShowBankAccountsManagement={setShowBankAccountsManagement}
+        showCheckBooksManagement={showCheckBooksManagement}
+        setShowCheckBooksManagement={setShowCheckBooksManagement}
+        showIssuedChecksManagement={showIssuedChecksManagement}
+        setShowIssuedChecksManagement={setShowIssuedChecksManagement}
+      />
 
       <ToastContainer language={language} />
 
@@ -2559,9 +1766,23 @@ function App() {
   return (
     <AuthProvider>
       <PermissionsProvider>
-        <ErrorBoundary>
-          <MainApp />
-        </ErrorBoundary>
+        <UIPreferencesProvider>
+          <ErrorBoundary>
+            <Routes>
+              <Route path="/login" element={<LoginRoute />} />
+              <Route
+                path="/app/*"
+                element={
+                  <RequireAuth>
+                    <MainApp />
+                  </RequireAuth>
+                }
+              />
+              <Route path="/" element={<Navigate to="/app/dashboard" replace />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </ErrorBoundary>
+        </UIPreferencesProvider>
       </PermissionsProvider>
     </AuthProvider>
   );
